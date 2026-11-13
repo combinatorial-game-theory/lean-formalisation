@@ -6,6 +6,8 @@ Authors: Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Misere.Blocking
+public import CombinatorialGames.Misere.PFreeDeadEnding
+public import CombinatorialGames.Misere.Quotients
 import Mathlib.Tactic.Order
 
 public section
@@ -1717,5 +1719,331 @@ theorem misereEQ_pfree_iff_of_subset
   · exact MisereEq.of_antisymm
       ((misereGE_pfree_iff_of_subset h_le h_g h_h).mpr (misereGE_of_misereEQ h_eq))
       ((misereGE_pfree_iff_of_subset h_le h_h h_g).mpr (misereGE_of_misereEQ h_eq.symm))
+
+/-! ## Ends are integers -/
+
+theorem misereGE_intCast_of_forall_rightMoves
+    {U : GameForm → Prop} [ShortUniverse U] [HasInt U] [Blocking U]
+    {g : GameForm} {n : ℤ} (h_n : n ≤ -1)
+    (h_g : PFreeSubset U g) (h_not_isEnd : ¬ IsEnd .right g) (h_out : MisereOutcome g ≠ .R)
+    (h_moves : ∀ gr ∈ moves .right g,
+      gr ≥m (PFreeSubset U) ((n + 1 : ℤ) : GameForm) ∨
+        ∃ grl ∈ moves .left gr, grl ≥m (PFreeSubset U) ((n : ℤ) : GameForm)) :
+    g ≥m (PFreeSubset U) ((n : ℤ) : GameForm) := by
+  refine PFreeBlocking.misereGE_of_maintenance_proviso h_g.isPFree (isPFree_intCast n)
+    ?_ ?_ ?_ ?_
+  · intro gr h_gr
+    rw [rightMoves_intCast_of_neg (by omega)]
+    rcases h_moves gr h_gr with h_ge | ⟨grl, h_grl, h_ge⟩
+    · exact Or.inl ⟨_, Set.mem_singleton _, h_ge⟩
+    · exact Or.inr ⟨grl, h_grl, h_ge⟩
+  · intro hl h_hl
+    exact absurd h_hl (not_mem_moves_of_isEnd (isEnd_left_intCast_iff.mpr (by omega)))
+  · intro h_end
+    exact absurd h_end h_not_isEnd
+  · intro _
+    exact h_out
+
+/--
+If $\operatorname{o}(G) = \mathscr{L}$ then $G \ge \overline{1}$.
+-/
+theorem misereGE_neg_one_of_misereOutcome_L
+    {U : GameForm → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
+    {g : GameForm} (h_g : PFreeSubset U g)
+    (h_out : MisereOutcome g = .L) :
+    g ≥m (PFreeSubset U) ((-1 : ℤ) : GameForm) := by
+  have h_not_win := (misereOutcome_L_iff_winsGoingFirst.mp h_out).right
+  have h_not_isEnd : ¬ IsEnd .right g := fun h_end => h_not_win (winsGoingFirst_of_isEnd h_end)
+  rw [not_winsGoingFirst_iff] at h_not_win
+  refine misereGE_intCast_of_forall_rightMoves le_rfl h_g h_not_isEnd (by rw [h_out]; decide) ?_
+  intro gr h_gr
+  have h_gr_mem := Hereditary.of_mem_moves h_g h_gr
+  have h_gr_win := h_not_win.right gr h_gr
+  rw [Player.neg_right, winsGoingFirst_iff] at h_gr_win
+  rw [show (-1 + 1 : ℤ) = 0 by omega, Form.intCast_zero]
+  rcases h_gr_win with h_end | ⟨grl, h_grl, h_grl_not_win⟩
+  · exact Or.inl (Blocking.isEnd_left_misereGE_zero h_gr_mem (isEndLike_iff_isEnd.mp h_end))
+  · right
+    refine ⟨grl, h_grl, ?_⟩
+    have h_grl_mem := Hereditary.of_mem_moves h_gr_mem h_grl
+    rw [Player.neg_left] at h_grl_not_win
+    exact misereGE_neg_one_of_misereOutcome_L h_grl_mem
+      (misereOutcome_of_not_winsGoingFirst h_grl_mem.isPFree h_grl_not_win)
+termination_by g
+decreasing_by form_wf
+
+open Classical in
+/--
+If $G \in \operatorname{pf}(\mathcal{U})$ is a Left end,
+then it is equivalent to the conjugate of its $\mathscr{N}$-tipping point.
+-/
+theorem isEnd_left_misereEQ_neg_NTippingPoint
+    {U : GameForm → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
+    [ClosedUnderAdd U] {g : GameForm}
+    (h_g : PFreeSubset U g) (h_isEnd : IsEnd .left g) :
+    g =m (PFreeSubset U) -(NTippingPoint (Short.isShort h_g) : GameForm) := by
+  let F (k : ℕ) : GameForm := g + (k : GameForm)
+  have hF (k : ℕ) : PFreeSubset U (F k) :=
+    ClosedUnderAddNat.has_add h_g k
+  have h_moves (k : ℕ) : moves .left (F (k + 1)) = {F k} := by
+    have h_end : moves .left g = ∅ := by simpa only [isEnd_def] using h_isEnd
+    simp [F, moves_add, h_end]
+  let r := NTippingPoint (Short.isShort h_g)
+  have h_N : MisereOutcome (F r) = .N := by
+    rcases NTippingPoint_spec (Short.isShort h_g) with h | h
+    · exact h
+    · by_cases hr : r = 0
+      · simpa [F, hr, show NTippingPoint (Short.isShort h_g) = 0 from hr] using h
+      · have hi : PFreeSubset U ((-(r : ℤ) : ℤ) : GameForm) :=
+          HasInt.has_int (-(r : ℤ))
+        have hL := GameForm.misereOutcome_ofPlayer_add_isEnd (p := .left) hi h_g
+          (misereOutcome_L_intCast_iff _ |>.mpr (by omega)) h_isEnd
+        have : MisereOutcome (g + -(r : GameForm)) = .L := by
+          simpa [add_comm] using hL
+        rw [h] at this
+        contradiction
+  have h_before (k : ℕ) (hk : k < r) : MisereOutcome (F k) = .L := by
+    have hne : MisereOutcome (F k) ≠ .N :=
+      fun h ↦ NTippingPoint_min (Short.isShort h_g) hk (Or.inl h)
+    have hmono := OutcomeStable.misereOutcome_add_int_antitone h_g
+      (k := (k : ℤ)) (m := (r : ℤ)) (by omega)
+    simp only [Form.intCast_nat] at hmono
+    change MisereOutcome (F r) ≤ MisereOutcome (F k) at hmono
+    rw [h_N] at hmono
+    cases ho : MisereOutcome (F k)
+    · rfl
+    · exact False.elim (hne ho)
+    · exact False.elim (misereOutcome_ne_P_of_pfree (hF k) ho)
+    · rw [ho] at hmono; contradiction
+  have h_next_not_win : ¬ WinsGoingFirst .left (F (r + 1)) := by
+    rw [not_winsGoingFirst_iff]
+    constructor
+    · rw [isEndLike_iff_isEnd, isEnd_def, h_moves]
+      exact Set.singleton_ne_empty _
+    · intro x hx
+      rw [h_moves, Set.mem_singleton_iff] at hx
+      subst x
+      exact (misereOutcome_N_iff_winsGoingFirst.mp h_N).right
+  have h_R : MisereOutcome (F (r + 1)) = .R :=
+    by
+      cases ho : MisereOutcome (F (r + 1))
+      · exact False.elim (h_next_not_win (misereOutcome_L_iff_winsGoingFirst.mp ho).left)
+      · exact False.elim (h_next_not_win (misereOutcome_N_iff_winsGoingFirst.mp ho).left)
+      · exact False.elim (misereOutcome_ne_P_of_pfree (hF (r + 1)) ho)
+      · rfl
+  have h_upper : (1 : GameForm) ≥m (PFreeSubset U) F (r + 1) := by
+    have h := misereGE_neg_one_of_misereOutcome_L (ClosedUnderNeg.neg_of (hF (r + 1)))
+      (misereOutcome_neg_L_iff_misereOutcome.mpr h_R)
+    have h' := (ClosedUnderNeg.neg_ge_neg_iff _ _).mpr h
+    simpa using h'
+  -- Only integer shifts, not arbitrary sums, preserve membership in pf(U).
+  have h_shift {a b : GameForm} (h : a ≥m (PFreeSubset U) b) (n : ℤ) :
+      (a + (n : GameForm)) ≥m (PFreeSubset U) (b + (n : GameForm)) := by
+    intro x hx
+    have hx' := ClosedUnderAddNat.has_add_int hx n
+    rw [add_comm x] at hx'
+    simpa only [add_assoc] using h _ hx'
+  -- Cancel integer pairs modulo U first, then restrict the test universe.
+  have h_cancel_add (c : GameForm) (hc : U c) (n : ℤ) :
+      ((c + (n : GameForm)) + -(n : GameForm)) =m (PFreeSubset U) c := by
+    have h := misereEQ_add_left hc (IntegerInvertible.int_add_neg_misereEQ (A := U) n)
+    intro x hx
+    simpa only [add_assoc, add_zero] using h x hx.mem
+  have h_cancel : ((1 : GameForm) + (-1 : GameForm)) =m (PFreeSubset U) 0 := by
+    simpa using (IntegerInvertible.int_add_neg_misereEQ (A := PFreeSubset U) 1)
+  have h_lower : F r ≥m (PFreeSubset U) (0 : GameForm) := by
+    cases hr : r with
+    | zero => simpa [F, hr] using Blocking.isEnd_left_misereGE_zero h_g h_isEnd
+    | succ k =>
+      have h := h_shift
+        (misereGE_neg_one_of_misereOutcome_L (hF k) (h_before k (by omega))) 1
+      have h_cancel' : (((-1 : ℤ) : GameForm) + 1) =m (PFreeSubset U) 0 := by
+        simpa [add_comm] using h_cancel
+      simp only [Form.intCast_one] at h
+      rw [misereGE_rw_right_iff h_cancel'] at h
+      simpa [F, hr, Nat.cast_succ, add_assoc] using h
+  have h_zero_upper : (0 : GameForm) ≥m (PFreeSubset U) F r := by
+    have h := h_shift h_upper (-1)
+    simp only [Form.intCast_neg, Form.intCast_one] at h
+    rw [misereGE_rw_left_iff h_cancel] at h
+    have h_eq : (F (r + 1) + (-1 : GameForm)) =m (PFreeSubset U) F r := by
+      simpa [F, Nat.cast_add, add_assoc] using h_cancel_add (F r) (hF r).mem 1
+    exact (misereGE_rw_right_iff h_eq).mp h
+  have h_zero : F r =m (PFreeSubset U) (0 : GameForm) :=
+    MisereEq.of_antisymm h_lower h_zero_upper
+  have h : (F r + -(r : GameForm)) =m (PFreeSubset U) (-(r : GameForm)) := by
+    intro x hx
+    have hx' := ClosedUnderAddNat.has_add_int hx (-(r : ℤ))
+    simpa only [Form.intCast_neg, Form.intCast_nat, add_comm x, add_assoc, zero_add] using
+      h_zero _ hx'
+  have h_left : (F r + -(r : GameForm)) =m (PFreeSubset U) g := by
+    simpa [F] using h_cancel_add g h_g.mem (r : ℤ)
+  exact h_left.symm.trans (by simpa using h)
+
+/--
+If $G \in \operatorname{pf}(\mathcal{U})$ is a Left end,
+then it is equivalent to some non-positive integer.
+-/
+theorem isEnd_left_exists_intCast_misereEQ'
+    {U : GameForm → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
+    [ClosedUnderAdd U] {g : GameForm}
+    (h_g : PFreeSubset U g) (h_isEnd : IsEnd .left g) :
+    ∃ n : ℕ, g =m (PFreeSubset U) ((-(n : ℤ) : ℤ) : GameForm) := by
+  refine ⟨NTippingPoint (Short.isShort h_g), ?_⟩
+  simpa only [Form.intCast_neg, Form.intCast_nat] using
+    isEnd_left_misereEQ_neg_NTippingPoint h_g h_isEnd
+
+/--
+If $G \in \operatorname{pf}(\mathcal{U})$ is a Right end,
+then it is equivalent to some non-negative integer.
+-/
+theorem isEnd_right_exists_intCast_misereEQ'
+    {U : GameForm → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
+    [ClosedUnderAdd U] {g : GameForm}
+    (h_g : PFreeSubset U g) (h_isEnd : IsEnd .right g) :
+    ∃ n : ℕ, g =m (PFreeSubset U) ((n : ℤ) : GameForm) := by
+  obtain ⟨n, h_n⟩ := isEnd_left_exists_intCast_misereEQ' (ClosedUnderNeg.neg_of h_g)
+    (IsEnd.neg_iff_neg.mpr h_isEnd)
+  refine ⟨n, ?_⟩
+  rwa [Form.intCast_neg, misereEQ_neg_iff] at h_n
+
+/--
+If $G \in \operatorname{pf}(\mathcal{U})$ is an end,
+then it is equivalent to some integer.
+-/
+theorem isEnd_exists_intCast_misereEQ'
+    {U : GameForm → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
+    [ClosedUnderAdd U] {p : Player} {g : GameForm}
+    (h_g : PFreeSubset U g) (h_isEnd : IsEnd p g) :
+    ∃ k : ℤ, g =m (PFreeSubset U) ((k : ℤ) : GameForm) := by
+  cases p
+  · obtain ⟨n, h_n⟩ := isEnd_left_exists_intCast_misereEQ' h_g h_isEnd
+    exact ⟨-(n : ℤ), h_n⟩
+  · obtain ⟨n, h_n⟩ := isEnd_right_exists_intCast_misereEQ' h_g h_isEnd
+    exact ⟨(n : ℤ), h_n⟩
+
+/--
+Every end of $\operatorname{pf}(\mathcal{B})$ is equivalent to an integer.
+-/
+theorem PFreeBlocking.isEnd_exists_intCast_misereEQ {p : Player} {g : GameForm}
+    (h_g : PFreeBlocking g) (h_isEnd : IsEnd p g) :
+    ∃ k : ℤ, g =m PFreeBlocking ((k : ℤ) : GameForm) :=
+  isEnd_exists_intCast_misereEQ' h_g h_isEnd
+
+theorem shortBlocking_of_shortDeadEnding {g : GameForm} (h_g : DeadEnding.ShortDeadEnding g) :
+    ShortBlocking g :=
+  ⟨h_g.short, isBlocking_of_isDeadEnding h_g.dead_ending⟩
+
+theorem pfreeBlocking_of_pfreeDeadEnding {g : GameForm} (h_g : PFreeDeadEnding g) :
+    PFreeBlocking g :=
+  pfreeSubset_of_subset (U := ShortBlocking) (fun _ => shortBlocking_of_shortDeadEnding) h_g
+
+theorem misereGE_pfreeDeadEnding_iff_pfreeBlocking {g h : GameForm}
+    (h_g : PFreeDeadEnding g) (h_h : PFreeDeadEnding h) :
+    g ≥m PFreeDeadEnding h ↔ g ≥m PFreeBlocking h :=
+  misereGE_pfree_iff_of_subset (U := ShortBlocking) (V := DeadEnding.ShortDeadEnding)
+    (fun _ => shortBlocking_of_shortDeadEnding) h_g h_h
+
+theorem misereEQ_pfreeDeadEnding_iff_pfreeBlocking {g h : GameForm}
+    (h_g : PFreeDeadEnding g) (h_h : PFreeDeadEnding h) :
+    g =m PFreeDeadEnding h ↔ g =m PFreeBlocking h :=
+  misereEQ_pfree_iff_of_subset (U := ShortBlocking) (V := DeadEnding.ShortDeadEnding)
+    (fun _ => shortBlocking_of_shortDeadEnding) h_g h_h
+
+/--
+Every form of $\operatorname{pf}(\mathcal{B})$ is equivalent modulo
+$\operatorname{pf}(\mathcal{B})$ to a form of $\operatorname{pf}(\mathcal{E})$.
+-/
+theorem exists_pfreeDeadEnding_misereEQ {g : GameForm} (h_g : PFreeBlocking g) :
+    ∃ h : GameForm, PFreeDeadEnding h ∧ g =m PFreeBlocking h := by
+  by_cases h_end : ∃ p, IsEnd p g
+  · obtain ⟨p, h_end⟩ := h_end
+    obtain ⟨k, h_k⟩ := PFreeBlocking.isEnd_exists_intCast_misereEQ h_g h_end
+    exact ⟨((k : ℤ) : GameForm), HasInt.has_int k, h_k⟩
+  · push_neg at h_end
+    have h_opt : ∀ p, ∀ gp ∈ moves p g,
+        ∃ hp : GameForm, PFreeDeadEnding hp ∧ gp =m PFreeBlocking hp :=
+      fun p gp h_gp => exists_pfreeDeadEnding_misereEQ (Hereditary.of_mem_moves h_g h_gp)
+    choose! rep h_rep using h_opt
+    have h_short := Short.isShort h_g
+    have h_eq :
+        g =m PFreeBlocking !{rep .left '' moves .left g | rep .right '' moves .right g} := by
+      refine Hereditary.misereEQ_of_moves ?_ ?_ ?_ ?_
+      · intro gl h_gl
+        refine ⟨rep .left gl, ?_, (h_rep .left gl h_gl).right⟩
+        rw [leftMoves_ofSets]
+        exact Set.mem_image_of_mem _ h_gl
+      · intro hl h_hl
+        rw [leftMoves_ofSets] at h_hl
+        obtain ⟨gl, h_gl, rfl⟩ := h_hl
+        exact ⟨gl, h_gl, (h_rep .left gl h_gl).right.symm⟩
+      · intro gr h_gr
+        refine ⟨rep .right gr, ?_, (h_rep .right gr h_gr).right⟩
+        rw [rightMoves_ofSets]
+        exact Set.mem_image_of_mem _ h_gr
+      · intro hr h_hr
+        rw [rightMoves_ofSets] at h_hr
+        obtain ⟨gr, h_gr, rfl⟩ := h_hr
+        exact ⟨gr, h_gr, (h_rep .right gr h_gr).right.symm⟩
+    have h_moves : ∀ p, ∀ hp ∈ moves p !{rep .left '' moves .left g | rep .right '' moves .right g},
+        PFreeDeadEnding hp := by
+      intro p hp h_hp
+      cases p
+      · rw [leftMoves_ofSets] at h_hp
+        obtain ⟨gl, h_gl, rfl⟩ := h_hp
+        exact (h_rep .left gl h_gl).left
+      · rw [rightMoves_ofSets] at h_hp
+        obtain ⟨gr, h_gr, rfl⟩ := h_hp
+        exact (h_rep .right gr h_gr).left
+    refine ⟨_, PFreeSubset.mk ⟨?_, ?_⟩ ?_, h_eq⟩
+    · refine IsShort.ofSets ((IsShort.finite_moves _ h_short).image _) ?_
+        ((IsShort.finite_moves _ h_short).image _) ?_
+      · intro hl h_hl
+        exact (h_moves .left hl (by rwa [leftMoves_ofSets])).mem.short
+      · intro hr h_hr
+        exact (h_moves .right hr (by rwa [rightMoves_ofSets])).mem.short
+    · unfold IsDeadEnding
+      refine ⟨?_, ?_⟩
+      · intro p h_p
+        exfalso
+        refine h_end p ?_
+        rw [isEnd_def] at h_p ⊢
+        cases p
+        · rw [leftMoves_ofSets] at h_p
+          exact Set.image_eq_empty.mp h_p
+        · rw [rightMoves_ofSets] at h_p
+          exact Set.image_eq_empty.mp h_p
+      · intro p hp h_hp
+        exact (h_moves p hp h_hp).mem.dead_ending
+    · unfold IsPFree
+      refine ⟨?_, ?_⟩
+      · rw [← IntegerInvertible.misereOutcome_eq_of_misereEQ h_eq]
+        exact misereOutcome_ne_P_of_pfree h_g
+      · intro p hp h_hp
+        exact (h_moves p hp h_hp).isPFree
+termination_by g
+decreasing_by form_wf
+
+noncomputable def pfreeBlocking_equiv_pfreeDeadEnding :
+    MisereQuotient PFreeBlocking ≃ MisereQuotient PFreeDeadEnding := by
+  let f : MisereQuotient PFreeDeadEnding → MisereQuotient PFreeBlocking :=
+    Quotient.map (fun g ↦ ⟨g.val, pfreeBlocking_of_pfreeDeadEnding g.property⟩)
+      (fun g h hgh ↦ (misereEQ_pfreeDeadEnding_iff_pfreeBlocking g.property h.property).mp hgh)
+  refine (Equiv.ofBijective f ⟨?_, ?_⟩).symm
+  · intro x y hxy
+    induction x using Quotient.inductionOn with | h g =>
+    induction y using Quotient.inductionOn with | h h =>
+    apply MisereQuotient.sound
+    exact (misereEQ_pfreeDeadEnding_iff_pfreeBlocking g.property h.property).mpr
+      (MisereQuotient.exact hxy)
+  · intro x
+    induction x using Quotient.inductionOn with | h g =>
+    obtain ⟨h, hh, hgh⟩ := exists_pfreeDeadEnding_misereEQ g.property
+    exact ⟨MisereQuotient.mk ⟨h, hh⟩, MisereQuotient.sound hgh.symm⟩
 
 end PFree
