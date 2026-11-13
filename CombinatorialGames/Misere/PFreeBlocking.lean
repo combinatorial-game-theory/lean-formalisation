@@ -646,6 +646,44 @@ end Blocking
 
 end GameForm
 
+namespace OutcomeStable
+
+theorem intSlashOne_eq_succ
+    {A : GameForm → Prop} [OutcomeStable A] [Short A] [ShortUniverse A] [HasInt A]
+    [ClosedUnderAddNat A] [IntegerInvertible A] [Blocking A]
+    {a : ℤ} (h0 : 0 ≤ a) :
+    (!{{(a : GameForm)} | {1}}) =m (PFreeSubset A) ((a + 1) : ℤ) := by
+  have hpos : 0 < a + 1 := by omega
+  simpa [leftMoves_intCast hpos] using
+    (Blocking.reduction_plug_end_not_isEnd_left
+      (HasInt.has_int (A := PFreeSubset A) (a + 1))
+      (by simp [isEnd_def, hpos.le])
+      (by simp [isEnd_def, leftMoves_intCast hpos])).symm
+
+end OutcomeStable
+
+namespace IntegerInvertible
+
+/--
+Combination of `OutcomeStable.intSlashOne_eq_succ` with
+`IntegerInvertible.zero_misereEQ_minusOne_one`.
+-/
+theorem reduction_pred_intCast_slash_one
+    {A : GameForm → Prop} [OutcomeStable A] [Short A] [ShortUniverse A] [HasInt A]
+    [ClosedUnderAddNat A] [IntegerInvertible A] [Blocking A]
+    {n : ℤ} (h_n : 0 ≤ n) :
+    (!{{((n - 1 : ℤ) : GameForm)} | {1}}) =m (PFreeSubset A) ((n : ℤ) : GameForm) := by
+  rcases h_n.lt_or_eq with h1 | h0
+  · -- `1 ≤ n`
+    have h := OutcomeStable.intSlashOne_eq_succ (A := A) (a := n - 1) (by omega)
+    have he : (n - 1 + 1 : ℤ) = n := by omega
+    rwa [he] at h
+  · -- `n = 0`
+    subst h0
+    simp [IntegerInvertible.zero_misereEQ_minusOne_one.symm]
+
+end IntegerInvertible
+
 namespace PFree
 
 /-! ## Separation -/
@@ -989,7 +1027,7 @@ private lemma maintenance_of_misereGE_int_left
 
 private lemma maintenance_of_misereGE_int_right
     {U : GameForm → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
-    [ClosedUnderAddNat U] [IntegerInvertible U]
+    [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : GameForm} {n : ℤ} (h_n : 0 ≤ n)
     (h_g : (PFreeSubset U) g) (h_ge : g ≥m (PFreeSubset U) (n : ℤ)) :
     Maintenance (PFreeSubset U) g !{{((n - 1 : ℤ) : GameForm)} | {1}} .right := by
@@ -1023,7 +1061,7 @@ private lemma maintenance_of_misereGE_int_right
 
 theorem misereGE_intCast_iff_promain_not_isEnd_left
     {U : GameForm → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
-    [ClosedUnderAddNat U] [IntegerInvertible U]
+    [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : GameForm} {n : ℤ} (h_n : 0 ≤ n)
     (h_g : (PFreeSubset U) g) (h_g_not_isEnd : ¬IsEnd .left g) :
     (g ≥m (PFreeSubset U) (n : ℤ) ↔
