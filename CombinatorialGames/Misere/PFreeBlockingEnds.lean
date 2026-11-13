@@ -12,8 +12,7 @@ public import CombinatorialGames.Misere.PFreeBlocking
 
 For a universe `U` carrying the hypotheses of `misereGE_iff_promain` (in particular
 `ShortBlocking` and `ShortDeadEnding`), every end of $\operatorname{pf}(\mathcal{U})$ is
-equivalent modulo $\operatorname{pf}(\mathcal{U})$ to an integer. This is the blocking analogue
-of `isEnd_exists_intCast_misereEQ`.
+equivalent modulo $\operatorname{pf}(\mathcal{U})$ to an integer.
 
 Throughout, larger integers are smaller games: `a ≤ b` in `ℤ` gives `b ≥m pf(U) a`.
 

@@ -134,8 +134,20 @@ theorem misereOutcome_R_iff_miserePlayerOutcome {g : G}
   <;> by_cases h2 : WinsGoingFirst Player.right g
   <;> simp [h1, h2]
 
+theorem misereOutcome_ofPlayer_iff_miserePlayerOutcome {p : Player} {g : G}
+    : (MisereOutcome g = Outcome.ofPlayer p) ↔ ((MiserePlayerOutcome g p = p) ∧ (MiserePlayerOutcome g (-p) = p)) := by
+  cases p
+  · simp [misereOutcome_L_iff_miserePlayerOutcome]
+  · simp [misereOutcome_R_iff_miserePlayerOutcome]; tauto
+
 @[simp]
-theorem minsGoingFirst_left_of_misereOutcome_L {g : G}
+theorem winsGoingFirst_of_misereOutcome_ofPlayer {p : Player} {g : G}
+    (h1 : MisereOutcome g = Outcome.ofPlayer p) : WinsGoingFirst p g := by
+  rw [misereOutcome_ofPlayer_iff_miserePlayerOutcome, miserePlayerOutcome_eq_iff_winsGoingFirst] at h1
+  exact h1.left
+
+@[simp]
+theorem winsGoingFirst_left_of_misereOutcome_L {g : G}
     (h1 : MisereOutcome g = .L) : WinsGoingFirst .left g := by
   rw [misereOutcome_L_iff_miserePlayerOutcome, miserePlayerOutcome_eq_iff_winsGoingFirst] at h1
   exact h1.left

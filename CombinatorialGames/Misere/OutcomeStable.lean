@@ -560,7 +560,7 @@ theorem RTippingPoint_eq_one_of_isEnd_left_N {g : GameForm} (hsg : IsShort g)
                      exists_const, or_false, Player.neg_left, Player.le_right_eq, implies_true]
     cases h : MisereOutcome (g + 1)
     · absurd h_not_left
-      exact minsGoingFirst_left_of_misereOutcome_L h
+      exact winsGoingFirst_left_of_misereOutcome_L h
     · rw [misereOutcome_N_iff_winsGoingFirst] at h
       absurd h_not_left
       exact h.left

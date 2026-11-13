@@ -35,6 +35,10 @@ private theorem small_sUnion_level (x : α) : Small.{u} (⋃₀ range (level r x
 
 public section
 
+@[simp]
+theorem Set.insert_ne_empty {α : Type*} (x : α) (s : Set α) : insert x s ≠ ∅ :=
+  (Set.insert_nonempty x s).ne_empty
+
 instance small_transGen (x : α) : Small.{u} {y // Relation.TransGen r x y} := by
   refine @small_subset _ _ _ (fun y hy ↦ ?_) (small_sUnion_level r x)
   simp_rw [mem_sUnion, mem_range, exists_exists_eq_and]

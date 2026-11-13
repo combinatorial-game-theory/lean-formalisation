@@ -137,6 +137,10 @@ theorem isEnd_def {G : Type (u + 1)} [Moves G] (p : Player) (g : G) : IsEnd p g 
 theorem not_isEnd_def {G : Type (u + 1)} [Moves G] (p : Player) (g : G) : ¬(IsEnd p g) ↔ (moves p g ≠ ∅) := by
   simp [isEnd_def]
 
+theorem not_isEnd_nonempty {G : Type (u + 1)} [Moves G] {p : Player} {g : G}
+    (h : ¬ IsEnd p g) : Nonempty (moves p g) :=
+  Set.nonempty_iff_ne_empty'.mpr h
+
 variable {G : Type (u + 1)} [g_form : Form G]
 
 theorem isEndLike_of_isEnd {p : Player} {x : G} (h1 : IsEnd p x) : IsEndLike p x :=
@@ -162,6 +166,11 @@ instance instSmallElemMoves (p : Player) (x : G) : Small.{u} (moves p x) := smal
 
 @[simp]
 theorem moves_ofSets (p : Player) (st : Player → Set G) [Small.{u} (st .left)] [Small.{u} (st .right)] : moves p !{st}= st p := moves_ofSets' p st
+
+@[simp]
+theorem isEnd_ofSets {p : Player} {st : Player → Set G}
+    [Small.{u} (st .left)] [Small.{u} (st .right)] : IsEnd p !{st} ↔ st p = ∅ := by
+  simp [isEnd_def]
 
 /-- Away from end-like positions, a form is determined by its sets of moves. -/
 theorem ofSets_moves_of_not_isEndLike {g : G} (h : ∀ p, ¬ IsEndLike p g) :

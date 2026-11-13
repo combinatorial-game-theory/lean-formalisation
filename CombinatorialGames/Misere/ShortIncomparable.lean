@@ -85,8 +85,7 @@ theorem bigG_not_isEndLike (p : Player) : ¬ IsEndLike p g := by
 theorem bigH_not_isEndLike (p : Player) : ¬ IsEndLike p h := by
   rw [AugmentedForm.IsEndLike_iff]
   cases p <;> simp +decide [isEnd_def, moves_h]
-  all_goals exact ⟨by unfold h; simp +decide [hasTombstone_ofSets],
-    Set.Nonempty.ne_empty ⟨_, Set.mem_insert _ _⟩⟩
+  all_goals unfold h; simp +decide [hasTombstone_ofSets]
 
 theorem misereOutcome_g_add_short {x : AugmentedForm.{u}} (h_isShort : IsShort x) :
     MisereOutcome (g + x) = Outcome.N := by

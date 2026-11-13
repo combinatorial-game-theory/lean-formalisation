@@ -153,4 +153,9 @@ theorem ofPlayer_eq_ofPlayer {p q : Player} : ofPlayer p = ofPlayer q ↔ p = q 
   unfold ofPlayer
   cases p <;> cases q <;> simp +decide only
 
+@[simp]
+theorem ofPlayers_eq_ofPlayer {p : Player} : ofPlayers p p = ofPlayer p := by
+  unfold ofPlayer ofPlayers
+  cases p <;> simp only
+
 end Outcome
