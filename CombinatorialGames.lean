@@ -10,6 +10,7 @@ public import CombinatorialGames.Form.Classes
 public import CombinatorialGames.Form.Misere.Adjoint
 public import CombinatorialGames.Form.Misere.Outcome
 public import CombinatorialGames.Form.Short
+public import CombinatorialGames.Form.Short.TreeSize
 public import CombinatorialGames.GameForm
 public import CombinatorialGames.GameForm.Birthday
 public import CombinatorialGames.GameForm.OrdinalSum
@@ -36,6 +37,7 @@ public import CombinatorialGames.Misere.OutcomeStable
 public import CombinatorialGames.Misere.OutcomeStable.PropertyX
 public import CombinatorialGames.Misere.PFree
 public import CombinatorialGames.Misere.PFreeBlocking
+public import CombinatorialGames.Misere.PFreeBlocking.Canonical
 public import CombinatorialGames.Misere.PFreeDeadEnding
 public import CombinatorialGames.Misere.Preservation
 public import CombinatorialGames.Misere.Quotients

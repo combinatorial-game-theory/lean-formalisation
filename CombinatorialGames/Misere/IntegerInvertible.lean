@@ -460,6 +460,66 @@ theorem pf_misereOutcome_add_le_N_of_RL {g h : GameForm}
   have h := Outcome.outcome_ge_conjugate_le hge
   rwa [show (Outcome.N).Conjugate = Outcome.N from rfl] at h
 
+private theorem nat_eq_of_int_tests {A : GameForm.{u} → Prop} [IntegerInvertible A] {a b : ℕ}
+    (h : ∀ z : ℤ, MisereOutcome ((a : GameForm.{u}) + (z : GameForm.{u})) =
+      MisereOutcome ((b : GameForm.{u}) + (z : GameForm.{u}))) : a = b := by
+  wlog hab : a ≤ b generalizing a b
+  · exact (this (fun z ↦ (h z).symm) (by omega)).symm
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
+  have hc := int_add_neg_misereEQ (A := A) (a : ℤ)
+  have hc0 := hc 0 HasZero.has_zero
+  have hdmem : A (d : GameForm.{u}) := by
+    simpa only [Form.intCast_nat] using HasInt.has_int (A := A) (d : ℤ)
+  have hcd := hc (d : GameForm.{u}) hdmem
+  have hN : MisereOutcome ((a : GameForm.{u}) + - (a : GameForm.{u})) = .N := by
+    simpa only [add_zero, Form.intCast_nat, misereOutcome_zero_N] using hc0
+  have hdN : MisereOutcome (d : GameForm.{u}) = .N := by
+    have ht := h (-(a : ℤ))
+    simp only [Form.intCast_neg, Form.intCast_nat] at ht hcd
+    rw [Nat.cast_add] at ht
+    have he : MisereOutcome (((a : GameForm.{u}) + (d : GameForm.{u})) + -(a : GameForm.{u})) =
+        MisereOutcome (d : GameForm.{u}) := by
+      simpa only [add_zero, add_assoc, add_comm, add_left_comm] using hcd
+    exact he.symm.trans (ht.symm.trans hN)
+  have hd := (misereOutcome_N_natCast_iff d).mp hdN
+  omega
+
+/-- Distinct canonical integers are inequivalent in every integer-invertible universe. -/
+theorem intCast_eq_of_misereEQ {A : GameForm.{u} → Prop} [IntegerInvertible A] {a b : ℤ}
+    (h : (a : GameForm.{u}) =m A (b : GameForm.{u})) : a = b := by
+  have ho := misereOutcome_eq_of_misereEQ h
+  have htests (z : ℤ) := h (z : GameForm.{u}) (HasInt.has_int z)
+  cases a with
+  | ofNat a =>
+    cases b with
+    | ofNat b =>
+      congr 1
+      apply nat_eq_of_int_tests (A := A)
+      simpa only [Form.intCast_nat] using htests
+    | negSucc b =>
+      have hb : MisereOutcome ((Int.negSucc b : ℤ) : GameForm.{u}) = .L :=
+        (misereOutcome_L_intCast_iff _).mpr (by omega)
+      have ha := ho.trans hb
+      have hn := (misereOutcome_L_intCast_iff (G := GameForm.{u}) (a : ℤ)).mp ha
+      omega
+  | negSucc a =>
+    cases b with
+    | ofNat b =>
+      have ha : MisereOutcome ((Int.negSucc a : ℤ) : GameForm.{u}) = .L :=
+        (misereOutcome_L_intCast_iff _).mpr (by omega)
+      have hb := ho.symm.trans ha
+      have hn := (misereOutcome_L_intCast_iff (G := GameForm.{u}) (b : ℤ)).mp hb
+      omega
+    | negSucc b =>
+      have hab : a + 1 = b + 1 := by
+        apply nat_eq_of_int_tests (A := A)
+        intro z
+        have ht := htests (-z)
+        have hc := congrArg Outcome.Conjugate ht
+        simpa only [Int.negSucc_eq, Form.intCast_neg, Form.intCast_nat,
+          ← neg_add, misereOutcome_conjugate_neg, neg_neg, ← Int.natCast_succ, Form.intCast_nat] using hc
+      omega
+
 /--
 $0 =_{\operatorname{pf}(\mathcal{E})} 1 + \overline{1} = \{ \overline{1} \mid 1 \}$.
 -/
