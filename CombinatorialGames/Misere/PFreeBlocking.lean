@@ -2046,4 +2046,198 @@ noncomputable def pfreeBlocking_equiv_pfreeDeadEnding :
     obtain ⟨h, hh, hgh⟩ := exists_pfreeDeadEnding_misereEQ g.property
     exact ⟨MisereQuotient.mk ⟨h, hh⟩, MisereQuotient.sound hgh.symm⟩
 
+/-! ## Substitution of options reversible through ends -/
+
+open Classical
+
+/-- Inserting `-1` while deleting any Left option preserves membership in `pf(B)`,
+including when the root is a Right end. -/
+theorem substitute_left_mem {g k : GameForm} (hg : PFreeBlocking g) :
+    PFreeBlocking !{insert (-1) (moves .left g \ {k}) | moves .right g} := by
+  let h := !{insert (-1) (moves .left g \ {k}) | moves .right g}
+  have hop : ∀ p y, y ∈ moves p h → PFreeBlocking y := by
+    intro p y hy
+    cases p
+    · simp only [h, leftMoves_ofSets, Set.mem_insert_iff, Set.mem_diff,
+        Set.mem_singleton_iff] at hy
+      rcases hy with rfl | ⟨hy, _⟩
+      · simpa using (HasInt.has_int (-1) : PFreeBlocking ((-1 : ℤ) : GameForm))
+      · exact Hereditary.of_mem_moves hg hy
+    · exact Hereditary.of_mem_moves hg (by simpa [h] using hy)
+  have hn : ¬ IsEnd .left h := by
+    intro he
+    have : (-1 : GameForm) ∈ moves .left h := by simp [h]
+    exact not_mem_moves_of_isEnd he this
+  have hw : WinsGoingFirst .left h := by
+    apply winsGoingFirst_of_moves
+    refine ⟨-1, by simp [h], ?_⟩
+    simp only [Player.neg_left]
+    exact (misereOutcome_L_iff_winsGoingFirst.mp
+      (misereOutcome_neg_L_iff_misereOutcome.mpr one_misereOutcome_R)).2
+  apply PFreeSubset.mk
+  · refine ⟨?_, ?_⟩
+    · apply IsShort.ofSets
+        (((IsShort.finite_moves .left hg.mem.short).diff).insert _) _
+        (IsShort.finite_moves .right hg.mem.short) _
+      · intro y hy
+        exact (hop .left y (by simpa [h] using hy)).mem.short
+      · intro y hy
+        exact (hop .right y (by simpa [h] using hy)).mem.short
+    · rw [IsBlocking]
+      refine ⟨?_, fun p y hy ↦ (hop p y hy).mem.blocking⟩
+      intro p he
+      cases p
+      · exact (hn he).elim
+      · rw [isBlockedEnd_def]
+        refine ⟨he, ?_⟩
+        have hge : IsEnd .right g := by simpa [h, isEnd_def] using he
+        intro y hy
+        simp only [Player.neg_right, leftMoves_ofSets, Set.mem_insert_iff,
+          Set.mem_diff, Set.mem_singleton_iff] at hy
+        rcases hy with rfl | ⟨hy, _⟩
+        · right
+          exact ⟨0, by simp, isBlockedEnd_zero⟩
+        · exact (isBlockedEnd_of_isBlocking hg.mem.blocking hge).hereditary_def y hy
+  · rw [IsPFree]
+    exact ⟨fun hp ↦ (misereOutcome_P_iff_winsGoingFirst.mp hp).2 hw,
+      fun p y hy ↦ (hop p y hy).isPFree⟩
+
+/-- Replace a Left option reversible through a Left end by `-1`, modulo `pf(B)`. -/
+theorem misereEQ_substitute_left_end {g k x : GameForm}
+    (hg : PFreeBlocking g) (hk : k ∈ moves .left g)
+    (hx : x ∈ moves .right k) (hxe : IsEnd .left x)
+    (hge : g ≥m PFreeBlocking x) :
+    g =m PFreeBlocking !{insert (-1) (moves .left g \ {k}) | moves .right g} := by
+  let h := !{insert (-1) (moves .left g \ {k}) | moves .right g}
+  have hh : PFreeBlocking h := substitute_left_mem hg
+  have hxm := Hereditary.of_mem_moves (Hereditary.of_mem_moves hg hk) hx
+  have hx0 : x ≥m PFreeBlocking 0 := Blocking.isEnd_left_misereGE_zero hxm hxe
+  have hg0 := hge.trans hx0
+  have hgnR : MisereOutcome g ≠ .R := fun hc ↦
+    not_misereGE_zero_of_misereOutcome_R hc hg0
+  have hhnL : ¬ IsEnd .left h := by
+    intro he
+    exact not_mem_moves_of_isEnd he (show (-1 : GameForm) ∈ moves .left h by simp [h])
+  have hgNL : ¬ IsEnd .left g := fun he ↦ not_mem_moves_of_isEnd he hk
+  have hhnR : MisereOutcome h ≠ .R := by
+    intro hr
+    apply (misereOutcome_R_iff_winsGoingFirst.mp hr).2
+    apply winsGoingFirst_of_moves
+    exact ⟨-1, by simp [h],
+      (misereOutcome_L_iff_winsGoingFirst.mp
+        (misereOutcome_neg_L_iff_misereOutcome.mpr one_misereOutcome_R)).2⟩
+  have hhx : h ≥m PFreeBlocking x := by
+    by_cases hxz : x = 0
+    · subst x
+      have hwiff : WinsGoingFirst .right h ↔ WinsGoingFirst .right g := by
+        rw [winsGoingFirst_iff h .right, winsGoingFirst_iff g .right]
+        simp only [isEndLike_iff_isEnd, h, isEnd_def, rightMoves_ofSets]
+      have hwl : WinsGoingFirst .left h := by
+        apply winsGoingFirst_of_moves
+        exact ⟨-1, by simp [h], (misereOutcome_L_iff_winsGoingFirst.mp
+          (misereOutcome_neg_L_iff_misereOutcome.mpr one_misereOutcome_R)).2⟩
+      by_cases hwg : WinsGoingFirst .right g
+      · have hwh := hwiff.mpr hwg
+        rw [misereGE_zero_iff_promain_of_winsGoingFirst hh hwh]
+        have ht := (misereGE_zero_iff_promain_of_winsGoingFirst hg hwg).mp hg0
+        constructor
+        · simpa only [Maintenance, h, rightMoves_ofSets] using ht.1
+        · constructor
+          · intro y hy
+            simp at hy
+          · constructor
+            · intro he z hz hze
+              exact winsGoingFirst_of_isEnd (by simpa using hze)
+            · intro _
+              apply IsBlocking.strong_of_isStrongTest
+              rw [isStrongTest_def]
+              right
+              refine ⟨-1, by simp [h],
+                misereOutcome_neg_L_iff_misereOutcome.mpr one_misereOutcome_R, ?_, ?_⟩
+              · rw [isStrongTest_def]
+                left
+                simpa using (isEnd_of_isBlockedEnd
+                  (isBlockedEnd_left_nonpos_intCast (-1) (by omega)) :
+                    IsEnd .left (((-1 : ℤ) : GameForm)))
+              · intro y hy
+                have : y = 0 := by simpa using hy
+                subst y
+                rw [isStrongTest_def]
+                exact Or.inl isEnd_zero
+      · apply OutcomeStable.misereGE_zero_of_misereOutcome_L hh
+        exact misereOutcome_L_iff_winsGoingFirst.mpr ⟨hwl, fun hw ↦ hwg (hwiff.mp hw)⟩
+    · have hxnR : ¬ IsEnd .right x := fun he ↦ hxz (both_ends_eq_zero hxe he)
+      have ht := (misereGE_iff_promain_not_isEnd_left_right hg hxm hgNL hxnR).mp hge
+      apply PFreeBlocking.misereGE_of_maintenance_proviso hh.isPFree hxm.isPFree
+      · intro y hy
+        rcases ht.1 y (by simpa [h] using hy) with ⟨z, hz, hzge⟩ | ⟨z, hz, hzge⟩
+        · exact Or.inl ⟨z, hz, hzge⟩
+        · exact Or.inr ⟨z, hz, hzge⟩
+      · intro y hy
+        exact (not_mem_moves_of_isEnd hxe hy).elim
+      · intro he hc
+        have hp := proviso_right_of_misereGE hge
+        have hs := hp (by simpa [h, isEndLike_iff_isEnd, isEnd_def] using he)
+        have hw := hs 0 (HasZero.has_zero (A := PFreeBlocking)) (isEndLike_of_isEnd isEnd_zero)
+        rw [add_zero] at hw
+        exact (misereOutcome_L_iff_winsGoingFirst.mp hc).2 hw
+      · intro _
+        exact hhnR
+  apply MisereEq.of_antisymm
+  · apply PFreeBlocking.misereGE_of_maintenance_proviso hg.isPFree hh.isPFree
+    · intro y hy
+      exact Or.inl ⟨y, by simpa [h] using hy, MisereGE.refl y⟩
+    · intro y hy
+      simp only [h, leftMoves_ofSets, Set.mem_insert_iff, Set.mem_diff,
+        Set.mem_singleton_iff] at hy
+      rcases hy with rfl | ⟨hy, _⟩
+      · exact Or.inr ⟨0, by simp, hg0⟩
+      · exact Or.inl ⟨y, hy, MisereGE.refl y⟩
+    · intro he hc
+      exact (misereOutcome_L_iff_winsGoingFirst.mp hc).2
+        (winsGoingFirst_of_isEnd (by simpa [h, isEnd_def] using he))
+    · intro _
+      exact hgnR
+  · apply PFreeBlocking.misereGE_of_maintenance_proviso hh.isPFree hg.isPFree
+    · intro y hy
+      exact Or.inl ⟨y, by simpa [h] using hy, MisereGE.refl y⟩
+    · intro y hy
+      by_cases hyk : y = k
+      · subst y
+        exact Or.inr ⟨x, hx, hhx⟩
+      · exact Or.inl ⟨y, by simp [h, hy, hyk], MisereGE.refl y⟩
+    · intro he hc
+      exact (misereOutcome_L_iff_winsGoingFirst.mp hc).2
+        (winsGoingFirst_of_isEnd (by simpa [h, isEnd_def] using he))
+    · intro _
+      exact hhnR
+
+/-- Right-hand mirror of substitution through a Left end. -/
+theorem misereEQ_substitute_right_end {g k x : GameForm}
+    (hg : PFreeBlocking g) (hk : k ∈ moves .right g)
+    (hx : x ∈ moves .left k) (hxe : IsEnd .right x)
+    (hge : x ≥m PFreeBlocking g) :
+    g =m PFreeBlocking !{moves .left g | insert 1 (moves .right g \ {k})} := by
+  have heq := misereEQ_substitute_left_end (ClosedUnderNeg.neg_of hg)
+    (k := -k) (x := -x) (by simpa [moves_neg] using hk)
+    (by simpa [moves_neg] using hx) (by
+      rw [IsEnd.neg_iff_neg]
+      exact hxe)
+    ((ClosedUnderNeg.neg_ge_neg_iff (-g) (-x)).mp (by simpa using hge))
+  have hn := misereEQ_neg_iff.mpr heq
+  have hd : -(-moves .right g \ {-k}) = moves .right g \ {k} := by
+    ext y
+    simp
+  simpa [Form.neg_ofSets, moves_neg, Set.neg_insert, hd] using hn
+
+/-- Inserting `1` while deleting any Right option preserves membership in `pf(B)`. -/
+theorem substitute_right_mem {g k : GameForm} (hg : PFreeBlocking g) :
+    PFreeBlocking !{moves .left g | insert 1 (moves .right g \ {k})} := by
+  have hm := ClosedUnderNeg.neg_of (substitute_left_mem (k := -k)
+    (ClosedUnderNeg.neg_of hg))
+  have hd : -(-moves .right g \ {-k}) = moves .right g \ {k} := by
+    ext y
+    simp
+  simpa [Form.neg_ofSets, moves_neg, Set.neg_insert, hd] using hm
+
 end PFree
