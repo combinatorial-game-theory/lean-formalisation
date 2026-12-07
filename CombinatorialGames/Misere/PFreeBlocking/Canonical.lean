@@ -1179,6 +1179,25 @@ theorem IsCanonical.mem_pfreeSubset {U : GameForm.{u} → Prop} [ShortUniverse U
     rw [GameForm.ofSets_leftMoves_rightMoves] at hmem
     exact hmem hm.mem.short
 
+theorem exists_isCanonical_mem_pfreeSubset {U : GameForm.{u} → Prop}
+    [ShortUniverse U] [HasInt U] [Blocking U] {g : GameForm.{u}}
+    (hg : PFreeBlocking g) :
+    ∃ h, IsCanonical h ∧ PFreeSubset U h ∧ g =m (PFreeSubset U) h := by
+  obtain ⟨h, hh, he⟩ := exists_isCanonical hg
+  refine ⟨h, hh, hh.mem_pfreeSubset, ?_⟩
+  intro x hx
+  exact he x (pfreeSubset_of_subset (fun x hx ↦
+    ⟨Universe.isAmbient_of_mem hx, Blocking.isBlocking hx⟩) hx)
+
+theorem IsCanonical.mem_pfreeDeadEnding {g : GameForm.{u}} (hg : IsCanonical g) :
+    PFreeDeadEnding g :=
+  hg.mem_pfreeSubset
+
+/-- Canonical forms are dead-ending. -/
+theorem IsCanonical.isDeadEnding {g : GameForm.{u}} (hg : IsCanonical g) :
+    IsDeadEnding g :=
+  hg.mem_pfreeDeadEnding.mem.dead_ending
+
 theorem exists_simplest {U : GameForm.{u} → Prop} [ShortUniverse U]
     [OutcomeStable U] [IntegerInvertible U] [Blocking U]
     {g : GameForm.{u}} (hg : PFreeSubset U g) :
