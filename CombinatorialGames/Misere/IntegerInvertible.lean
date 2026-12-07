@@ -485,7 +485,7 @@ private theorem nat_eq_of_int_tests {A : GameForm.{u} → Prop} [IntegerInvertib
   omega
 
 /-- Distinct canonical integers are inequivalent in every integer-invertible universe. -/
-theorem intCast_eq_of_misereEQ {A : GameForm.{u} → Prop} [IntegerInvertible A] {a b : ℤ}
+private theorem intCast_eq_of_misereEQ {A : GameForm.{u} → Prop} [IntegerInvertible A] {a b : ℤ}
     (h : (a : GameForm.{u}) =m A (b : GameForm.{u})) : a = b := by
   have ho := misereOutcome_eq_of_misereEQ h
   have htests (z : ℤ) := h (z : GameForm.{u}) (HasInt.has_int z)
@@ -519,6 +519,14 @@ theorem intCast_eq_of_misereEQ {A : GameForm.{u} → Prop} [IntegerInvertible A]
         simpa only [Int.negSucc_eq, Form.intCast_neg, Form.intCast_nat,
           ← neg_add, misereOutcome_conjugate_neg, neg_neg, ← Int.natCast_succ, Form.intCast_nat] using hc
       omega
+
+/-- Canonical integers are misère-equivalent exactly when they are equal. -/
+@[simp]
+theorem intCast_misereEQ_iff_eq {A : GameForm.{u} → Prop} [IntegerInvertible A] {a b : ℤ} :
+    ((a : GameForm.{u}) =m A (b : GameForm.{u})) ↔ a = b := by
+  refine ⟨intCast_eq_of_misereEQ, ?_⟩
+  rintro rfl
+  exact MisereEQ.refl _
 
 /--
 $0 =_{\operatorname{pf}(\mathcal{E})} 1 + \overline{1} = \{ \overline{1} \mid 1 \}$.

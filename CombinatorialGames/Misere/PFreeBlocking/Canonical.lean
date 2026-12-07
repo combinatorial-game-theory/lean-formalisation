@@ -511,7 +511,7 @@ theorem eq_int_of_isEnd {g : GameForm.{u}} (hg : IsCanonical g) {p : Player}
     (hp : IsEnd p g) {n : ℤ} (he : g =m PFreeBlocking (n : GameForm)) :
     g = (n : GameForm) := by
   obtain ⟨k, hk⟩ := hg.exists_int_of_isEnd hp
-  have hkn : k = n := IntegerInvertible.intCast_eq_of_misereEQ (hk ▸ he)
+  have hkn : k = n := IntegerInvertible.intCast_misereEQ_iff_eq.mp (hk ▸ he)
   exact hk.trans (congrArg (fun z : ℤ ↦ (z : GameForm)) hkn)
 
 private theorem plugged_negative_root {n : ℤ} (hn : n < 0) :
@@ -671,7 +671,7 @@ theorem IsLocallyCanonical.natCast (n : ℕ) : IsLocallyCanonical (n : GameForm.
     · intro he
       have he' : (((n + 1 : ℕ) : ℤ) : GameForm.{u}) =m PFreeBlocking
           ((0 : ℤ) : GameForm.{u}) := by simpa using he
-      have hz := IntegerInvertible.intCast_eq_of_misereEQ he'
+      have hz := IntegerInvertible.intCast_misereEQ_iff_eq.mp he'
       have hn : n + 1 = 0 := by exact_mod_cast hz
       exact (Nat.succ_ne_zero n hn).elim
 
