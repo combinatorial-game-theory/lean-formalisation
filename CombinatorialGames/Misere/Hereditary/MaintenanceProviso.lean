@@ -481,4 +481,98 @@ theorem misereEQ_removeLeft_of_dominated {A : GameForm → Prop} [Hereditary A]
     · exact ⟨gl2, ⟨h_gl2, by simpa using h_ne⟩, h_eq ▸ h_dom⟩
     · exact ⟨gl, ⟨h_gl, by simpa using h_eq⟩, MisereGE.refl gl⟩
 
+private theorem winsGoingFirst_add_iff (p : Player) (g t : GameForm) :
+    WinsGoingFirst p (g + t) ↔ (IsEnd p g ∧ IsEnd p t) ∨
+      (∃ k ∈ moves p g, ¬ WinsGoingFirst (-p) (k + t)) ∨
+      (∃ s ∈ moves p t, ¬ WinsGoingFirst (-p) (g + s)) := by
+  rw [winsGoingFirst_iff, GameForm.isEndLike_iff_isEnd, IsEnd.add_iff, moves_add]
+  apply or_congr Iff.rfl
+  constructor
+  · rintro ⟨y, (⟨k, hk, rfl⟩ | ⟨s, hs, rfl⟩), hy⟩
+    · exact Or.inl ⟨k, hk, hy⟩
+    · exact Or.inr ⟨s, hs, hy⟩
+  · rintro (⟨k, hk, hw⟩ | ⟨s, hs, hw⟩)
+    · exact ⟨k + t, Or.inl ⟨k, hk, rfl⟩, hw⟩
+    · exact ⟨g + s, Or.inr ⟨s, hs, rfl⟩, hw⟩
+
+theorem misereEQ_bypassLeft_of_reversible {A : GameForm → Prop} [Hereditary A]
+    {g k x : GameForm} (hk : k ∈ moves .left g) (hx : x ∈ moves .right k)
+    (hxL : ¬ IsEnd .left x) (hge : g ≥m A x) :
+    g =m A !{(moves .left g \ {k}) ∪ moves .left x | moves .right g} := by
+  let h : GameForm := !{(moves .left g \ {k}) ∪ moves .left x | moves .right g}
+  have hL : moves .left h = (moves .left g \ {k}) ∪ moves .left x := leftMoves_ofSets ..
+  have hR : moves .right h = moves .right g := rightMoves_ofSets ..
+  have hgL : ¬ IsEnd .left g := fun he ↦ not_mem_moves_of_isEnd he hk
+  have hhL : ¬ IsEnd .left h := by
+    obtain ⟨y, hy⟩ := not_isEnd_nonempty hxL
+    exact fun he ↦ not_mem_moves_of_isEnd he (hL.symm ▸ Set.mem_union_right _ hy)
+  have hhR : IsEnd .right h ↔ IsEnd .right g := by simp only [isEnd_def, hR]
+  have hwin : ∀ t, A t →
+      (WinsGoingFirst .left (g + t) ↔ WinsGoingFirst .left (h + t)) ∧
+      (WinsGoingFirst .right (g + t) ↔ WinsGoingFirst .right (h + t)) := by
+    intro t
+    induction t using (Moves.isOption_wf (G := GameForm)).induction with
+    | h t ih =>
+      intro ht
+      have heq {p : Player} {s : GameForm} (hs : s ∈ moves p t) :=
+        ih s (IsOption.of_mem_moves hs) (Hereditary.of_mem_moves ht hs)
+      have hfirst (hw : WinsGoingFirst .left (x + t)) : WinsGoingFirst .left (g + t) := by
+        have hc := misereOutcome_ge_iff_miserePlayerOutcome_ge.mp (hge t ht) .left
+        rw [miserePlayerOutcome_eq_iff_winsGoingFirst.mpr hw] at hc
+        exact miserePlayerOutcome_eq_iff_winsGoingFirst.mp (Player.le_left_eq _ hc)
+      have hsecond {s} (hs : A s) (hw : ¬ WinsGoingFirst .right (x + s)) :
+          ¬ WinsGoingFirst .right (g + s) := by
+        intro hg
+        have hc := misereOutcome_ge_iff_miserePlayerOutcome_ge.mp (hge s hs) .right
+        rw [miserePlayerOutcome_eq_iff_winsGoingFirst.mpr hg] at hc
+        exact hw (miserePlayerOutcome_eq_iff_winsGoingFirst.mp (Player.le_right_eq _ hc))
+      constructor
+      · rw [winsGoingFirst_add_iff, winsGoingFirst_add_iff]
+        simp only [Player.neg_left, hgL, hhL, false_and, false_or]
+        constructor
+        · rintro (⟨y, hy, hw⟩ | ⟨s, hs, hw⟩)
+          · by_cases hyk : y = k
+            · subst y
+              have hwx := (not_winsGoingFirst_iff.mp hw).2 _ (add_right_mem_moves_add hx t)
+              rw [Player.neg_right, winsGoingFirst_add_iff] at hwx
+              simp only [Player.neg_left, hxL, false_and, false_or] at hwx
+              rcases hwx with ⟨z, hz, hw⟩ | ⟨s, hs, hw⟩
+              · exact Or.inl ⟨z, hL.symm ▸ Set.mem_union_right _ hz, hw⟩
+              · exact Or.inr ⟨s, hs, (heq hs).2.not.mp (hsecond (Hereditary.of_mem_moves ht hs) hw)⟩
+            · exact Or.inl ⟨y, hL.symm ▸ Set.mem_union_left _ ⟨hy, hyk⟩, hw⟩
+          · exact Or.inr ⟨s, hs, (heq hs).2.not.mp hw⟩
+        · rintro (⟨y, hy, hw⟩ | ⟨s, hs, hw⟩)
+          · rw [hL] at hy
+            rcases hy with hy | hy
+            · exact Or.inl ⟨y, hy.1, hw⟩
+            · have hwx := winsGoingFirst_of_moves ⟨y + t, add_right_mem_moves_add hy t, hw⟩
+              have hwg := hfirst hwx
+              rw [winsGoingFirst_add_iff] at hwg
+              simpa only [Player.neg_left, hgL, false_and, false_or] using hwg
+          · exact Or.inr ⟨s, hs, (heq hs).2.not.mpr hw⟩
+      · rw [winsGoingFirst_add_iff, winsGoingFirst_add_iff, hR, hhR]
+        apply or_congr Iff.rfl (or_congr Iff.rfl ?_)
+        simp only [Player.neg_right]
+        exact exists_congr fun _ ↦ and_congr_right fun hs ↦ (heq hs).1.not
+  intro t ht
+  change MisereOutcome (g + t) = MisereOutcome (h + t)
+  obtain ⟨hl, hr⟩ := hwin t ht
+  simp only [MisereOutcome, MiserePlayerOutcome]
+  by_cases hgl : WinsGoingFirst .left (g + t) <;> by_cases hgr : WinsGoingFirst .right (g + t) <;>
+    simp only [← hl, ← hr, hgl, hgr, if_true, if_false]
+
+theorem misereEQ_bypassRight_of_reversible {A : GameForm → Prop} [Hereditary A] [ClosedUnderNeg A]
+    {g k x : GameForm} (hk : k ∈ moves .right g) (hx : x ∈ moves .left k)
+    (hxR : ¬ IsEnd .right x) (hge : x ≥m A g) :
+    g =m A !{moves .left g | (moves .right g \ {k}) ∪ moves .right x} := by
+  have he := misereEQ_bypassLeft_of_reversible (g := -g) (k := -k) (x := -x)
+    (by simpa [moves_neg] using hk) (by simpa [moves_neg] using hx)
+    (by simpa [IsEnd.neg_iff_neg] using hxR) ((ClosedUnderNeg.neg_ge_neg_iff x g).mpr hge)
+  have hu : -((-moves .right g \ {-k}) ∪ -moves .right x) =
+      (moves .right g \ {k}) ∪ moves .right x := by
+    ext z
+    simp
+  simpa only [Form.neg_ofSets, moves_neg, Player.neg_left, Player.neg_right, neg_neg, hu]
+    using misereEQ_neg_iff.mpr he
+
 end Hereditary

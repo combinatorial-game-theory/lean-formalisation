@@ -392,6 +392,32 @@ instance {A : GameForm → Prop} [ClosedUnderAddNat A] : ClosedUnderAddNat (PFre
 instance [Short A] : Short (PFreeSubset A) where
   isShort h := Short.isShort h.mem
 
+theorem PFreeSubset.bypass_mem_of_misereEQ {A : GameForm → Prop} [Hereditary A]
+    [ClosedUnderShortDicotic A] [Short A] [HasZero A] {p : Player} {g k x h : GameForm}
+    (hg : PFreeSubset A g)
+    (hk : k ∈ moves p g) (hx : x ∈ moves (-p) k)
+    (hgopp : ¬ IsEnd (-p) g) (hxopen : ¬ IsEnd p x)
+    (hmove : moves p h = (moves p g \ {k}) ∪ moves p x)
+    (hopp : moves (-p) h = moves (-p) g) (he : g =m (PFreeSubset A) h) : PFreeSubset A h := by
+  have hop (q : Player) (y : GameForm) (hy : y ∈ moves q h) : PFreeSubset A y :=
+    Hereditary.of_mem_moves_bypass hg hk hx hmove hopp hy
+  have hgs := Short.isShort hg.mem
+  have hxs := (hgs.of_mem_moves hk).of_mem_moves hx
+  have hh : IsShort h := by
+    refine IsShort.mk fun q ↦ ⟨?_, fun y hy ↦ Short.isShort (hop q y hy).mem⟩
+    by_cases hqp : q = p
+    · subst q
+      rw [hmove]
+      exact ((hgs.finite_moves p).diff).union (hxs.finite_moves p)
+    · rw [Player.ne_iff_eq_neg.mp hqp, hopp]
+      exact hgs.finite_moves (-p)
+  refine PFreeSubset.mk (ClosedUnderDicotic.bypass_mem hg.mem hk hx hgopp hxopen hmove hopp hh) ?_
+  have ho : MisereOutcome g = MisereOutcome h := by
+    simpa only [add_zero] using he 0 (PFreeSubset.mk HasZero.has_zero isPFree_zero)
+  have hpf := hg.isPFree
+  rw [IsPFree] at hpf ⊢
+  exact ⟨ho ▸ hpf.1, fun q y hy ↦ (hop q y hy).isPFree⟩
+
 end Subset
 
 namespace PFree

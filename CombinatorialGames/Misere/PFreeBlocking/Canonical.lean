@@ -40,120 +40,6 @@ theorem nonend_mem_of_misereEQ {g h : GameForm.{u}} (hg : PFreeBlocking g)
     rw [← IntegerInvertible.misereOutcome_eq_of_misereEQ he]
     exact misereOutcome_ne_P_of_pfree hg
 
-private theorem nonend_misereGE_of_maintenance {g h : GameForm}
-    (hg : ¬ IsEnd .right g) (hh : ¬ IsEnd .left h)
-    (hr : Maintenance PFreeBlocking g h .right)
-    (hl : Maintenance PFreeBlocking g h .left) : g ≥m PFreeBlocking h := by
-  apply Hereditary.misereGE_of_maintenance_proviso PFreeBlocking hr hl
-  · intro he
-    exact (hg (isEndLike_iff_isEnd.mp he)).elim
-  · intro he
-    exact (hh (isEndLike_iff_isEnd.mp he)).elim
-
-/-- Bypass a Left option reversing through a non-Left-end. -/
-theorem bypass_left_mem_and_misereEQ {g k x : GameForm}
-    (hg : PFreeBlocking g) (hgR : ¬ IsEnd .right g)
-    (hk : k ∈ moves .left g) (hx : x ∈ moves .right k)
-    (hxL : ¬ IsEnd .left x) (hge : g ≥m PFreeBlocking x) :
-    PFreeBlocking !{(moves .left g \ {k}) ∪ moves .left x | moves .right g} ∧
-      g =m PFreeBlocking !{(moves .left g \ {k}) ∪ moves .left x | moves .right g} := by
-  let h := !{(moves .left g \ {k}) ∪ moves .left x | moves .right g}
-  have hgL : ¬ IsEnd .left g := fun he ↦ not_mem_moves_of_isEnd he hk
-  have hxm := Hereditary.of_mem_moves (Hereditary.of_mem_moves hg hk) hx
-  obtain ⟨y, hym, hyL, hyR, hxy, hyl⟩ :
-      ∃ y, PFreeBlocking y ∧ ¬ IsEnd .left y ∧ ¬ IsEnd .right y ∧
-        x =m PFreeBlocking y ∧ moves .left y = moves .left x := by
-    by_cases hxR : IsEnd .right x
-    · refine ⟨Blocking.Plugged x, Blocking.plugged_mem hxm hxL, ?_, ?_,
-        Blocking.reduction_plug_end_not_isEnd_left hxm hxR hxL, ?_⟩
-      · simpa [Blocking.Plugged, isEnd_def] using hxL
-      · simp [Blocking.Plugged, isEnd_def]
-      · simp [Blocking.Plugged]
-    · exact ⟨x, hxm, hxL, hxR,
-        MisereEq.of_antisymm (MisereGE.refl x) (MisereGE.refl x), rfl⟩
-  have hgy : g ≥m PFreeBlocking y :=
-    hge.trans (misereGE_of_misereEQ hxy)
-  have ht := (misereGE_iff_promain_not_isEnd_left_right hg hym hgL hyR).mp hgy
-  have hhL : ¬ IsEnd .left h := by
-    intro he
-    apply hxL
-    rw [isEnd_def]
-    apply Set.eq_empty_iff_forall_notMem.mpr
-    intro z hz
-    exact not_mem_moves_of_isEnd he (show z ∈ moves .left h by simp [h, hz])
-  have hhR : ¬ IsEnd .right h := by simpa [h, isEnd_def] using hgR
-  have hhy : h ≥m PFreeBlocking y := by
-    apply nonend_misereGE_of_maintenance hhR hyL
-    · intro z hz
-      rcases ht.1 z (by simpa [h] using hz) with ⟨w, hw, hzw⟩ | ⟨w, hw, hwge⟩
-      · exact Or.inl ⟨w, hw, hzw⟩
-      · exact Or.inr ⟨w, hw, hwge⟩
-    · intro z hz
-      exact Or.inl ⟨z, by simp [h, ← hyl, hz], MisereGE.refl z⟩
-  have hhx := hhy.trans (misereGE_of_misereEQ hxy.symm)
-  have heq : g =m PFreeBlocking h := by
-    apply MisereEq.of_antisymm
-    · apply nonend_misereGE_of_maintenance hgR hhL
-      · intro z hz
-        exact Or.inl ⟨z, by simpa [h] using hz, MisereGE.refl z⟩
-      · intro z hz
-        simp only [h, leftMoves_ofSets, Set.mem_union, Set.mem_diff,
-          Set.mem_singleton_iff] at hz
-        rcases hz with ⟨hz, _⟩ | hz
-        · exact Or.inl ⟨z, hz, MisereGE.refl z⟩
-        · exact ht.2.1 z (by rwa [hyl])
-    · apply nonend_misereGE_of_maintenance hhR hgL
-      · intro z hz
-        exact Or.inl ⟨z, by simpa [h] using hz, MisereGE.refl z⟩
-      · intro z hz
-        by_cases hzk : z = k
-        · subst z
-          exact Or.inr ⟨x, hx, hhx⟩
-        · exact Or.inl ⟨z, by simp [h, hz, hzk], MisereGE.refl z⟩
-  have hop : ∀ p z, z ∈ moves p h → PFreeBlocking z := by
-    intro p z hz
-    cases p
-    · simp only [h, leftMoves_ofSets, Set.mem_union, Set.mem_diff,
-        Set.mem_singleton_iff] at hz
-      rcases hz with ⟨hz, _⟩ | hz
-      · exact Hereditary.of_mem_moves hg hz
-      · exact Hereditary.of_mem_moves hxm hz
-    · exact Hereditary.of_mem_moves hg (by simpa [h] using hz)
-  refine ⟨nonend_mem_of_misereEQ hg ?_ hhL hhR hop heq, heq⟩
-  apply IsShort.ofSets
-    (((IsShort.finite_moves .left hg.mem.short).diff).union
-      (IsShort.finite_moves .left hxm.mem.short)) _
-    (IsShort.finite_moves .right hg.mem.short) _
-  · intro z hz
-    exact (hop .left z (by simpa [h] using hz)).mem.short
-  · intro z hz
-    exact (hop .right z (by simpa [h] using hz)).mem.short
-
-/-- Bypass a Right option reversing through a non-Right-end. -/
-theorem bypass_right_mem_and_misereEQ {g k x : GameForm}
-    (hg : PFreeBlocking g) (hgL : ¬ IsEnd .left g)
-    (hk : k ∈ moves .right g) (hx : x ∈ moves .left k)
-    (hxR : ¬ IsEnd .right x) (hge : x ≥m PFreeBlocking g) :
-    PFreeBlocking !{moves .left g | (moves .right g \ {k}) ∪ moves .right x} ∧
-      g =m PFreeBlocking !{moves .left g | (moves .right g \ {k}) ∪ moves .right x} := by
-  have hn := bypass_left_mem_and_misereEQ (ClosedUnderNeg.neg_of hg)
-    (k := -k) (x := -x) (by simpa [IsEnd.neg_iff_neg] using hgL)
-    (by simpa [moves_neg] using hk) (by simpa [moves_neg] using hx)
-    (by simpa [IsEnd.neg_iff_neg] using hxR)
-    ((ClosedUnderNeg.neg_ge_neg_iff (-g) (-x)).mp (by simpa using hge))
-  have hm := ClosedUnderNeg.neg_of hn.1
-  have he := misereEQ_neg_iff.mpr hn.2
-  have hu : -((-moves .right g \ {-k}) ∪ -moves .right x) =
-      (moves .right g \ {k}) ∪ moves .right x := by
-    ext z
-    simp
-  constructor
-  · simpa only [Form.neg_ofSets, moves_neg, Player.neg_left, Player.neg_right,
-      neg_neg, hu] using hm
-  · simpa only [Form.neg_ofSets, moves_neg, Player.neg_left, Player.neg_right,
-      neg_neg, hu] using he
-
-/-- Literal integer minimizes the tree size. -/
 theorem treeSize_neg_natCast_lt_of_misereEQ_of_ne
     {U : GameForm → Prop} [IntegerInvertible U] {g : GameForm} (hg : IsShort g)
     {n : ℕ} (heq : g =m (PFreeSubset U) ((-(n : ℤ) : ℤ) : GameForm))
@@ -1063,7 +949,8 @@ theorem left_reversal_of_minimal_treeSize {g : GameForm.{u}} (hg : PFreeBlocking
     (hge : g ≥m PFreeBlocking x) : IsEnd .left x ∧ k = -1 := by
   have hend : IsEnd .left x := by
     by_contra hne
-    obtain ⟨hh, he⟩ := bypass_left_mem_and_misereEQ hg hgR hk hx hne hge
+    have he := Hereditary.misereEQ_bypassLeft_of_reversible hk hx hne hge
+    have hh := PFreeSubset.bypass_mem_of_misereEQ hg hk hx hgR hne (by simp) (by simp) he
     exact (Nat.not_lt_of_ge (hmin _ hh he))
       (bypass_treeSize_lt hg.mem.short hk hx hh.mem.short (by simp) (by simp))
   refine ⟨hend, ?_⟩

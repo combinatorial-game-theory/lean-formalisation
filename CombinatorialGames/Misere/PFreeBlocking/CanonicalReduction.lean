@@ -75,9 +75,11 @@ theorem LocalStep.sound {g h : GameForm} (hs : LocalStep g h) (hg : PFreeBlockin
   | dominatedRight hl hk hl' hne hv =>
     exact delete_dominated_right_mem_and_misereEQ hg hl hl' hne hv
   | bypassLeft hr hk hx he hv =>
-    exact bypass_left_mem_and_misereEQ hg hr hk hx he hv
+    have heq := Hereditary.misereEQ_bypassLeft_of_reversible hk hx he hv
+    exact ⟨PFreeSubset.bypass_mem_of_misereEQ hg hk hx hr he (by simp) (by simp) heq, heq⟩
   | bypassRight hl hk hx he hv =>
-    exact bypass_right_mem_and_misereEQ hg hl hk hx he hv
+    have heq := Hereditary.misereEQ_bypassRight_of_reversible hk hx he hv
+    exact ⟨PFreeSubset.bypass_mem_of_misereEQ hg hk hx hl he (by simp) (by simp) heq, heq⟩
   | substituteLeft hk hx he hv hne =>
     exact ⟨substitute_left_mem hg, misereEQ_substitute_left_end hg hk hx he hv⟩
   | substituteRight hk hx he hv hne =>

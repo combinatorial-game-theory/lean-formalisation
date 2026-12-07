@@ -140,6 +140,19 @@ theorem closure_le {A B : G → Prop} [Hereditary B] : closure A ≤ B ↔ A ≤
 theorem closure_mono {A B : G → Prop} (hAB : A ≤ B) : closure A ≤ closure B :=
   closure_min (hAB.trans (subset_closure B))
 
+theorem of_mem_moves_bypass {A : G → Prop} [Hereditary A] {p : Player} {g k x h : G}
+    (hg : A g) (hk : k ∈ moves p g) (hx : x ∈ moves (-p) k)
+    (hmove : moves p h = (moves p g \ {k}) ∪ moves p x)
+    (hopp : moves (-p) h = moves (-p) g) {q : Player} {y : G} (hy : y ∈ moves q h) : A y := by
+  by_cases hqp : q = p
+  · subst q
+    rw [hmove] at hy
+    rcases hy with hy | hy
+    · exact of_mem_moves hg hy.1
+    · exact of_mem_moves (of_mem_moves (of_mem_moves hg hk) hx) hy
+  · rw [Player.ne_iff_eq_neg.mp hqp, hopp] at hy
+    exact of_mem_moves hg hy
+
 end Hereditary
 
 namespace ClosedUnderNeg
@@ -196,6 +209,31 @@ end ClosedUnderNeg
 end Form
 
 namespace ClosedUnderDicotic
+
+theorem bypass_mem {IsAmbient A : GameForm → Prop} [Hereditary A]
+    [ClosedUnderDicotic IsAmbient A] {p : Player} {g k x h : GameForm} (hg : A g)
+    (hk : k ∈ moves p g) (hx : x ∈ moves (-p) k)
+    (hgopp : ¬ IsEnd (-p) g) (hxopen : ¬ IsEnd p x)
+    (hmove : moves p h = (moves p g \ {k}) ∪ moves p x)
+    (hopp : moves (-p) h = moves (-p) g) (hh : IsAmbient h) : A h := by
+  have hm (q : Player) : ∀ y ∈ moves q h, A y :=
+    fun _ hy ↦ Hereditary.of_mem_moves_bypass hg hk hx hmove hopp hy
+  have hmne : (moves p h).Nonempty := by
+    rw [hmove]
+    obtain ⟨y, hy⟩ := not_isEnd_nonempty hxopen
+    exact ⟨y, Set.mem_union_right _ hy⟩
+  have hone : (moves (-p) h).Nonempty := by
+    rw [hopp]
+    obtain ⟨y, hy⟩ := not_isEnd_nonempty hgopp
+    exact ⟨y, hy⟩
+  have he : (!{moves .left h | moves .right h} : GameForm) = h := by
+    apply GameForm.ext
+    intro q
+    cases q <;> simp
+  rw [← he] at hh ⊢
+  cases p
+  · exact closed_dicotic _ _ (hm .left) (hm .right) hmne hone hh
+  · exact closed_dicotic _ _ (hm .left) (hm .right) hone hmne hh
 
 theorem sInf_closed (IsAmbient : G → Prop) {S : Set (G → Prop)}
     (hS : ∀ A ∈ S, ClosedUnderDicotic IsAmbient A) :
