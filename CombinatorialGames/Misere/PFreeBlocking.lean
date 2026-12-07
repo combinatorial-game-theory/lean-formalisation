@@ -1882,6 +1882,19 @@ theorem isEnd_left_misereEQ_neg_NTippingPoint
     simpa [F] using h_cancel_add g h_g.mem (r : ℤ)
   exact h_left.symm.trans (by simpa using h)
 
+theorem isEnd_right_misereEQ_NTippingPoint
+    {U : GameForm → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
+    [ClosedUnderAdd U] {g : GameForm}
+    (h_g : PFreeSubset U g) (h_isEnd : IsEnd .right g) :
+    g =m (PFreeSubset U) (NTippingPoint (Short.isShort h_g) : GameForm) := by
+  rw [←misereEQ_neg_iff]
+  have := (isEnd_left_misereEQ_neg_NTippingPoint (ClosedUnderNeg.neg_of h_g) (IsEnd.neg_iff_neg.mpr h_isEnd))
+  refine MisereEQ.trans this ?_
+  rw [misereEQ_neg_iff, ← Form.intCast_nat, ← Form.intCast_nat,
+    IntegerInvertible.intCast_misereEQ_iff_eq]
+  exact_mod_cast NTippingPoint.neg (Short.isShort h_g)
+
 /--
 If $G \in \operatorname{pf}(\mathcal{U})$ is a Left end,
 then it is equivalent to some non-positive integer.
