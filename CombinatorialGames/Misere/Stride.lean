@@ -1166,12 +1166,12 @@ private instance hasStride_closedUnderAdd :
     obtain ⟨b', hb'⟩ := hy (-p)
     exact ⟨a + b, GameForm.hasStride_add ha hb ha' hb'⟩
 
-theorem ClosedUnderAdd.closure_has_stride_aux {R : Type u} [Ruleset R] (p : Player) {g : GameForm}
+theorem ClosedUnderAdd.closure_has_stride_aux {R : Type u} [Ruleset R GameForm] (p : Player) {g : GameForm}
     (stride : R → Player → ℕ)
-    (hasStride : (r : R) → (p : Player) → GameForm.HasStride p (Ruleset.toGameForm r) (stride r p))
-    (h_g : ClosedUnderAdd.closure (Ruleset.Forms R) g)
+    (hasStride : (r : R) → (p : Player) → GameForm.HasStride p (Ruleset.toForm (G := GameForm) r) (stride r p))
+    (h_g : ClosedUnderAdd.closure (Ruleset.Forms R GameForm) g)
     : ∃ n, GameForm.HasStride p g n := by
-  refine ClosedUnderAdd.closure_min (A := Ruleset.Forms R)
+  refine ClosedUnderAdd.closure_min (A := Ruleset.Forms R GameForm)
       (B := fun g => ∀ p, ∃ n, GameForm.HasStride p g n) ?_ g h_g p
   intro x hx q
   obtain ⟨r, h_r⟩ := Ruleset.Forms.exists hx

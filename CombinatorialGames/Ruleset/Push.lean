@@ -92,11 +92,11 @@ protected noncomputable def toGameForm : Push → GameForm := Strip.toGameForm
 
 /-- The misère quotient of `Push` is isomorphic to `ℤ`. -/
 protected noncomputable def equivInt :
-    MisereQuotient (ClosedUnderAdd.closure (Ruleset.Forms Push)) ≃ ℤ :=
+    MisereQuotient (ClosedUnderAdd.closure (Ruleset.Forms Push GameForm)) ≃ ℤ :=
   Strip.equivInt Push
 
 protected theorem le_iff_equiv_ge
-    (a b : MisereQuotient (ClosedUnderAdd.closure (Ruleset.Forms Push))) :
+    (a b : MisereQuotient (ClosedUnderAdd.closure (Ruleset.Forms Push GameForm))) :
     a ≤ b ↔ MisereQuotient.stridedEquivInt a ≥ MisereQuotient.stridedEquivInt b :=
   Strip.le_iff_equiv_ge Push a b
 

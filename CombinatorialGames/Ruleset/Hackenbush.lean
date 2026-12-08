@@ -647,9 +647,9 @@ theorem hasStride_groundCount (hack : Hackenbush V) (p : Player) :
     rw [neg_neg] at hc
     rw [groundCount_remove_of_ne hc]
 
-instance : Ruleset (Hackenbush V) where
-  toGameForm := toGameForm
-  moves_toGameForm p r g' h_g' := by
+instance : Ruleset (Hackenbush V) GameForm where
+  toForm := toGameForm
+  moves_toForm p r g' h_g' := by
     simp only [moves_toGameForm, Set.mem_image] at h_g'
     obtain ⟨r', _, h_r'⟩ := h_g'
     use r'
@@ -752,7 +752,7 @@ theorem starPos_groundCount_right (l r : ℕ) :
   rw [Finset.card_image_of_injOn] <;> norm_num [Function.Injective]
   omega
 
-instance : GameForm.Strided (Ruleset.Forms (Hackenbush ℕ)) where
+instance : GameForm.Strided (Ruleset.Forms (Hackenbush ℕ) GameForm) where
   mk_with_strides l r := by
     use toGameForm (starPos l r)
     refine ⟨?_, ?_, ?_⟩
@@ -763,25 +763,25 @@ instance : GameForm.Strided (Ruleset.Forms (Hackenbush ℕ)) where
       rw [starPos_groundCount_right l r]
   has_stride p g hg := by
     have ⟨r, h_r⟩ := Ruleset.Forms.exists hg
-    simp only [Ruleset.toGameForm] at h_r
+    simp only [Ruleset.toForm] at h_r
     have := hasStride_groundCount r p
     use r.groundCount p
     convert this
 
-protected noncomputable def equivInt : MisereQuotient (Ruleset.Forms (Hackenbush ℕ)) ≃ ℤ :=
+protected noncomputable def equivInt : MisereQuotient (Ruleset.Forms (Hackenbush ℕ) GameForm) ≃ ℤ :=
   MisereQuotient.stridedEquivInt
 
-protected theorem le_iff_equiv_ge (a b : MisereQuotient (Ruleset.Forms (Hackenbush ℕ))) :
+protected theorem le_iff_equiv_ge (a b : MisereQuotient (Ruleset.Forms (Hackenbush ℕ) GameForm)) :
     a ≤ b ↔
     MisereQuotient.stridedEquivInt a ≥ MisereQuotient.stridedEquivInt b :=
     MisereQuotient.le_iff_equiv_ge a b
 
 protected noncomputable def closure.equivInt :
-    MisereQuotient (ClosedUnderAdd.closure (Ruleset.Forms (Hackenbush ℕ))) ≃ ℤ :=
+    MisereQuotient (ClosedUnderAdd.closure (Ruleset.Forms (Hackenbush ℕ) GameForm)) ≃ ℤ :=
   MisereQuotient.stridedEquivInt
 
 protected theorem closure.le_iff_equiv_ge
-    (a b : MisereQuotient (ClosedUnderAdd.closure (Ruleset.Forms (Hackenbush ℕ)))) :
+    (a b : MisereQuotient (ClosedUnderAdd.closure (Ruleset.Forms (Hackenbush ℕ) GameForm))) :
     a ≤ b ↔
     MisereQuotient.stridedEquivInt a ≥ MisereQuotient.stridedEquivInt b :=
     MisereQuotient.le_iff_equiv_ge a b

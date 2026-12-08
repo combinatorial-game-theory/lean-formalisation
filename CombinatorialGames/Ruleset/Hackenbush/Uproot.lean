@@ -330,9 +330,9 @@ theorem misereOutcome_eq_hackenbush (hack : Hackenbush V) :
 Uproot Hackenbush as a ruleset. This is a different `Ruleset` structure on
 the same position type as Hackenbush, so it is not an instance.
 -/
-def ruleset : Ruleset (Hackenbush V) where
-  toGameForm := toGameForm
-  moves_toGameForm p r g' h_g' := by
+def ruleset : Ruleset (Hackenbush V) GameForm where
+  toForm := toGameForm
+  moves_toForm p r g' h_g' := by
     simp only [moves_toGameForm, Set.mem_image] at h_g'
     obtain ⟨r', _, h_r'⟩ := h_g'
     use r'

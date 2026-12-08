@@ -144,3 +144,65 @@ theorem mem_moves_toForm_of_mem (p : Player) {a b : α} (hab : b ∈ g.moves p a
 
 end GameGraph
 end
+
+public section
+
+namespace GameGraph
+
+open Form
+
+variable {α : Type v} {g : GameGraph.{v} α}
+
+/-- A game graph whose options are listed by a multiset in every position. -/
+class FiniteMoves (g : GameGraph.{v} α) where
+  movesMultiset : Player → α → Multiset α
+  mem_movesMultiset (p : Player) (a b : α) : b ∈ movesMultiset p a ↔ b ∈ g.moves p a
+
+/-- The listed options of a position. -/
+abbrev movesMultiset (g : GameGraph.{v} α) [g.FiniteMoves] : Player → α → Multiset α :=
+  FiniteMoves.movesMultiset (g := g)
+
+@[simp]
+theorem mem_movesMultiset [g.FiniteMoves] {p : Player} {a b : α} :
+    b ∈ g.movesMultiset p a ↔ b ∈ g.moves p a :=
+  FiniteMoves.mem_movesMultiset p a b
+
+variable [g.FiniteMoves] [g.IsWellFounded]
+variable {G : Type (u + 1)} [Form G] [OfFinsets G] [DecidableEq G]
+
+/-- Turns a state of a game graph with finitely listed moves into a form, using only finite
+constructions. -/
+def toFormFinset (a : α) : G :=
+  g.moveRecOn a fun x IH ↦ ofFinsets
+    (((g.movesMultiset .left x).attach.map fun b ↦
+      IH .left b.1 (mem_movesMultiset.1 b.2)).toFinset)
+    (((g.movesMultiset .right x).attach.map fun b ↦
+      IH .right b.1 (mem_movesMultiset.1 b.2)).toFinset)
+
+theorem toFormFinset_def (a : α) :
+    g.toFormFinset a = (ofFinsets
+      (((g.movesMultiset .left a).map g.toFormFinset).toFinset)
+      (((g.movesMultiset .right a).map g.toFormFinset).toFinset) : G) := by
+  rw [toFormFinset, moveRecOn_eq]
+  congr 2 <;> exact Multiset.attach_map_val' _ (toFormFinset (g := g))
+
+@[simp]
+theorem moves_toFormFinset (p : Player) (a : α) :
+    Form.moves p (g.toFormFinset a) = g.toFormFinset (G := G) '' g.moves p a := by
+  rw [toFormFinset_def, moves_ofFinsets]
+  ext y
+  cases p <;>
+    simp only [Player.cases, Finset.mem_coe, Multiset.mem_toFinset, Multiset.mem_map,
+      mem_movesMultiset, Set.mem_image]
+
+theorem toFormFinset_eq_toForm [∀ a, Small.{u} (g.moves .left a)]
+    [∀ a, Small.{u} (g.moves .right a)] [OrdinaryForm G] [LawfulOfSets G] [g.ValidFor G]
+    (a : α) : g.toFormFinset a = (g.toForm a : G) := by
+  induction a using g.moveRecOn with
+  | ind x IH =>
+    refine OrdinaryForm.ext' _ _ fun p ↦ ?_
+    rw [moves_toFormFinset, moves_toForm]
+    exact Set.image_congr fun b hb ↦ IH p b hb
+
+end GameGraph
+end

@@ -17,7 +17,7 @@ open GameForm
 
 public section
 
-universe u
+universe u v
 
 /-!
 # Strips: shared board theory for `Shove` and `Push`
@@ -95,17 +95,42 @@ squares).
 -/
 structure Board where
   board : ℕ → Piece
-  finite_support : ∃ N, ∀ n, N ≤ n → board n = .none
+  bound : Trunc {N // ∀ n, N ≤ n → board n = .none}
 
 namespace Board
 
+theorem finite_support (s : Board) : ∃ N, ∀ n, N ≤ n → s.board n = .none :=
+  s.bound.induction_on fun N ↦ ⟨N.1, N.2⟩
+
 @[ext]
 theorem ext {s t : Board} (h : ∀ n, s.board n = t.board n) : s = t := by
-  cases s; cases t; simp only [mk.injEq]; funext n; exact h n
+  cases s; cases t; simp only [mk.injEq]; obtain rfl := funext h; exact ⟨rfl, Subsingleton.helim rfl _ _⟩
 
 /-- The empty board. -/
 @[expose] protected def zero : Board :=
-  { board := fun _ => .none, finite_support := ⟨0, fun _ _ => rfl⟩ }
+  { board := fun _ => .none, bound := Trunc.mk ⟨0, fun _ _ => rfl⟩ }
+
+/-- The board with the given pieces in positions `0, 1, …`. -/
+@[expose] def ofList (l : List Piece) : Board where
+  board n := l.getD n .none
+  bound := Trunc.mk ⟨l.length, fun _ h ↦ by simp [List.getD_eq_getElem?_getD, List.getElem?_eq_none h]⟩
+
+private theorem mem_occupiedBelow {s : Board} (N : {N // ∀ n, N ≤ n → s.board n = .none})
+    {n : ℕ} : n ∈ (Finset.range N.1).filter (fun n ↦ s.board n ≠ .none) ↔ s.board n ≠ .none := by
+  simp only [Finset.mem_filter, Finset.mem_range, and_iff_right_iff_imp]
+  exact fun hn ↦ by_contra fun h ↦ hn (N.2 n (by omega))
+
+/-- The occupied positions of a board. -/
+def occupied (s : Board) : Finset ℕ :=
+  s.bound.lift (fun N ↦ (Finset.range N.1).filter fun n ↦ s.board n ≠ .none) fun N M ↦ by
+    ext n
+    rw [mem_occupiedBelow, mem_occupiedBelow]
+
+@[simp]
+theorem mem_occupied {s : Board} {n : ℕ} : n ∈ s.occupied ↔ s.board n ≠ .none := by
+  obtain ⟨board, bound⟩ := s
+  induction bound using Trunc.induction_on with
+  | h N => exact mem_occupiedBelow (s := ⟨board, Trunc.mk N⟩) N
 
 @[simp]
 theorem zero_board (n : ℕ) : Board.zero.board n = .none := rfl
@@ -161,15 +186,13 @@ theorem shiftDown_gt (b : ℕ → Piece) {start n i : ℕ} (h : n < i) :
 /-- `shiftDown` applied to a board with finite support. -/
 @[expose] def shiftDownB (s : Board) (start n : ℕ) : Board where
   board := shiftDown s.board start n
-  finite_support := by
-    obtain ⟨N, hN⟩ := s.finite_support
-    refine ⟨max N (n + 1), fun m hm => ?_⟩
+  bound := s.bound.map fun ⟨N, hN⟩ ↦ ⟨max N (n + 1), fun m hm => by
     unfold shiftDown
     split_ifs with h1 h2 h3
     · exact hN _ (by omega)
     · exact hN _ (by omega)
     · rfl
-    · exact hN _ (by omega)
+    · exact hN _ (by omega)⟩
 
 @[simp]
 theorem shiftDownB_board (s : Board) (start n : ℕ) :
@@ -811,7 +834,7 @@ theorem mk_with_stride (p : Player) (n : ℕ) :
       exact hasStride_eq_zero_iff.mpr (GameForm.isSolved_zero (-p))
   · set b : Board :=
       { board := fun m => if m = n then Piece.ofPlayer p else Piece.none,
-        finite_support := ⟨n + 1, by
+        bound := Trunc.mk ⟨n + 1, by
           intro m hm
           show (if m = n then Piece.ofPlayer p else Piece.none) = Piece.none
           rw [if_neg (show m ≠ n by omega)]⟩ }
@@ -840,9 +863,9 @@ theorem mk_with_stride (p : Player) (n : ℕ) :
     · rw [← h_stride_np]; exact toGameForm_hasStride (ofBoard b) (-p)
 
 /-- Every `Strip` ruleset is a `Ruleset`, with the shared `toGameForm`. -/
-noncomputable instance ruleset (R : Type u) [Strip R] : Ruleset R where
-  toGameForm := Strip.toGameForm
-  moves_toGameForm p r g' h_g' := by
+noncomputable instance ruleset (R : Type u) [Strip R] : Ruleset R GameForm where
+  toForm := Strip.toGameForm
+  moves_toForm p r g' h_g' := by
     rw [moves_toGameForm] at h_g'
     obtain ⟨r', _, rfl⟩ := h_g'
     exact ⟨r', rfl⟩
@@ -851,7 +874,7 @@ noncomputable instance ruleset (R : Type u) [Strip R] : Ruleset R where
 The `Strided` structure on the additive closure of any `Strip` ruleset.
 -/
 noncomputable instance strided (R : Type u) [Strip R] :
-    Strided (Form.ClosedUnderAdd.closure (Ruleset.Forms R)) where
+    Strided (Form.ClosedUnderAdd.closure (Ruleset.Forms R GameForm)) where
   mk_with_strides :=
     ClosedUnderAdd.closure_mk_with_strides_aux (fun p n => by
       obtain ⟨r, h1, h2⟩ := mk_with_stride (R := R) p n
@@ -863,13 +886,61 @@ noncomputable instance strided (R : Type u) [Strip R] :
 The misère quotient of any `Strip` ruleset is isomorphic to `ℤ`.
 -/
 protected noncomputable def equivInt (R : Type u) [Strip R] :
-    MisereQuotient (Form.ClosedUnderAdd.closure (Ruleset.Forms R)) ≃ ℤ :=
+    MisereQuotient (Form.ClosedUnderAdd.closure (Ruleset.Forms R GameForm)) ≃ ℤ :=
   GameForm.MisereQuotient.stridedEquivInt
 
 protected theorem le_iff_equiv_ge (R : Type u) [Strip R]
-    (a b : MisereQuotient (Form.ClosedUnderAdd.closure (Ruleset.Forms R))) :
+    (a b : MisereQuotient (Form.ClosedUnderAdd.closure (Ruleset.Forms R GameForm))) :
     a ≤ b ↔
     GameForm.MisereQuotient.stridedEquivInt a ≥ GameForm.MisereQuotient.stridedEquivInt b :=
   GameForm.MisereQuotient.le_iff_equiv_ge a b
+
+/-!
+### Computing strip positions as finite forms
+-/
+
+section Finite
+
+variable {R : Type u} [Strip R]
+
+instance : (graph R).FiniteMoves where
+  movesMultiset p s :=
+    (((toBoard s).occupied.filter fun n ↦ board s n = Piece.ofPlayer p).val.map (push s))
+  mem_movesMultiset p s s' := by
+    simp only [Multiset.mem_map, Finset.mem_val, Finset.mem_filter, Board.mem_occupied,
+      graph, mem_moves_iff, ← board_def]
+    constructor
+    · rintro ⟨n, ⟨-, hn⟩, rfl⟩; exact ⟨n, hn, rfl⟩
+    · rintro ⟨n, hn, rfl⟩; exact ⟨n, ⟨by rw [hn]; exact Piece.ofPlayer_ne_none p, hn⟩, rfl⟩
+
+variable {G : Type (v + 1)} [Form G] [OfFinsets G] [DecidableEq G]
+
+/-- The form of a strip position, computed with finite constructions only. -/
+def toForm (s : R) : G := GameGraph.toFormFinset (g := graph R) s
+
+theorem moves_toForm (p : Player) (s : R) :
+    Form.moves p (Strip.toForm s : G) = Strip.toForm '' Strip.moves p s :=
+  GameGraph.moves_toFormFinset (g := graph R) p s
+
+/-- Every `Strip` ruleset is a `Ruleset` on every form type with finite constructors. -/
+instance rulesetFinite (R : Type u) [Strip R] : Ruleset R G where
+  toForm := Strip.toForm
+  moves_toForm p r g' h_g' := by
+    rw [moves_toForm] at h_g'
+    obtain ⟨r', _, rfl⟩ := h_g'
+    exact ⟨r', rfl⟩
+
+/-- A map of forms that commutes with taking moves sends the finitely computed form of a strip
+position to its `GameForm`. -/
+theorem toForm_map {f : G → GameForm.{max u v}}
+    (hf : ∀ p x, Form.moves p (f x) = f '' Form.moves p x) (s : R) :
+    f (Strip.toForm s) = Strip.toGameForm s := by
+  induction s using (graph R).moveRecOn with
+  | ind x IH =>
+    refine GameForm.ext fun p ↦ ?_
+    rw [hf, moves_toForm, moves_toGameForm, Set.image_image]
+    exact Set.image_congr fun b hb ↦ IH p b hb
+
+end Finite
 
 end Strip
