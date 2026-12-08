@@ -18,6 +18,8 @@ universe u
 
 public section
 
+variable {G : Type (u + 1)} [Form G] [OrdinaryForm G]
+
 /--
 A set of games $\mathcal{A}$ has Property X if, for all $G, H \in
 \operatorname{pf}(\mathcal{A})$ with $\operatorname{o}(G) = \operatorname{o}(H)
@@ -31,14 +33,14 @@ but $G$ is not, then $\operatorname{o}(G + H) = N$.
 This is [Davies, Miller, Milley (Definition 3.16 on p.
 18)][davies:SumsPFreeForms:2025].
 -/
-class PropertyX (A : GameForm → Prop) : Prop where
-  prop_left {g h : GameForm} (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+class PropertyX (A : G → Prop) : Prop where
+  prop_left {g h : G} (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h)
     (hNg : MisereOutcome g = .N) (hNh : MisereOutcome h = .N)
     (hge : IsEnd .left g) (hnge : ¬ IsEnd .left h)
     (hrg : RTippingPoint hsg = 1) (hlh : LTippingPoint hsh = 1) :
     MisereOutcome (g + h) = .N
-  prop_right {g h : GameForm} (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+  prop_right {g h : G} (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h)
     (hNg : MisereOutcome g = .N) (hNh : MisereOutcome h = .N)
     (hge : IsEnd .right h) (hnge : ¬ IsEnd .right g)
@@ -50,7 +52,7 @@ The conjunction of the eight implications of Lemma 3.17 for a fixed pair $(G,
 H)$. We package them in a structure so that the (mutual) induction can return
 all of them at once.
 -/
-structure Lemma317Claim (g h : GameForm) (hsg : IsShort g) (hsh : IsShort h) : Prop where
+structure Lemma317Claim (g h : G) (hsg : IsShort g) (hsh : IsShort h) : Prop where
   /--
   1(a): if $\operatorname{o}(G) = \mathscr{L}$, $\operatorname{o}(H) =
   \mathscr{N}$, $\operatorname{n}(G) = \operatorname{l}(H)$ then
@@ -111,14 +113,14 @@ structure Lemma317Claim (g h : GameForm) (hsg : IsShort g) (hsh : IsShort h) : P
   p4c : MisereOutcome g = .L → MisereOutcome h = .R →
     RTippingPoint hsg = NTippingPoint hsh → MisereOutcome (g + h) = .R
 
-variable {A : GameForm → Prop}
+variable {A : G → Prop}
 
 /--
 The induction hypothesis available when proving `Lemma317Claim` for `(g, h)`:
 the full claim holds for every P-free pair `(g', h')` in $\mathcal{A}$ of
 strictly smaller total birthday.
 -/
-private def Lemma317IH (g h : GameForm) : Prop :=
+private def Lemma317IH (g h : G) : Prop :=
   ∀ g' h' (hsg' : IsShort g') (hsh' : IsShort h'),
     (PFreeSubset A) g' → (PFreeSubset A) h' →
     birthday g' + birthday h' < birthday g + birthday h →
@@ -130,7 +132,7 @@ variable [OutcomeStable A] [Form.Hereditary A] [ClosedUnderAddNat A] [HasInt A]
   [ClosedUnderNeg A] [ClosedUnderAdd A] [IntegerInvertible A] [PropertyX A]
 
 omit [PropertyX A] in
-private theorem lemma317_hr_ge_N {g h : GameForm}
+private theorem lemma317_hr_ge_N {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hLg : MisereOutcome g = .L) (heq : NTippingPoint hsg = LTippingPoint hsh) :
@@ -154,7 +156,7 @@ private theorem lemma317_hr_ge_N {g h : GameForm}
       exact hN.ge
 
 omit [PropertyX A] in
-private theorem lemma317_p1a_gr {g h : GameForm}
+private theorem lemma317_p1a_gr {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hLg : MisereOutcome g = .L) (hNh : MisereOutcome h = .N)
@@ -180,7 +182,7 @@ private theorem lemma317_p1a_gr {g h : GameForm}
       · exact absurd h hgrN
 
 omit [PropertyX A] in
-private theorem lemma317_p1a {g h : GameForm}
+private theorem lemma317_p1a {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hLg : MisereOutcome g = .L) (hNh : MisereOutcome h = .N)
@@ -203,7 +205,7 @@ private theorem lemma317_p1a {g h : GameForm}
   · rw [hc] at hge; exact absurd hge (by decide)
 
 omit [ClosedUnderAdd A] [IntegerInvertible A] [PropertyX A] in
-private theorem lemma317_p1b {g h : GameForm}
+private theorem lemma317_p1b {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hLg : MisereOutcome g = .L) (hNh : MisereOutcome h = .N)
@@ -244,7 +246,7 @@ private theorem lemma317_p1b {g h : GameForm}
   · rw [hc] at hge; exact absurd hge (by decide)
 
 omit [ClosedUnderAdd A] [IntegerInvertible A] in
-private theorem lemma317_p3_left {g h : GameForm}
+private theorem lemma317_p3_left {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hNg : MisereOutcome g = .N) (hNh : MisereOutcome h = .N)
@@ -265,7 +267,7 @@ private theorem lemma317_p3_left {g h : GameForm}
       fun hr => (misereOutcome_L_iff_winsGoingFirst.mp hglh).2 hr⟩)
 
 omit [ClosedUnderAdd A] [IntegerInvertible A] in
-private theorem lemma317_p3 {g h : GameForm}
+private theorem lemma317_p3 {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hNg : MisereOutcome g = .N) (hNh : MisereOutcome h = .N)
@@ -302,7 +304,7 @@ private theorem lemma317_p3 {g h : GameForm}
   exact misereOutcome_N_iff_winsGoingFirst.mpr ⟨hL, hR⟩
 
 omit [PropertyX A] in
-private theorem lemma317_p4a_gr {g h : GameForm}
+private theorem lemma317_p4a_gr {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hLg : MisereOutcome g = .L) (hRh : MisereOutcome h = .R)
@@ -333,7 +335,7 @@ private theorem lemma317_p4a_gr {g h : GameForm}
       rw [add_comm] at hN; exact hN.ge
 
 omit [PropertyX A] in
-private theorem lemma317_p4a {g h : GameForm}
+private theorem lemma317_p4a {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hLg : MisereOutcome g = .L) (hRh : MisereOutcome h = .R)
@@ -362,7 +364,7 @@ private theorem lemma317_p4a {g h : GameForm}
   · rw [hc] at hge; exact absurd hge (by decide)
 
 omit [PropertyX A] in
-private theorem lemma317_add_left_option_R_eq_L {g h hl : GameForm}
+private theorem lemma317_add_left_option_R_eq_L {g h hl : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hLg : MisereOutcome g = .L) (hl_mem : hl ∈ moves .left h)
@@ -383,7 +385,7 @@ private theorem lemma317_add_left_option_R_eq_L {g h hl : GameForm}
         he.symm
 
 omit [PropertyX A] in
-private theorem lemma317_p4b_left {g h : GameForm}
+private theorem lemma317_p4b_left {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hLg : MisereOutcome g = .L) (hRh : MisereOutcome h = .R)
@@ -391,7 +393,7 @@ private theorem lemma317_p4b_left {g h : GameForm}
     WinsGoingFirst .left (g + h) := by
   have hnl : NTippingPoint hsh < LTippingPoint hsh :=
     NTippingPoint_lt_LTippingPoint_of_misereOutcome_R hAh hsh hRh
-  have left_via_hl : ∀ (hl : GameForm) (hl_mem : hl ∈ moves .left h),
+  have left_via_hl : ∀ (hl : G) (hl_mem : hl ∈ moves .left h),
       LTippingPoint (IsShort.of_mem_moves hsh hl_mem) ≤ NTippingPoint hsg →
       WinsGoingFirst .left (g + h) := by
     intro hl hl_mem hle
@@ -421,7 +423,7 @@ private theorem lemma317_p4b_left {g h : GameForm}
         fun hr => (misereOutcome_L_iff_winsGoingFirst.mp hglh).2 hr⟩)
 
 omit [PropertyX A] in
-private theorem lemma317_p4b {g h : GameForm}
+private theorem lemma317_p4b {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hLg : MisereOutcome g = .L) (hRh : MisereOutcome h = .R)
@@ -447,7 +449,7 @@ private theorem lemma317_p4b {g h : GameForm}
   exact misereOutcome_N_iff_winsGoingFirst.mpr ⟨hL, hR⟩
 
 omit [PropertyX A] in
-private theorem lemma317_p2a {g h : GameForm}
+private theorem lemma317_p2a {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hRg : MisereOutcome g = .R) (hNh : MisereOutcome h = .N)
@@ -466,7 +468,7 @@ private theorem lemma317_p2a {g h : GameForm}
   exact key
 
 omit [ClosedUnderAdd A] [IntegerInvertible A] [PropertyX A] in
-private theorem lemma317_p2b {g h : GameForm}
+private theorem lemma317_p2b {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hRg : MisereOutcome g = .R) (hNh : MisereOutcome h = .N)
@@ -484,7 +486,7 @@ private theorem lemma317_p2b {g h : GameForm}
   exact key
 
 omit [PropertyX A] in
-private theorem lemma317_p4c {g h : GameForm}
+private theorem lemma317_p4c {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hLg : MisereOutcome g = .L) (hRh : MisereOutcome h = .R)
@@ -511,7 +513,7 @@ monoid that has Property X, and $G, H \in \operatorname{pf}(\mathcal{A})$, then
 This is [Davies, Miller, Milley (Lemma 3.17 on p.
 18)][davies:SumsPFreeForms:2025].
 -/
-theorem lemma_3_17 {g h : GameForm} (hsg : IsShort g) (hsh : IsShort h)
+theorem lemma_3_17 {g h : G} (hsg : IsShort g) (hsh : IsShort h)
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h) :
     Lemma317Claim g h hsg hsh := by
   have IH : Lemma317IH (A := A) g h := fun g' h' hsg' hsh' hAg' hAh' hlt =>
@@ -536,10 +538,10 @@ $\operatorname{o}(G + H) \ne \mathscr{P}$.
 This is [Davies, Miller, Milley (Lemma 3.18 on p.
 22)][davies:SumsPFreeForms:2025].
 -/
-theorem misereOutcome_ne_P_of_propertyX {g h : GameForm}
+theorem misereOutcome_ne_P_of_propertyX {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) : MisereOutcome (g + h) ≠ .P := by
-  have lr : ∀ (a b : GameForm), (PFreeSubset A) a → (PFreeSubset A) b →
+  have lr : ∀ (a b : G), (PFreeSubset A) a → (PFreeSubset A) b →
       ∀ (hsa : IsShort a) (hsb : IsShort b), MisereOutcome a = .L → MisereOutcome b = .R →
       MisereOutcome (a + b) ≥ .N ∨ MisereOutcome (a + b) ≤ .N := by
     intro a b hAa hAb hsa hsb haL hbR
@@ -588,7 +590,7 @@ monoid with Property X, then $\operatorname{pf}(\mathcal{A})$ is a monoid.
 This is [Davies, Miller, Milley (Lemma 3.19 on p.
 23)][davies:SumsPFreeForms:2025].
 -/
-theorem isPFree_of_propertyX {g h : GameForm}
+theorem isPFree_of_propertyX {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) : IsPFree (g + h) := by
   unfold IsPFree
@@ -614,11 +616,11 @@ $\operatorname{pf}(\mathcal{A}) = \emptyset$.
 This is [Davies, Miller, Milley (Corollary 3.21 on p.
 23)][davies:SumsPFreeForms:2025].
 -/
-theorem isPFree_of_subset_propertyX {S A : GameForm → Prop}
+theorem isPFree_of_subset_propertyX {S A : G → Prop}
     [OutcomeStable S] [Form.Hereditary S] [ClosedUnderAddNat S] [HasInt S]
     [ClosedUnderNeg S] [ClosedUnderAdd S] [IntegerInvertible S] [PropertyX S]
     (hAS : ∀ {x}, (PFreeSubset A) x → (PFreeSubset S) x) (hAadd : ∀ {x y}, A x → A y → A (x + y))
-    {g h : GameForm} (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+    {g h : G} (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) :
     IsPFree (g + h) ∧ A (g + h) :=
   ⟨isPFree_of_propertyX (A := S) (hAS hAg) (hAS hAh) hsg hsh, hAadd hAg.mem hAh.mem⟩

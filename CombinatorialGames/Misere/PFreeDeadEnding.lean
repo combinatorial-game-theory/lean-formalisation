@@ -17,19 +17,22 @@ public section
 
 universe u
 
+variable {G : Type (u + 1)} [Form G] [OrdinaryForm G]
+
 open Form
 open Form.Misere.Outcome
 open GameForm
 open PFree
 
-private theorem misereOutcome_ofPlayer_of_not_winsGoingFirst {p : Player} {g : GameForm}
+omit [OrdinaryForm G] in
+private theorem misereOutcome_ofPlayer_of_not_winsGoingFirst {p : Player} {g : G}
     (h_pfree : IsPFree g) (h_not : ¬WinsGoingFirst (-p) g) : MisereOutcome g = Outcome.ofPlayer p := by
   rw [misereOutcome_eq_player_iff]
   refine ⟨?_, h_not⟩
   by_contra h_not'
   exact misereOutcome_ne_P_of_pfree h_pfree (misereOutcome_P_iff_winsGoingFirst'.mpr ⟨h_not', h_not⟩)
 
-private theorem eq_zero_of_misereOutcome' {p : Player} {g : GameForm} (hg : IsDeadEnding g)
+private theorem eq_zero_of_misereOutcome' {p : Player} {g : G} (hg : IsDeadEnding g)
     (hN : MisereOutcome g = .N) (h_end : IsEnd p g) : g = 0 := by
   cases p
   · exact DeadEnding.eq_zero_of_misereOutcome hg hN h_end
@@ -39,7 +42,7 @@ private theorem eq_zero_of_misereOutcome' {p : Player} {g : GameForm} (hg : IsDe
 
 mutual
 
-private theorem misereOutcome_of_add_ofPlayer.aux {p : Player} {g h : GameForm}
+private theorem misereOutcome_of_add_ofPlayer.aux {p : Player} {g h : G}
     (hg : (PFreeSubset IsDeadEnding) g) (hh : (PFreeSubset IsDeadEnding) h)
     (hgL : MisereOutcome g = Outcome.ofPlayer p) (hhL : MisereOutcome h = Outcome.ofPlayer p) :
     MisereOutcome (g + h) = Outcome.ofPlayer p := by
@@ -108,7 +111,7 @@ private theorem misereOutcome_of_add_ofPlayer.aux {p : Player} {g h : GameForm}
 termination_by Form.birthday g + Form.birthday h
 decreasing_by all_goals gameform_birthday
 
-private theorem miserePlayerOutcome_of_add_ofPlayer.aux {p : Player} {g h : GameForm}
+private theorem miserePlayerOutcome_of_add_ofPlayer.aux {p : Player} {g h : G}
     (hg : (PFreeSubset IsDeadEnding) g) (hh : (PFreeSubset IsDeadEnding) h)
     (hgL : MisereOutcome g = Outcome.ofPlayer p) (hhN : MisereOutcome h = .N) :
     MiserePlayerOutcome (g + h) p = p := by
@@ -131,37 +134,37 @@ decreasing_by gameform_birthday
 
 end
 
-instance : OutcomeStable (IsDeadEnding (G := GameForm)) where
+instance : OutcomeStable (IsDeadEnding (G := G)) where
   misereOutcome_of_add_ofPlayer := misereOutcome_of_add_ofPlayer.aux
   miserePlayerOutcome_of_add_ofPlayer := miserePlayerOutcome_of_add_ofPlayer.aux
 
-abbrev PFreeDeadEnding (g : GameForm) : Prop := (PFreeSubset DeadEnding.ShortDeadEnding) g
+abbrev PFreeDeadEnding (g : G) : Prop := (PFreeSubset DeadEnding.ShortDeadEnding) g
 
-instance : DeadEnding PFreeDeadEnding where
+instance : DeadEnding (PFreeDeadEnding (G := G)) where
   isDeadEnding h := h.mem.dead_ending
 
-instance : Short PFreeDeadEnding where
+instance : Short (PFreeDeadEnding (G := G)) where
   isShort h := h.mem.short
 
-instance : OutcomeStable (DeadEnding.ShortDeadEnding (G := GameForm)) where
+instance : OutcomeStable (DeadEnding.ShortDeadEnding (G := G)) where
   misereOutcome_of_add_ofPlayer hg hh hgL hhL := misereOutcome_of_add_ofPlayer.aux
     (.mk hg.mem.dead_ending hg.isPFree) (.mk hh.mem.dead_ending hh.isPFree) hgL hhL
   miserePlayerOutcome_of_add_ofPlayer hg hh hgL hhN := miserePlayerOutcome_of_add_ofPlayer.aux
     (.mk hg.mem.dead_ending hg.isPFree) (.mk hh.mem.dead_ending hh.isPFree) hgL hhN
 
-instance : ClosedUnderAddNat (DeadEnding.ShortDeadEnding (G := GameForm)) where
+instance : ClosedUnderAddNat (DeadEnding.ShortDeadEnding (G := G)) where
   has_add h_g n :=
     { dead_ending := DeadEnding.IsDeadEnding.add h_g.dead_ending (DeadEnding.isDeadEnding_natCast n)
     , short := IsShort.add (h_g.short) (IsShort.natCast n)
     }
 
-instance : ClosedUnderAdd (DeadEnding.ShortDeadEnding (G := GameForm)) where
+instance : ClosedUnderAdd (DeadEnding.ShortDeadEnding (G := G)) where
   has_add _ _  h_g h_h :=
     { dead_ending := DeadEnding.IsDeadEnding.add h_g.dead_ending h_h.dead_ending
     , short := IsShort.add h_g.short h_h.short
     }
 
-instance : ClosedUnderAdd PFreeDeadEnding where
+instance : ClosedUnderAdd (PFreeDeadEnding (G := G)) where
   has_add g h h_g h_h := by
     apply PFreeSubset.mk
     · exact ClosedUnderAdd.has_add g h h_g.mem h_h.mem
@@ -169,7 +172,7 @@ instance : ClosedUnderAdd PFreeDeadEnding where
 
 namespace PFreeDeadEnding
 
-lemma strong_of_misereOutcome {A : GameForm → Prop} [PFree A] [OutcomeStable A] {p : Player} {g : GameForm}
+lemma strong_of_misereOutcome {A : G → Prop} [PFree A] [OutcomeStable A] {p : Player} {g : G}
     (h1 : (PFreeSubset A) g) (h2 : MisereOutcome g = Outcome.ofPlayer p) : Strong (PFreeSubset A) g p := by
   intro x hx h3
   apply Or.elim (misereOutcome_of_isEnd hx (isEndLike_iff_isEnd.mp h3)) <;> intro h5
@@ -181,11 +184,11 @@ lemma strong_of_misereOutcome {A : GameForm → Prop} [PFree A] [OutcomeStable A
     exact winsGoingFirst_of_misereOutcome_ofPlayer
       (OutcomeStable.misereOutcome_of_add_ofPlayer h1 hx h2 h5)
 
-lemma strong_left_of_misereOutcome_L {A : GameForm → Prop} [PFree A] [OutcomeStable A] {g : GameForm}
+lemma strong_left_of_misereOutcome_L {A : G → Prop} [PFree A] [OutcomeStable A] {g : G}
     (h1 : (PFreeSubset A) g) (h2 : MisereOutcome g = .L) : Strong (PFreeSubset A) g .left := by
   exact strong_of_misereOutcome h1 h2
 
-lemma strong_right_of_misereOutcome_R {A : GameForm → Prop} [PFree A] [OutcomeStable A] {g : GameForm}
+lemma strong_right_of_misereOutcome_R {A : G → Prop} [PFree A] [OutcomeStable A] {g : G}
     (h1 : (PFreeSubset A) g) (h2 : MisereOutcome g = .R) : Strong (PFreeSubset A) g .right := by
   exact strong_of_misereOutcome h1 h2
 

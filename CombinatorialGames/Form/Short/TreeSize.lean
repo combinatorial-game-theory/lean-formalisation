@@ -377,12 +377,15 @@ end Form
 
 namespace GameForm
 
+variable {G : Type (u + 1)} [Form G] [OrdinaryForm G] [LawfulOfSets G]
+
 open Form
 open Form.Misere.Outcome
 
-theorem eq_zero_of_treeSize_le_one {g : GameForm} (hg : IsShort g)
+omit [LawfulOfSets G] in
+theorem eq_zero_of_treeSize_le_one {g : G} (hg : IsShort g)
     (hsize : treeSize g hg ≤ 1) : g = 0 := by
-  apply GameForm.ext
+  apply Form.ext
   intro p
   simp only [moves_zero]
   apply Set.eq_empty_iff_forall_notMem.mpr
@@ -391,12 +394,12 @@ theorem eq_zero_of_treeSize_le_one {g : GameForm} (hg : IsShort g)
   have := treeSize_pos h (hg.of_mem_moves hh)
   omega
 
-theorem moves_eq_of_treeSize_eq_succ {g h : GameForm} (hg : IsShort g)
+theorem moves_eq_of_treeSize_eq_succ {g h : G} (hg : IsShort g)
     {p : Player} (hh : h ∈ moves p g)
     (heq : treeSize g hg = treeSize h (hg.of_mem_moves hh) + 1) :
     moves p g = {h} ∧ moves (-p) g = ∅ := by
   classical
-  let z : GameForm := if p = .left then !{{h} | ∅} else !{∅ | {h}}
+  let z : G := if p = .left then !{{h} | ∅} else !{∅ | {h}}
   have hz : IsShort z := by
     have hshort := hg.of_mem_moves hh
     cases p <;> simp only [z, reduceIte]
@@ -414,7 +417,7 @@ theorem moves_eq_of_treeSize_eq_succ {g h : GameForm} (hg : IsShort g)
     have hstrict : ∃ q y, y ∈ moves q g ∧ y ∉ moves q z := by
       by_contra hn
       apply hne
-      apply GameForm.ext
+      apply Form.ext
       intro q
       apply Set.Subset.antisymm
       · intro y hy
@@ -426,22 +429,23 @@ theorem moves_eq_of_treeSize_eq_succ {g h : GameForm} (hg : IsShort g)
     omega
   simpa only [he] using And.intro hp hq
 
+set_option linter.unusedSectionVars false in
 mutual
 
-theorem right_wins_of_treeSize_le (g : GameForm.{u}) (hg : IsShort g) (b : ℕ)
-    (hsize : treeSize g hg ≤ b + 2) (hne : g ≠ -((b + 1 : ℕ) : GameForm)) :
+theorem right_wins_of_treeSize_le (g : G) (hg : IsShort g) (b : ℕ)
+    (hsize : treeSize g hg ≤ b + 2) (hne : g ≠ -((b + 1 : ℕ) : G)) :
     WinsGoingFirst .right (g + b) := by
   by_cases he : IsEnd .right g
   · exact winsGoingFirst_add_of_isEnd he (natCast_isEnd_right b)
   · obtain ⟨gr, hr⟩ := not_isEnd_exists_move he
     have hlt := treeSize_lt_of_mem_moves hg hr
-    have hnr : gr ≠ -(b : GameForm) := by
+    have hnr : gr ≠ -(b : G) := by
       intro hgr
       have hsgr : treeSize gr (hg.of_mem_moves hr) = b + 1 := by
-        simpa only [hgr] using treeSize_neg_natCast (G := GameForm) b
+        simpa only [hgr] using treeSize_neg_natCast (G := G) b
       obtain ⟨hright, hleft⟩ := moves_eq_of_treeSize_eq_succ hg hr (by omega)
       apply hne
-      apply GameForm.ext
+      apply Form.ext
       intro p
       cases p with
       | left => simpa using hleft
@@ -452,8 +456,8 @@ theorem right_wins_of_treeSize_le (g : GameForm.{u}) (hg : IsShort g) (b : ℕ)
     exact not_left_wins_of_treeSize_le gr (hg.of_mem_moves hr) b (by omega) hnr
 termination_by treeSize g hg + b
 
-theorem not_left_wins_of_treeSize_le (g : GameForm.{u}) (hg : IsShort g) (b : ℕ)
-    (hsize : treeSize g hg ≤ b + 1) (hne : g ≠ -(b : GameForm)) :
+theorem not_left_wins_of_treeSize_le (g : G) (hg : IsShort g) (b : ℕ)
+    (hsize : treeSize g hg ≤ b + 1) (hne : g ≠ -(b : G)) :
     ¬WinsGoingFirst .left (g + b) := by
   have hb : 0 < b := by
     by_contra hn
@@ -464,9 +468,8 @@ theorem not_left_wins_of_treeSize_le (g : GameForm.{u}) (hg : IsShort g) (b : �
   rw [not_winsGoingFirst_iff]
   constructor
   · intro he
-    rw [GameForm.isEndLike_iff_isEnd] at he
-    have hne : ¬IsEnd .left ((k + 1 : ℕ) : GameForm.{u}) := by simp
-    exact hne (by simpa [hk] using (IsEnd.add_iff.mp he).right)
+    have hne : ¬IsEnd .left ((k + 1 : ℕ) : G) := by simp
+    exact hne (by simpa [hk] using (IsEndLike.add_iff.mp he).right)
   · intro gl hl
     rw [moves_add] at hl
     rcases hl with ⟨gl', hl', rfl⟩ | ⟨bl, hbl, rfl⟩
@@ -474,9 +477,9 @@ theorem not_left_wins_of_treeSize_le (g : GameForm.{u}) (hg : IsShort g) (b : �
       apply right_wins_of_treeSize_le gl' (hg.of_mem_moves hl') b (by omega)
       intro heq
       have hsz : treeSize gl' (hg.of_mem_moves hl') = b + 1 + 1 := by
-        simpa only [heq] using treeSize_neg_natCast (G := GameForm) (b + 1)
+        simpa only [heq] using treeSize_neg_natCast (G := G) (b + 1)
       omega
-    · have hbl' : bl = (k : GameForm) := by
+    · have hbl' : bl = (k : G) := by
         simpa [hk, Nat.succ_eq_add_one] using hbl
       rw [hbl']
       apply right_wins_of_treeSize_le g hg k (by omega)

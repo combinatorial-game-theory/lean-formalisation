@@ -62,7 +62,7 @@ theorem IsDeadEnd.isDeadEnding {g : GameForm} (hg : IsDeadEnd .left g) : IsDeadE
   refine ⟨fun p hp => ?_, fun p gp hgp => ?_⟩
   · cases p
     · exact hg
-    · rw [GameForm.both_ends_eq_zero (isEnd_of_isDeadEnd hg) hp]
+    · rw [Form.both_ends_eq_zero (isEnd_of_isDeadEnd hg) hp]
       exact isDeadEnd_zero
   · cases p
     · exact absurd hgp (by simp [isEnd_of_isDeadEnd hg])
@@ -77,7 +77,7 @@ theorem IsLde.rightMoves_nonempty {g : GameForm} (hg : IsLde g) (hne : g ≠ 0) 
     (moves .right g).Nonempty := by
   rw [Set.nonempty_iff_ne_empty]
   intro h_empty
-  exact hne (GameForm.both_ends_eq_zero (isEnd_of_isDeadEnd hg.deadEnd)
+  exact hne (Form.both_ends_eq_zero (isEnd_of_isDeadEnd hg.deadEnd)
     (by rw [isEnd_def]; exact h_empty))
 
 theorem isLde_neg_intCast (n : ℕ) : IsLde (-(n : GameForm)) := by
@@ -519,7 +519,7 @@ theorem terminalLengths_subset_of_ge {g h : GameForm} (hg : IsLde g) (hh : IsLde
   by_cases hg0 : g = 0
   · subst hg0
     have h_right_end : IsEnd .right h := ((misereGE_lde_iff isLde_zero hh).mp hge).1 isEnd_zero
-    have hh0 : h = 0 := GameForm.both_ends_eq_zero (isEnd_of_isDeadEnd hh.deadEnd) h_right_end
+    have hh0 : h = 0 := Form.both_ends_eq_zero (isEnd_of_isDeadEnd hh.deadEnd) h_right_end
     subst hh0
     exact Set.Subset.rfl
   · intro t ht
@@ -1117,7 +1117,7 @@ theorem winsGoingFirst_left_neg_add :
       omega
     rw [not_winsGoingFirst_iff]
     refine ⟨?_, fun g' hg' => ?_⟩
-    · rw [GameForm.isEndLike_iff_isEnd, isEnd_def]
+    · rw [Form.isEndLike_iff_isEnd, isEnd_def]
       intro hend
       obtain ⟨br, hbr_mem⟩ := hb.rightMoves_nonempty hb0
       have hmem : (-a) + br ∈ moves .right ((-a) + b) := by
@@ -1137,7 +1137,7 @@ decreasing_by all_goals form_wf
 private theorem strong_left_add_neg {k : GameForm} (hk : IsLde k) :
     Strong Form.DeadEnding.ShortDeadEnding (k + -k) .left := by
   intro x hx hxe
-  have hxe' : IsEnd .left x := GameForm.isEndLike_iff_isEnd.mp hxe
+  have hxe' : IsEnd .left x := Form.isEndLike_iff_isEnd.mp hxe
   have hx_lde : IsLde x := ⟨hx.short, isDeadEnd_of_isDeadEnding hx.dead_ending hxe'⟩
   have h_eq : k + -k + x = (-k) + (k + x) := by
     rw [add_assoc, add_left_comm]
@@ -1149,10 +1149,10 @@ private theorem strong_left_add_neg {k : GameForm} (hk : IsLde k) :
 private theorem strong_right_add_neg {k : GameForm} (hk : IsLde k) :
     Strong Form.DeadEnding.ShortDeadEnding (k + -k) .right := by
   intro x hx hxe
-  have hxe' : IsEnd .right x := GameForm.isEndLike_iff_isEnd.mp hxe
+  have hxe' : IsEnd .right x := Form.isEndLike_iff_isEnd.mp hxe
   have hnx : Form.DeadEnding.ShortDeadEnding (-x) := ClosedUnderNeg.neg_of hx
   have hnxe : IsEndLike .left (-x) :=
-    GameForm.isEndLike_iff_isEnd.mpr (IsEnd.neg_iff_neg.mpr hxe')
+    Form.isEndLike_iff_isEnd.mpr (IsEnd.neg_iff_neg.mpr hxe')
   have h_neg : WinsGoingFirst .right (k + -k + x) ↔ WinsGoingFirst .left (-(k + -k + x)) := by
     rw [winsGoingFirst_neg_iff, Player.neg_left]
   rw [h_neg]
@@ -1195,7 +1195,7 @@ theorem lde_add_neg_misereEQ {k : GameForm} (hk : IsLde k) : (k + -k) ≡ₗ 0 :
       simp only [moves_zero, Set.mem_empty_iff_false] at hhl
     · intro hend
       exfalso
-      rw [GameForm.isEndLike_iff_isEnd, isEnd_def] at hend
+      rw [Form.isEndLike_iff_isEnd, isEnd_def] at hend
       obtain ⟨kr, hkr_mem⟩ := hkr_ne
       have hmem : kr + -k ∈ moves .right (k + -k) := by
         rw [moves_add]
@@ -1224,7 +1224,7 @@ theorem lde_add_neg_misereEQ {k : GameForm} (hk : IsLde k) : (k + -k) ≡ₗ 0 :
       exact strong_right_add_neg hk
     · intro hend
       exfalso
-      rw [GameForm.isEndLike_iff_isEnd, isEnd_def] at hend
+      rw [Form.isEndLike_iff_isEnd, isEnd_def] at hend
       obtain ⟨kr, hkr_mem⟩ := hkr_ne
       have hmem : k + -kr ∈ moves .left (k + -k) := by
         rw [moves_add]

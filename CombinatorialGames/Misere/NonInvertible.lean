@@ -155,7 +155,7 @@ instance : EqZeroIdentical IsShort where
 
 theorem EqZeroIdentical.not_misereEQ_zero_of_ne_zero {A : GameForm → Prop} [EqZeroIdentical A]
     {g : GameForm} (h0 : A g) (h1 : g ≠ 0) : ¬(g =m A 0) := by
-  obtain ⟨p, h2⟩ := GameForm.ne_zero_not_end h1
+  obtain ⟨p, h2⟩ := Form.ne_zero_not_end h1
   cases p
   · have h3 := not_misereGE_of_isEnd_left_not_isEnd_left (has_T_g_zero h0) isEnd_zero h2
     exact not_misereEQ_of_not_misereGE h3

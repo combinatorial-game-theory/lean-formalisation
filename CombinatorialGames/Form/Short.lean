@@ -183,6 +183,23 @@ protected theorem intCast : ∀ n : ℤ, IsShort (n : G)
   | .ofNat n => IsShort.natCast n
   | .negSucc n => IsShort.neg (IsShort.natCast (n + 1))
 
+theorem birthday_lt_omega0 {g : G} (h : IsShort g) : birthday g < NatOrdinal.of Ordinal.omega0 := by
+  have (y : {y // IsOption y g}) : ∃ n : ℕ, birthday y.val = n := by
+    rw [← NatOrdinal.lt_omega0]
+    exact birthday_lt_omega0 (IsShort.isOption h y.prop)
+  choose f hf using this
+  have : Finite { y // IsOption y g } := (IsShort.finite_setOf_isOption h).to_subtype
+  obtain ⟨n, hn⟩ := (Set.finite_range f).exists_le
+  apply lt_of_le_of_lt _ (NatOrdinal.nat_lt_omega0 (n + 1))
+  rw [birthday_le_iff', Nat.cast_add_one]
+  simp only [Order.lt_add_one_iff]
+  aesop
+termination_by g
+decreasing_by form_wf
+
+theorem exists_birthday_eq_nat {g : G} (h : IsShort g) : ∃ n : ℕ, birthday g = n :=
+  NatOrdinal.lt_omega0.mp h.birthday_lt_omega0
+
 end IsShort
 
 -- TODO: Move to Short.lean
@@ -197,23 +214,11 @@ open Form
 
 theorem short_iff_birthday_finite {g : GameForm} :
     IsShort g ↔ birthday g < NatOrdinal.of Ordinal.omega0 := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · have (y : {y // IsOption y g}) : ∃ n : ℕ, birthday y.val = n := by
-      rw [← NatOrdinal.lt_omega0, ← short_iff_birthday_finite]
-      exact IsShort.isOption h y.prop
-    choose f hf using this
-    have : Finite { y // IsOption y g } := (IsShort.finite_setOf_isOption h).to_subtype
-    obtain ⟨n, hn⟩ := (Set.finite_range f).exists_le
-    apply lt_of_le_of_lt _ (NatOrdinal.nat_lt_omega0 (n + 1))
-    rw [birthday_le_iff', Nat.cast_add_one]
-    simp only [Order.lt_add_one_iff]
-    aesop
-  · rw [NatOrdinal.lt_omega0, IsShort.short_iff_finite_setOf_subposition]
-    intro ⟨n, hn⟩
-    apply (birthdayFinset n).finite_toSet.subset fun y hy ↦ ?_
-    exact (mem_birthdayFinset (x := y) (n := n)).2 ((birthday_lt_of_subposition hy).le.trans_eq hn)
-termination_by g
-decreasing_by form_wf
+  refine ⟨IsShort.birthday_lt_omega0, ?_⟩
+  rw [NatOrdinal.lt_omega0, IsShort.short_iff_finite_setOf_subposition]
+  intro ⟨n, hn⟩
+  apply (birthdayFinset n).finite_toSet.subset fun y hy ↦ ?_
+  exact (mem_birthdayFinset (x := y) (n := n)).2 ((birthday_lt_of_subposition hy).le.trans_eq hn)
 
 theorem short_iff_birthday_nat {x : GameForm} :
     IsShort x ↔ (∃ (n : ℕ), birthday x = n) := by

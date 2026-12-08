@@ -116,6 +116,11 @@ instance (G : Type (v + 1)) [Form G] [h : LawfulOfSets G] : Nonempty (LawfulOfSe
 class AllSetsValid (G : Type (v + 1)) [Form G] [LawfulOfSets G] : Prop where
   validSet (s : Set G) : ValidSet s
 
+/-- Form types without tombstones, where a form is determined by its moves. -/
+class OrdinaryForm (G : Type (v + 1)) [Form G] : Prop where
+  isEndLike_iff_isEnd' (p : Player) (x : G) : Form.IsEndLike p x ↔ Moves.moves p x = ∅
+  ext' (x y : G) : (∀ p, Moves.moves p x = Moves.moves p y) → x = y
+
 namespace Moves
 
 variable {G : Type (u + 1)} [g_moves : Moves G]
@@ -916,5 +921,54 @@ theorem natCast_add_one_ofSets {n : ℕ} : ((n + 1 : ℕ) : G) = !{{(n : G)} | �
     simp only [Set.mem_singleton_iff, Set.insert_eq_of_mem]
 
 end LawfulOfSets
+
+section OrdinaryForm
+
+variable [OrdinaryForm G]
+
+@[simp]
+theorem isEndLike_iff_isEnd {g : G} {p : Player} : IsEndLike p g ↔ IsEnd p g :=
+  OrdinaryForm.isEndLike_iff_isEnd' p g
+
+@[ext]
+theorem ext {x y : G} (h : ∀ p, moves p x = moves p y) : x = y := OrdinaryForm.ext' x y h
+
+theorem leftEnd_rightEnd_eq_zero {g : G} (h1 : IsEnd .left g) (h2 : IsEnd .right g) :
+    g = 0 := by
+  ext p
+  cases p
+  · rw [h1, moves_zero]
+  · rw [h2, moves_zero]
+
+theorem both_ends_eq_zero {g : G} {p : Player} (h1 : IsEnd p g) (h2 : IsEnd (-p) g) :
+    g = 0 := by
+  cases p
+  · exact leftEnd_rightEnd_eq_zero h1 h2
+  · exact leftEnd_rightEnd_eq_zero h2 h1
+
+theorem ne_zero_not_end {g : G} (h1 : g ≠ 0) : ∃ p, ¬IsEnd p g := by
+  apply not_forall.mp
+  intro h2
+  exact h1 (leftEnd_rightEnd_eq_zero (h2 .left) (h2 .right))
+
+@[simp]
+theorem zero_not_both_end {g : G} {p : Player} (h1 : g ≠ 0) (h2 : IsEnd p g) :
+    ¬IsEnd (-p) g :=
+  fun h3 => h1 (both_ends_eq_zero h2 h3)
+
+@[simp]
+theorem ofSets_moves [LawfulOfSets G] (g : G) {h : ∀ p, ValidSet (moves p g)} :
+    !{(fun p => moves p g)}'h = g := by
+  ext p
+  rw [moves_ofSets]
+
+@[simp]
+theorem ofSets_leftMoves_rightMoves [LawfulOfSets G] (g : G)
+    {h : ∀ p, ValidSet (Player.cases (moves .left g) (moves .right g) p)} :
+    !{moves .left g | moves .right g}'h = g := by
+  ext p
+  cases p <;> rw [moves_ofSets]
+
+end OrdinaryForm
 
 end Form

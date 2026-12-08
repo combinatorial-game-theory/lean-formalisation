@@ -432,36 +432,9 @@ instance : LawfulOfSets GameForm where
 
 instance : AllSetsValid GameForm := ⟨fun _ ↦ trivial⟩
 
-@[simp]
-theorem isEndLike_iff_isEnd {g : GameForm} {p : Player} : IsEndLike p g ↔ IsEnd p g := by
-  simp only [IsEndLike, isEnd_def]
-
-theorem leftEnd_rightEnd_eq_zero {g : GameForm} (h1 : IsEnd .left g) (h2 : IsEnd .right g) :
-    g = 0 := by
-  rw [isEnd_def] at h1 h2
-  rw [zero_def]
-  ext p
-  cases p
-  · simp only [Form.moves_ofSets, Set.mem_empty_iff_false, iff_false] at ⊢ h1
-    simp only [h1, Set.mem_empty_iff_false, not_false_eq_true]
-  · simp only [Form.moves_ofSets] at ⊢ h2
-    rw [h2]
-
-theorem both_ends_eq_zero {g : GameForm} {p : Player} (h1 : IsEnd p g) (h2 : IsEnd (-p) g) :
-    g = 0 := by
-  cases p
-  · exact leftEnd_rightEnd_eq_zero h1 h2
-  · exact leftEnd_rightEnd_eq_zero h2 h1
-
-theorem ne_zero_not_end {g : GameForm} (h1 : g ≠ 0) : ∃ p, ¬IsEnd p g := by
-  apply not_forall.mp
-  intro h2
-  exact h1 (leftEnd_rightEnd_eq_zero (h2 .left) (h2 .right))
-
-@[simp]
-theorem zero_not_both_end {g : GameForm} {p : Player} (h1 : g ≠ 0) (h2 : IsEnd p g) :
-    ¬IsEnd (-p) g :=
-  fun h3 => h1 (both_ends_eq_zero h2 h3)
+instance : OrdinaryForm GameForm where
+  isEndLike_iff_isEnd' _ _ := Iff.rfl
+  ext' _ _ := ext
 
 theorem isOption_zero_add_iff {g h : GameForm} :
     IsOption 0 (g + h) ↔ (IsOption 0 g ∧ h = 0) ∨ (IsOption 0 h ∧ g = 0) := by

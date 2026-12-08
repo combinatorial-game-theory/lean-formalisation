@@ -97,9 +97,13 @@ instance : HasInt (IsPFree (G := G)) where
   has_int := isPFree_intCast
 
 @[simp]
-theorem isPFree_one : IsPFree (1 : GameForm) := by
+theorem isPFree_one : IsPFree (1 : G) := by
   rw [<-Form.intCast_one]
   exact isPFree_intCast 1
+
+section Ordinary
+
+variable [OrdinaryForm G]
 
 private def IsSpecial (g : G) : Prop :=
   ¬IsEnd Player.right g
@@ -108,7 +112,7 @@ private def IsSpecial (g : G) : Prop :=
 termination_by g
 decreasing_by form_wf
 
-private lemma not_winsGoingFirst_right_of_isSpecial {g : GameForm} (h1: IsSpecial g)
+private lemma not_winsGoingFirst_right_of_isSpecial {g : G} (h1: IsSpecial g)
     : ¬WinsGoingFirst .right g := by
   intro h2
   rw [winsGoingFirst_iff] at h2
@@ -131,7 +135,7 @@ private lemma not_winsGoingFirst_right_of_isSpecial {g : GameForm} (h1: IsSpecia
 termination_by g
 decreasing_by form_wf
 
-private lemma isSpecial_of_isPFree_not_winsGoingFirst_right_succ {g : GameForm} (h1 : IsPFree g)
+private lemma isSpecial_of_isPFree_not_winsGoingFirst_right_succ {g : G} (h1 : IsPFree g)
     (h2 : ¬WinsGoingFirst .right (g + 1)) : IsSpecial g := by
       /- proof strategy:
         0. Right does not win going first on g+1 (by h2), which means g+1
@@ -275,7 +279,7 @@ private lemma isSpecial_of_isPFree_not_winsGoingFirst_right_succ {g : GameForm} 
 termination_by g
 decreasing_by form_wf
 
-private theorem add_one_misereOutcome_ne_P_of_isPFree {g : GameForm} (h1 : IsPFree g)
+private theorem add_one_misereOutcome_ne_P_of_isPFree {g : G} (h1 : IsPFree g)
     : MisereOutcome (g + 1) ≠ .P := by
   /- proof strategy:
       0. Assume for a contradiction that g+1 has outcome P.
@@ -319,7 +323,7 @@ private theorem add_one_misereOutcome_ne_P_of_isPFree {g : GameForm} (h1 : IsPFr
 
   exact h_left_not_wins_g_plus_one h_left_wins_g_plus_one
 
-theorem isPFree_add_one {g : GameForm} (h1 : IsPFree g) : IsPFree (g + 1) := by
+theorem isPFree_add_one {g : G} (h1 : IsPFree g) : IsPFree (g + 1) := by
   unfold IsPFree
   apply And.intro (add_one_misereOutcome_ne_P_of_isPFree h1)
   intro p
@@ -337,7 +341,7 @@ termination_by g
 decreasing_by form_wf
 
 @[aesop safe apply]
-theorem isPFree_add_natCast {g : GameForm} (h1 : IsPFree g) (n : ℕ) : IsPFree (g + n) := by
+theorem isPFree_add_natCast {g : G} (h1 : IsPFree g) (n : ℕ) : IsPFree (g + n) := by
   induction n with
   | zero => rwa [Nat.cast_zero, add_zero]
   | succ k ih =>
@@ -345,16 +349,18 @@ theorem isPFree_add_natCast {g : GameForm} (h1 : IsPFree g) (n : ℕ) : IsPFree 
     exact isPFree_add_one ih
 
 @[aesop safe apply]
-theorem isPFree_natCast_add {g : GameForm} (h1 : IsPFree g) (n : ℕ) : IsPFree (n + g) := by
+theorem isPFree_natCast_add {g : G} (h1 : IsPFree g) (n : ℕ) : IsPFree (n + g) := by
   rw [add_comm]
   exact isPFree_add_natCast h1 n
 
-theorem isPFree_add_intCast {g : GameForm} (h1 : IsPFree g) (n : ℤ) : IsPFree (g + n) := by
+theorem isPFree_add_intCast {g : G} (h1 : IsPFree g) (n : ℤ) : IsPFree (g + n) := by
   match n with
   | .ofNat m => exact isPFree_add_natCast h1 m
   | .negSucc m =>
     rw [Form.intCast_negSucc, <-ClosedUnderNeg.neg_iff (A := IsPFree), neg_add_rev, neg_neg, add_comm]
     exact isPFree_add_natCast h1.neg (m + 1)
+
+end Ordinary
 
 section Subset
 
@@ -386,20 +392,21 @@ instance [HasInt A] : HasInt (PFreeSubset A) where
 instance [Hereditary A] : Hereditary (PFreeSubset A) where
   has_option h1 h2 := .mk (Hereditary.has_option h1.mem h2) (isPFree_of_isOption h1.isPFree h2)
 
-instance {A : GameForm → Prop} [ClosedUnderAddNat A] : ClosedUnderAddNat (PFreeSubset A) where
+instance [OrdinaryForm G] {A : G → Prop} [ClosedUnderAddNat A] :
+    ClosedUnderAddNat (PFreeSubset A) where
   has_add h1 n := ⟨ClosedUnderAddNat.has_add h1.1 n, isPFree_add_natCast h1.2 n⟩
 
 instance [Short A] : Short (PFreeSubset A) where
   isShort h := Short.isShort h.mem
 
-theorem PFreeSubset.bypass_mem_of_misereEQ {A : GameForm → Prop} [Hereditary A]
-    [ClosedUnderShortDicotic A] [Short A] [HasZero A] {p : Player} {g k x h : GameForm}
+theorem PFreeSubset.bypass_mem_of_misereEQ [OrdinaryForm G] [LawfulOfSets G] {A : G → Prop} [Hereditary A]
+    [ClosedUnderShortDicotic A] [Short A] [HasZero A] {p : Player} {g k x h : G}
     (hg : PFreeSubset A g)
     (hk : k ∈ moves p g) (hx : x ∈ moves (-p) k)
     (hgopp : ¬ IsEnd (-p) g) (hxopen : ¬ IsEnd p x)
     (hmove : moves p h = (moves p g \ {k}) ∪ moves p x)
     (hopp : moves (-p) h = moves (-p) g) (he : g =m (PFreeSubset A) h) : PFreeSubset A h := by
-  have hop (q : Player) (y : GameForm) (hy : y ∈ moves q h) : PFreeSubset A y :=
+  have hop (q : Player) (y : G) (hy : y ∈ moves q h) : PFreeSubset A y :=
     Hereditary.of_mem_moves_bypass hg hk hx hmove hopp hy
   have hgs := Short.isShort hg.mem
   have hxs := (hgs.of_mem_moves hk).of_mem_moves hx
@@ -422,21 +429,24 @@ end Subset
 
 namespace PFree
 
-variable {A : GameForm → Prop} [PFree A]
+variable {G : Type (u + 1)} [Form G] [OrdinaryForm G] {A : G → Prop} [PFree A]
 
-theorem pfreeSubset_of_subset {U V : GameForm → Prop} (h_le : ∀ g, V g → U g) {g : GameForm}
+omit [OrdinaryForm G] in
+theorem pfreeSubset_of_subset {U V : G → Prop} (h_le : ∀ g, V g → U g) {g : G}
     (h_g : PFreeSubset V g) : PFreeSubset U g :=
   PFreeSubset.mk (h_le g h_g.mem) h_g.isPFree
 
-theorem misereOutcome_ne_P_of_pfree {g : GameForm} (h1 : A g) : MisereOutcome g ≠ .P := by
+omit [OrdinaryForm G] in
+theorem misereOutcome_ne_P_of_pfree {g : G} (h1 : A g) : MisereOutcome g ≠ .P := by
   have h2 := PFree.pfree h1
   unfold IsPFree at h2
   exact h2.left
 
-theorem isPFree_ofMoves {g gp : GameForm} {p : Player} (h1 : A g) (h2 : gp ∈ moves p g)
+omit [OrdinaryForm G] in
+theorem isPFree_ofMoves {g gp : G} {p : Player} (h1 : A g) (h2 : gp ∈ moves p g)
   : IsPFree gp := isPFree_of_mem_moves (PFree.pfree h1) h2
 
-theorem exists_move_of_winsGoingFirst_not_isEnd {g : GameForm} {p : Player}
+theorem exists_move_of_winsGoingFirst_not_isEnd {g : G} {p : Player}
     (h1 : ¬IsEnd p g) (h2 : A g) (h3 : WinsGoingFirst p g) :
     (∃gr ∈ moves p g, WinsGoingFirst p gr) := by
   rw [winsGoingFirst_iff] at h3
@@ -451,7 +461,7 @@ theorem exists_move_of_winsGoingFirst_not_isEnd {g : GameForm} {p : Player}
 
 mutual
 
-private theorem not_winsGoingFirst_add_one_of_isPFree_not_winsGoingFirst_left {g : GameForm}
+private theorem not_winsGoingFirst_add_one_of_isPFree_not_winsGoingFirst_left {g : G}
     (h0 : IsPFree g) (h1 : ¬WinsGoingFirst .left g) : ¬WinsGoingFirst .left (g + 1) := by
   intro h2
   rw [winsGoingFirst_iff] at h2
@@ -475,7 +485,7 @@ private theorem not_winsGoingFirst_add_one_of_isPFree_not_winsGoingFirst_left {g
 termination_by g
 decreasing_by form_wf
 
-private theorem not_winsGoingFirst_add_one_of_isPFree_not_winsGoingFirst_right {g : GameForm}
+private theorem not_winsGoingFirst_add_one_of_isPFree_not_winsGoingFirst_right {g : G}
     (h0 : IsPFree g) (h1 : WinsGoingFirst .right g) : WinsGoingFirst .right (g + 1) := by
   rw [winsGoingFirst_iff] at h1
   obtain h1 | ⟨gr, h1, h2⟩ := h1
@@ -490,7 +500,7 @@ decreasing_by form_wf
 end
 
 @[aesop safe apply]
-theorem misereOutcome_add_one_R_of_misereOutcome_R {g : GameForm} (h0 : A g)
+theorem misereOutcome_add_one_R_of_misereOutcome_R {g : G} (h0 : A g)
     (h1 : MisereOutcome g = .R) : MisereOutcome (g + 1) = .R := by
   simp only [misereOutcome_R_iff_winsGoingFirst]
   have ⟨h2, h3⟩ := misereOutcome_R_iff_winsGoingFirst.mp h1
@@ -499,7 +509,7 @@ theorem misereOutcome_add_one_R_of_misereOutcome_R {g : GameForm} (h0 : A g)
   · exact not_winsGoingFirst_add_one_of_isPFree_not_winsGoingFirst_left (PFree.pfree h0) h3
 
 @[aesop safe apply]
-theorem misereOutcome_add_natCast_R_of_misereOutcome_R {g : GameForm} (n : ℕ) (h0 : A g)
+theorem misereOutcome_add_natCast_R_of_misereOutcome_R {g : G} (n : ℕ) (h0 : A g)
     (h1 : MisereOutcome g = .R) : MisereOutcome (g + n) = .R := by
   induction n with
   | zero => simp [h1]
@@ -509,7 +519,7 @@ theorem misereOutcome_add_natCast_R_of_misereOutcome_R {g : GameForm} (n : ℕ) 
 
 mutual
 
-private theorem not_winsGoingFirst_sub_one_of_not_winsGoingFirst_right {g : GameForm}
+private theorem not_winsGoingFirst_sub_one_of_not_winsGoingFirst_right {g : G}
     (h0 : IsPFree g) (h1 : ¬WinsGoingFirst .right g) : ¬WinsGoingFirst .right (g + (-1)) := by
   intro h2
   rw [winsGoingFirst_iff] at h2
@@ -533,7 +543,7 @@ private theorem not_winsGoingFirst_sub_one_of_not_winsGoingFirst_right {g : Game
 termination_by g
 decreasing_by form_wf
 
-private theorem not_winsGoingFirst_sub_one_of_not_winsGoingFirst_left {g : GameForm}
+private theorem not_winsGoingFirst_sub_one_of_not_winsGoingFirst_left {g : G}
     (h0 : IsPFree g) (h1 : WinsGoingFirst .left g) : WinsGoingFirst .left (g + (-1)) := by
   rw [winsGoingFirst_iff] at h1
   obtain h1 | ⟨gr, h1, h2⟩ := h1
@@ -547,7 +557,7 @@ decreasing_by form_wf
 
 end
 
-theorem misereOutcome_sub_one_L_of_misereOutcome_L {g : GameForm} (h0 : A g)
+theorem misereOutcome_sub_one_L_of_misereOutcome_L {g : G} (h0 : A g)
     (h1 : MisereOutcome g = .L) : MisereOutcome (g + (-1)) = .L := by
   simp only [misereOutcome_L_iff_winsGoingFirst]
   have ⟨h2, h3⟩ := misereOutcome_L_iff_winsGoingFirst.mp h1
@@ -555,7 +565,7 @@ theorem misereOutcome_sub_one_L_of_misereOutcome_L {g : GameForm} (h0 : A g)
   · exact not_winsGoingFirst_sub_one_of_not_winsGoingFirst_left (PFree.pfree h0) h2
   · exact not_winsGoingFirst_sub_one_of_not_winsGoingFirst_right (PFree.pfree h0) h3
 
-theorem misereOutcome_sub_natCast_L_of_misereOutcome_L {g : GameForm} (n : ℕ) (h0 : A g)
+theorem misereOutcome_sub_natCast_L_of_misereOutcome_L {g : G} (n : ℕ) (h0 : A g)
     (h1 : MisereOutcome g = .L) : MisereOutcome (g + (-n)) = .L := by
   induction n with
   | zero => simp [h1]
@@ -565,7 +575,8 @@ theorem misereOutcome_sub_natCast_L_of_misereOutcome_L {g : GameForm} (n : ℕ) 
     rw [<-ClosedUnderNeg.neg_iff (A := IsPFree), neg_add_rev, neg_neg, add_comm]
     exact isPFree_add_natCast (ClosedUnderNeg.neg_iff.mpr (PFree.pfree h0)) k
 
-theorem misereOutcome_of_isEnd {g : GameForm} {p : Player} (h1 : A g) (h2 : IsEnd p g)
+omit [OrdinaryForm G] in
+theorem misereOutcome_of_isEnd {g : G} {p : Player} (h1 : A g) (h2 : IsEnd p g)
     : MisereOutcome g = .N ∨ MisereOutcome g = Outcome.ofPlayers p p := by
   have h4 :=
     miserePlayerOutcome_eq_iff_winsGoingFirst.mpr (winsGoingFirst_of_isEnd h2)
@@ -582,20 +593,22 @@ theorem misereOutcome_of_isEnd {g : GameForm} {p : Player} (h1 : A g) (h2 : IsEn
       simp [(misereOutcome_R_iff_miserePlayerOutcome.mp h5).left]
     · exact Or.inr rfl
 
-theorem misereOutcome_of_isEnd_left {g : GameForm} (h1 : A g) (h2 : IsEnd .left g)
+omit [OrdinaryForm G] in
+theorem misereOutcome_of_isEnd_left {g : G} (h1 : A g) (h2 : IsEnd .left g)
     : MisereOutcome g = .N ∨ MisereOutcome g = .L := misereOutcome_of_isEnd h1 h2
 
-theorem misereOutcome_of_isEnd_right {g : GameForm} (h1 : A g) (h2 : IsEnd .right g)
+omit [OrdinaryForm G] in
+theorem misereOutcome_of_isEnd_right {g : G} (h1 : A g) (h2 : IsEnd .right g)
     : MisereOutcome g = .N ∨ MisereOutcome g = .R := misereOutcome_of_isEnd h1 h2
 
-theorem not_isEndLike_right_add_of_L {g h : GameForm} (hAg : A g)
+theorem not_isEndLike_right_add_of_L {g h : G} (hAg : A g)
     (hLg : MisereOutcome g = .L) : ¬ IsEndLike .right (g + h) := by
   rw [isEndLike_iff_isEnd, IsEnd.add_iff]
   rintro ⟨hg, -⟩
   rcases PFree.misereOutcome_of_isEnd_right hAg hg with h | h <;>
     simp [hLg] at h
 
-protected theorem isStrongTest {p : Player} {g : GameForm} (hp : IsPFree g)
+protected theorem isStrongTest {p : Player} {g : G} (hp : IsPFree g)
     (ho : MisereOutcome g ≠ Outcome.ofPlayer (-p)) : IsStrongTest p g := by
   rw [isStrongTest_def]
   by_cases hend : IsEnd p g
@@ -627,20 +640,23 @@ protected theorem isStrongTest {p : Player} {g : GameForm} (hp : IsPFree g)
 termination_by g
 decreasing_by form_wf
 
-theorem misereOutcome_of_not_winsGoingFirst {g : GameForm}
+omit [OrdinaryForm G] in
+theorem misereOutcome_of_not_winsGoingFirst {g : G}
     (h_pfree : IsPFree g) (h_not_right : ¬WinsGoingFirst .right g) : MisereOutcome g = .L := by
   rw [misereOutcome_L_iff_winsGoingFirst]
   refine ⟨?_, h_not_right⟩
   by_contra h_not_left
   exact misereOutcome_ne_P_of_pfree h_pfree (misereOutcome_P_iff_winsGoingFirst.mpr ⟨h_not_right, h_not_left⟩)
 
-theorem pfreeSubset_short_ofSets {L R : Set GameForm} [Small.{u} L] [Small.{u} R]
-    {A : GameForm → Prop} [ClosedUnderDicotic IsShort A] [Short A]
+omit [OrdinaryForm G] in
+theorem pfreeSubset_short_ofSets [LawfulOfSets G] {L R : Set G} [Small.{u} L] [Small.{u} R]
+    {A : G → Prop} [ClosedUnderDicotic IsShort A] [Short A]
     (h_L_mem : ∀ gl ∈ L, (PFreeSubset A) gl) (h_R_mem : ∀ gr ∈ R, (PFreeSubset A) gr)
     (h_L_nonempty : L.Nonempty) (h_L_finite : L.Finite)
     (h_R_nonempty : R.Nonempty) (h_R_finite : R.Finite)
-    (h_outcome_ne_P : MisereOutcome (!{L | R}) ≠ .P) :
-    (PFreeSubset A) (!{L | R}) := by
+    {hv : ∀ p, ValidSet (Player.cases L R p)}
+    (h_outcome_ne_P : MisereOutcome (!{L | R}'hv) ≠ .P) :
+    (PFreeSubset A) (!{L | R}'hv) := by
   have h_moves : ∀ p x, x ∈ moves p (!{L | R}) → (PFreeSubset A) x := by
     intro p x h_x_mem
     cases p
@@ -663,15 +679,16 @@ theorem pfreeSubset_short_ofSets {L R : Set GameForm} [Small.{u} L] [Small.{u} R
     intro p gp h_gp_mem
     exact (h_moves p gp h_gp_mem).isPFree
 
+omit [OrdinaryForm G] in
 /--
 If `MisereOutcome H = L` then `0 ≥m H` *fails*, immediately from testing at `x = 0`
 (`MisereOutcome 0 = N` is not `≥ L`, since `L` is the top of the outcome order). -/
 theorem not_misereGE_zero_of_misereOutcome_L
-    {U : GameForm → Prop} [HasInt U]
-    {h : GameForm} (h_out : MisereOutcome h = .L) :
-    ¬ (0 : GameForm) ≥m (PFreeSubset U) h := by
+    {U : G → Prop} [HasInt U]
+    {h : G} (h_out : MisereOutcome h = .L) :
+    ¬ (0 : G) ≥m (PFreeSubset U) h := by
   intro hge
-  have h_zero_mem : (PFreeSubset U) (0 : GameForm) := by
+  have h_zero_mem : (PFreeSubset U) (0 : G) := by
     have := HasInt.has_int (A := PFreeSubset U) 0
     rwa [Form.intCast_zero] at this
   have := hge 0 h_zero_mem
@@ -682,17 +699,17 @@ theorem not_misereGE_zero_of_misereOutcome_L
 If `g` is both a Left and a Right end then `g = 0` literally (`both_ends_eq_zero`), so comparing
 against `g` is just comparing against `0`. -/
 theorem misereGE_iff_zero_of_isEnd_left_isEnd_right
-    {U : GameForm → Prop} {g h : GameForm}
+    {U : G → Prop} {g h : G}
     (h_g_left : IsEnd .left g) (h_g_right : IsEnd .right g) :
-    g ≥m (PFreeSubset U) h ↔ (0 : GameForm) ≥m (PFreeSubset U) h := by
+    g ≥m (PFreeSubset U) h ↔ (0 : G) ≥m (PFreeSubset U) h := by
   rw [both_ends_eq_zero h_g_left h_g_right]
 
 /-- If `H` is both a Left and a Right end then `H = 0`, so `0 ≥m H` is `0 ≥m 0`, true by
 reflexivity. -/
 theorem misereGE_zero_of_isEnd_left_isEnd_right
-    {U : GameForm → Prop} {h : GameForm}
+    {U : G → Prop} {h : G}
     (h_h_left : IsEnd .left h) (h_h_right : IsEnd .right h) :
-    (0 : GameForm) ≥m (PFreeSubset U) h := by
+    (0 : G) ≥m (PFreeSubset U) h := by
   rw [both_ends_eq_zero h_h_left h_h_right]
   exact MisereGE.refl 0
 

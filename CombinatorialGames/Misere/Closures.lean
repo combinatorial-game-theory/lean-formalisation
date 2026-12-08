@@ -212,8 +212,8 @@ namespace ClosedUnderDicotic
 
 variable [LawfulOfSets G]
 
-theorem bypass_mem {IsAmbient A : GameForm → Prop} [Hereditary A]
-    [ClosedUnderDicotic IsAmbient A] {p : Player} {g k x h : GameForm} (hg : A g)
+theorem bypass_mem [OrdinaryForm G] {IsAmbient A : G → Prop} [Hereditary A]
+    [ClosedUnderDicotic IsAmbient A] {p : Player} {g k x h : G} (hg : A g)
     (hk : k ∈ moves p g) (hx : x ∈ moves (-p) k)
     (hgopp : ¬ IsEnd (-p) g) (hxopen : ¬ IsEnd p x)
     (hmove : moves p h = (moves p g \ {k}) ∪ moves p x)
@@ -228,11 +228,7 @@ theorem bypass_mem {IsAmbient A : GameForm → Prop} [Hereditary A]
     rw [hopp]
     obtain ⟨y, hy⟩ := not_isEnd_nonempty hgopp
     exact ⟨y, hy⟩
-  have he : (!{moves .left h | moves .right h} : GameForm) = h := by
-    apply GameForm.ext
-    intro q
-    cases q <;> simp
-  rw [← he] at hh ⊢
+  rw [← ofSets_leftMoves_rightMoves h (h := fun p ↦ by cases p <;> exact validSet_moves _ h)] at hh ⊢
   cases p
   · exact closed_dicotic _ _ (hm .left) (hm .right) hmne hone hh
   · exact closed_dicotic _ _ (hm .left) (hm .right) hone hmne hh

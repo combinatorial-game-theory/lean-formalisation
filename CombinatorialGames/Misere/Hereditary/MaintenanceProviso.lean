@@ -71,11 +71,11 @@ protected theorem Maintenance.neg_iff
 def Strong (A : G → Prop) (g : G) (p : Player) : Prop :=
   ∀ x, A x → IsEndLike p x → WinsGoingFirst p (g + x)
 
-theorem strong_of_isEnd {A : GameForm → Prop} {p : Player} {g : GameForm}
+theorem strong_of_isEnd [OrdinaryForm G] {A : G → Prop} {p : Player} {g : G}
     (he : IsEnd p g) : Strong A g p :=
-  fun _x _ hx => winsGoingFirst_add_of_isEnd he (GameForm.isEndLike_iff_isEnd.mp hx)
+  fun _x _ hx => winsGoingFirst_add_of_isEnd he (Form.isEndLike_iff_isEnd.mp hx)
 
-private theorem strong_neg_imp {A : GameForm → Prop} [ClosedUnderNeg A] {p : Player} {g : GameForm}
+private theorem strong_neg_imp {A : G → Prop} [ClosedUnderNeg A] {p : Player} {g : G}
     (h_strong : Strong A (-g) p) :
     Strong A g (-p) := by
   intro x hx h_endLike
@@ -83,7 +83,7 @@ private theorem strong_neg_imp {A : GameForm → Prop} [ClosedUnderNeg A] {p : P
   have := h_strong (-x) (ClosedUnderNeg.neg_of hx) ((isEndLike_neg_iff_neg' p x).mpr h_endLike)
   rwa [add_comm]
 
-protected theorem Strong.neg_iff {A : GameForm → Prop} [ClosedUnderNeg A] {p : Player} {g : GameForm} :
+protected theorem Strong.neg_iff {A : G → Prop} [ClosedUnderNeg A] {p : Player} {g : G} :
     Strong A (-g) p ↔ Strong A g (-p) := by
   constructor
   · exact strong_neg_imp
@@ -96,19 +96,19 @@ protected theorem Strong.neg_iff {A : GameForm → Prop} [ClosedUnderNeg A] {p :
 This is the test given by [Davies, Milley (Theorem 3.1 on p.
 7)][davies:OrderInversesMonoid:2026].
 -/
-def IsStrongTest (p : Player) (g : GameForm) : Prop :=
+def IsStrongTest (p : Player) (g : G) : Prop :=
   IsEnd p g ∨ ∃ gl, ∃ (_ : gl ∈ moves p g), MisereOutcome gl = Outcome.ofPlayer p ∧
     IsStrongTest p gl ∧ ∀ glr ∈ moves (-p) gl, IsStrongTest p glr
 termination_by g
 decreasing_by form_wf
 
-theorem isStrongTest_def (p : Player) (g : GameForm) :
+theorem isStrongTest_def (p : Player) (g : G) :
     IsStrongTest p g ↔
       IsEnd p g ∨ ∃ gl, ∃ (_ : gl ∈ moves p g), MisereOutcome gl = Outcome.ofPlayer p ∧
         IsStrongTest p gl ∧ ∀ glr ∈ moves (-p) gl, IsStrongTest p glr := by
   nth_rw 1 [IsStrongTest]
 
-private theorem isStrongTest_neg_imp {p : Player} {g : GameForm} (h : IsStrongTest p (-g)) :
+private theorem isStrongTest_neg_imp {p : Player} {g : G} (h : IsStrongTest p (-g)) :
     IsStrongTest (-p) g := by
   rw [isStrongTest_def] at h
   rw [isStrongTest_def]
@@ -127,7 +127,7 @@ private theorem isStrongTest_neg_imp {p : Player} {g : GameForm} (h : IsStrongTe
 termination_by g
 decreasing_by form_wf
 
-protected theorem IsStrongTest.neg_iff {p : Player} {g : GameForm} :
+protected theorem IsStrongTest.neg_iff {p : Player} {g : G} :
     IsStrongTest p (-g) ↔ IsStrongTest (-p) g := by
   constructor
   · exact isStrongTest_neg_imp
@@ -363,7 +363,7 @@ theorem misereGE_of_maintenance_proviso (A : G → Prop) [Hereditary A]
   intro x hx
   exact aux A h2 h3 h4 h5 hx
 
-theorem misereGE_of_moves {A : GameForm → Prop} [Hereditary A] {g h : GameForm}
+theorem misereGE_of_moves [OrdinaryForm G] {A : G → Prop} [Hereditary A] {g h : G}
     (hl1 : ∀ gl ∈ moves .left g, ∃ hl, hl ∈ moves .left h)
     (hl2 : ∀ hl ∈ moves .left h, ∃ gl ∈ moves .left g, gl ≥m A hl)
     (hr1 : ∀ gr ∈ moves .right g, ∃ hr ∈ moves .right h, gr ≥m A hr)
@@ -379,15 +379,15 @@ theorem misereGE_of_moves {A : GameForm → Prop} [Hereditary A] {g h : GameForm
     have ⟨hr, h3, h4⟩ := hl2 hl h1
     use hr, h3
   · intro h2 y hy h1
-    rw [GameForm.isEndLike_iff_isEnd] at h2 h1
+    rw [Form.isEndLike_iff_isEnd] at h2 h1
     refine winsGoingFirst_add_of_isEnd (isEnd_of_not_mem ?_) h1
     simpa only [h2, not_mem_moves_of_isEnd, exists_const, imp_false] using hr2
   · intro h2 y hy h1
-    rw [GameForm.isEndLike_iff_isEnd] at h2 h1
+    rw [Form.isEndLike_iff_isEnd] at h2 h1
     refine winsGoingFirst_add_of_isEnd (isEnd_of_not_mem ?_) h1
     simpa only [h2, not_mem_moves_of_isEnd, exists_const, imp_false] using hl1
 
-private theorem misereEQ_of_moves.aux {A : GameForm → Prop} [Hereditary A] {g h : GameForm}
+private theorem misereEQ_of_moves.aux [OrdinaryForm G] {A : G → Prop} [Hereditary A] {g h : G}
     (hl1 : ∀ gl ∈ moves .left g, ∃ hl ∈ moves .left h, gl =m A hl)
     (hl2 : ∀ hl ∈ moves .left h, ∃ gl ∈ moves .left g, hl =m A gl)
     (hr1 : ∀ gr ∈ moves .right g, ∃ hr ∈ moves .right h, gr =m A hr)
@@ -407,7 +407,7 @@ private theorem misereEQ_of_moves.aux {A : GameForm → Prop} [Hereditary A] {g 
     have ⟨gr, h1, h2⟩ := hr2 hr h_hr
     use gr, h1
 
-theorem misereEQ_of_moves {A : GameForm → Prop} [Hereditary A] {g h : GameForm}
+theorem misereEQ_of_moves [OrdinaryForm G] {A : G → Prop} [Hereditary A] {g h : G}
     (hl1 : ∀ gl ∈ moves .left g, ∃ hl ∈ moves .left h, gl =m A hl)
     (hl2 : ∀ hl ∈ moves .left h, ∃ gl ∈ moves .left g, hl =m A gl)
     (hr1 : ∀ gr ∈ moves .right g, ∃ hr ∈ moves .right h, gr =m A hr)
@@ -417,7 +417,7 @@ theorem misereEQ_of_moves {A : GameForm → Prop} [Hereditary A] {g h : GameForm
   · exact misereEQ_of_moves.aux hl1 hl2 hr1 hr2
   · exact misereEQ_of_moves.aux hl2 hl1 hr2 hr1
 
-theorem misereEQ_of_left_subset_dominated {A : GameForm → Prop} [Hereditary A] {g g' : GameForm}
+theorem misereEQ_of_left_subset_dominated [OrdinaryForm G] {A : G → Prop} [Hereditary A] {g g' : G}
     (h_right : moves .right g' = moves .right g)
     (h_subset : moves .left g' ⊆ moves .left g)
     (h_dom : ∀ gl ∈ moves .left g, ∃ gl' ∈ moves .left g', gl' ≥m A gl) :
@@ -442,7 +442,7 @@ theorem misereEQ_of_left_subset_dominated {A : GameForm → Prop} [Hereditary A]
     · intro gr h_gr
       exact ⟨gr, h_right ▸ h_gr⟩
 
-theorem misereEQ_of_right_subset_dominated {A : GameForm → Prop} [Hereditary A] {g g' : GameForm}
+theorem misereEQ_of_right_subset_dominated [OrdinaryForm G] {A : G → Prop} [Hereditary A] {g g' : G}
     (h_left : moves .left g' = moves .left g)
     (h_subset : moves .right g' ⊆ moves .right g)
     (h_dom : ∀ gr ∈ moves .right g, ∃ gr' ∈ moves .right g', gr ≥m A gr') :
@@ -467,10 +467,10 @@ theorem misereEQ_of_right_subset_dominated {A : GameForm → Prop} [Hereditary A
       obtain ⟨gr', h_gr'_mem, _⟩ := h_dom gr h_gr
       exact ⟨gr', h_gr'_mem⟩
 
-theorem misereEQ_removeLeft_of_dominated {A : GameForm → Prop} [Hereditary A]
-    {L R : Set GameForm} [Small.{u} L] [Small.{u} R] {gl1 gl2 : GameForm}
+theorem misereEQ_removeLeft_of_dominated [OrdinaryForm G] [LawfulOfSets G] {A : G → Prop} [Hereditary A]
+    {L R : Set G} [Small.{u} L] [Small.{u} R] {gl1 gl2 : G} (hL : ValidSet L) (hR : ValidSet R)
     (h_gl2 : gl2 ∈ L) (h_ne : gl2 ≠ gl1) (h_dom : gl2 ≥m A gl1) :
-    (!{L | R} : GameForm) =m A !{L \ {gl1} | R} := by
+    (!{L | R} : G) =m A !{L \ {gl1} | R} := by
   apply misereEQ_of_left_subset_dominated
   · rw [rightMoves_ofSets, rightMoves_ofSets]
   · rw [leftMoves_ofSets, leftMoves_ofSets]
@@ -481,11 +481,11 @@ theorem misereEQ_removeLeft_of_dominated {A : GameForm → Prop} [Hereditary A]
     · exact ⟨gl2, ⟨h_gl2, by simpa using h_ne⟩, h_eq ▸ h_dom⟩
     · exact ⟨gl, ⟨h_gl, by simpa using h_eq⟩, MisereGE.refl gl⟩
 
-private theorem winsGoingFirst_add_iff (p : Player) (g t : GameForm) :
+private theorem winsGoingFirst_add_iff [OrdinaryForm G] (p : Player) (g t : G) :
     WinsGoingFirst p (g + t) ↔ (IsEnd p g ∧ IsEnd p t) ∨
       (∃ k ∈ moves p g, ¬ WinsGoingFirst (-p) (k + t)) ∨
       (∃ s ∈ moves p t, ¬ WinsGoingFirst (-p) (g + s)) := by
-  rw [winsGoingFirst_iff, GameForm.isEndLike_iff_isEnd, IsEnd.add_iff, moves_add]
+  rw [winsGoingFirst_iff, Form.isEndLike_iff_isEnd, IsEnd.add_iff, moves_add]
   apply or_congr Iff.rfl
   constructor
   · rintro ⟨y, (⟨k, hk, rfl⟩ | ⟨s, hs, rfl⟩), hy⟩
@@ -495,11 +495,11 @@ private theorem winsGoingFirst_add_iff (p : Player) (g t : GameForm) :
     · exact ⟨k + t, Or.inl ⟨k, hk, rfl⟩, hw⟩
     · exact ⟨g + s, Or.inr ⟨s, hs, rfl⟩, hw⟩
 
-theorem misereEQ_bypassLeft_of_reversible {A : GameForm → Prop} [Hereditary A]
-    {g k x : GameForm} (hk : k ∈ moves .left g) (hx : x ∈ moves .right k)
+theorem misereEQ_bypassLeft_of_reversible [OrdinaryForm G] [LawfulOfSets G] {A : G → Prop} [Hereditary A]
+    {g k x : G} (hk : k ∈ moves .left g) (hx : x ∈ moves .right k)
     (hxL : ¬ IsEnd .left x) (hge : g ≥m A x) :
     g =m A !{(moves .left g \ {k}) ∪ moves .left x | moves .right g} := by
-  let h : GameForm := !{(moves .left g \ {k}) ∪ moves .left x | moves .right g}
+  let h : G := !{(moves .left g \ {k}) ∪ moves .left x | moves .right g}
   have hL : moves .left h = (moves .left g \ {k}) ∪ moves .left x := leftMoves_ofSets ..
   have hR : moves .right h = moves .right g := rightMoves_ofSets ..
   have hgL : ¬ IsEnd .left g := fun he ↦ not_mem_moves_of_isEnd he hk
@@ -511,10 +511,10 @@ theorem misereEQ_bypassLeft_of_reversible {A : GameForm → Prop} [Hereditary A]
       (WinsGoingFirst .left (g + t) ↔ WinsGoingFirst .left (h + t)) ∧
       (WinsGoingFirst .right (g + t) ↔ WinsGoingFirst .right (h + t)) := by
     intro t
-    induction t using (Moves.isOption_wf (G := GameForm)).induction with
+    induction t using (Moves.isOption_wf (G := G)).induction with
     | h t ih =>
       intro ht
-      have heq {p : Player} {s : GameForm} (hs : s ∈ moves p t) :=
+      have heq {p : Player} {s : G} (hs : s ∈ moves p t) :=
         ih s (IsOption.of_mem_moves hs) (Hereditary.of_mem_moves ht hs)
       have hfirst (hw : WinsGoingFirst .left (x + t)) : WinsGoingFirst .left (g + t) := by
         have hc := misereOutcome_ge_iff_miserePlayerOutcome_ge.mp (hge t ht) .left
@@ -561,8 +561,8 @@ theorem misereEQ_bypassLeft_of_reversible {A : GameForm → Prop} [Hereditary A]
   by_cases hgl : WinsGoingFirst .left (g + t) <;> by_cases hgr : WinsGoingFirst .right (g + t) <;>
     simp only [← hl, ← hr, hgl, hgr, if_true, if_false]
 
-theorem misereEQ_bypassRight_of_reversible {A : GameForm → Prop} [Hereditary A] [ClosedUnderNeg A]
-    {g k x : GameForm} (hk : k ∈ moves .right g) (hx : x ∈ moves .left k)
+theorem misereEQ_bypassRight_of_reversible [OrdinaryForm G] [LawfulOfSets G] {A : G → Prop} [Hereditary A] [ClosedUnderNeg A]
+    {g k x : G} (hk : k ∈ moves .right g) (hx : x ∈ moves .left k)
     (hxR : ¬ IsEnd .right x) (hge : x ≥m A g) :
     g =m A !{moves .left g | (moves .right g \ {k}) ∪ moves .right x} := by
   have he := misereEQ_bypassLeft_of_reversible (g := -g) (k := -k) (x := -x)

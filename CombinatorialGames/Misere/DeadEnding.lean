@@ -240,6 +240,12 @@ instance : Hereditary (ShortDeadEnding (G := G)) where
   , dead_ending := isDeadEnding_of_isOption h1.dead_ending h2
   }
 
+instance : ClosedUnderNeg (ShortDeadEnding (G := G)) where
+  neg_of h :=
+    { short := ClosedUnderNeg.neg_iff.mpr h.short
+    , dead_ending := ClosedUnderNeg.neg_iff.mpr h.dead_ending
+    }
+
 instance [LawfulOfSets G] : ShortUniverse (ShortDeadEnding (G := G)) where
   zero_mem :=
   { short := by
@@ -296,10 +302,14 @@ open Form
 open Form.Misere.Outcome
 open Form.DeadEnding
 
+universe u
+
+variable {G : Type (u + 1)} [Form G] [OrdinaryForm G]
+
 /--
 This is [Milley, Renault (Lemma 3 on p. 5)][milley:DeadEndsMisere:2013].
 -/
-private theorem lemma3.aux {g : GameForm} {p : Player} (h1 : g ≠ 0) (h2 : IsDeadEnd p g) :
+private theorem lemma3.aux {g : G} {p : Player} (h1 : g ≠ 0) (h2 : IsDeadEnd p g) :
     MisereOutcome g = Outcome.ofPlayer p := by
   rw [misereOutcome_eq_player_iff]
   apply And.intro (winsGoingFirst_of_isEnd (isEnd_of_isDeadEnd h2))
@@ -311,20 +321,20 @@ private theorem lemma3.aux {g : GameForm} {p : Player} (h1 : g ≠ 0) (h2 : IsDe
 /--
 This is [Milley, Renault (Lemma 3 on p. 5)][milley:DeadEndsMisere:2013].
 -/
-theorem isDeadEnd_left_misereOutcome_L (g : GameForm) (h1 : g ≠ 0) (h2 : IsDeadEnd .left g) :
+theorem isDeadEnd_left_misereOutcome_L (g : G) (h1 : g ≠ 0) (h2 : IsDeadEnd .left g) :
     MisereOutcome g = .L := lemma3.aux h1 h2
 
 /--
 This is [Milley, Renault (Lemma 3 on p. 5)][milley:DeadEndsMisere:2013].
 -/
-theorem isDeadEnd_right_misereOutcome_R (g : GameForm) (h1 : g ≠ 0) (h2 : IsDeadEnd .right g) :
+theorem isDeadEnd_right_misereOutcome_R (g : G) (h1 : g ≠ 0) (h2 : IsDeadEnd .right g) :
     MisereOutcome g = .R := lemma3.aux h1 h2
 
 -- TODO: Split
 private theorem winsGoingFirst_left_natSub_add :
-    ∀ (a b : ℕ) (y : GameForm), IsDeadEnding y → IsEnd .left y →
-    (a ≤ b → WinsGoingFirst .left (((a : GameForm) - (b : GameForm)) + y)) ∧
-    (a < b → ¬ WinsGoingFirst .right (((a : GameForm) - (b : GameForm)) + y)) := by
+    ∀ (a b : ℕ) (y : G), IsDeadEnding y → IsEnd .left y →
+    (a ≤ b → WinsGoingFirst .left (((a : G) - (b : G)) + y)) ∧
+    (a < b → ¬ WinsGoingFirst .right (((a : G) - (b : G)) + y)) := by
   intro a b y hy hye
   refine ⟨fun hab => ?_, fun hab => ?_⟩
   · rcases Nat.eq_zero_or_pos a with rfl | hpos
@@ -335,16 +345,16 @@ private theorem winsGoingFirst_left_natSub_add :
       obtain ⟨a', ha', _⟩ := hg'
       exact (Nat.succ_ne_zero a' ha'.symm).elim
     · obtain ⟨a', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hpos.ne'
-      refine winsGoingFirst_of_moves ⟨((a' : GameForm) - (b : GameForm)) + y, ?_, ?_⟩
+      refine winsGoingFirst_of_moves ⟨((a' : G) - (b : G)) + y, ?_, ?_⟩
       · rw [mem_leftMoves_natSub_add_isEnd hye]; exact ⟨a', rfl, rfl⟩
       · rw [Player.neg_left]
         exact (winsGoingFirst_left_natSub_add a' b y hy hye).2 (by omega)
   · rw [not_winsGoingFirst_iff]
     refine ⟨?_, fun g' hg' => ?_⟩
-    · rw [GameForm.isEndLike_iff_isEnd, isEnd_def]
+    · rw [Form.isEndLike_iff_isEnd, isEnd_def]
       intro hend
-      have hmem : ((a : GameForm) - ((b - 1 : ℕ) : GameForm)) + y
-          ∈ moves .right (((a : GameForm) - (b : GameForm)) + y) := by
+      have hmem : ((a : G) - ((b - 1 : ℕ) : G)) + y
+          ∈ moves .right (((a : G) - (b : G)) + y) := by
         rw [mem_rightMoves_natSub_add]
         exact Or.inl ⟨b - 1, by omega, rfl⟩
       rw [hend] at hmem
@@ -366,9 +376,9 @@ decreasing_by -- FIXME: Generate birthday lemmas from Subposition assumptions
       | exact Prod.Lex.right _ (Prod.Lex.left _ _ (Moves.Subposition.of_mem_moves (by assumption)))
       | exact Prod.Lex.right _ (Prod.Lex.right _ (by omega))
 
-private theorem winsGoingFirst_right_natSub_add (n : ℕ) (y : GameForm)
+private theorem winsGoingFirst_right_natSub_add (n : ℕ) (y : G)
     (hy : IsDeadEnding y) (hye : IsEnd .right y) :
-    WinsGoingFirst .right (((n : GameForm) - (n : GameForm)) + y) := by
+    WinsGoingFirst .right (((n : G) - (n : G)) + y) := by
   have h_neg : WinsGoingFirst .right (↑n - ↑n + y) ↔ WinsGoingFirst .left (-((↑n - ↑n) + y)) := by
     grind only [winsGoingFirst_neg_iff, Player.neg_left]
   have h_symm : WinsGoingFirst .left (-(↑n - ↑n + y)) ↔ WinsGoingFirst .left ((↑n - ↑n) + (-y)) := by
@@ -379,7 +389,7 @@ private theorem winsGoingFirst_right_natSub_add (n : ℕ) (y : GameForm)
   · exact IsEnd.neg_iff_neg.mpr hye
 
 private theorem nat_add_neg_misereEQ' (n : ℕ) :
-    ((n : GameForm) - (n : GameForm)) =m ShortDeadEnding 0 := by
+    ((n : G) - (n : G)) =m ShortDeadEnding 0 := by
   induction n with
   | zero =>
     intro x _
@@ -402,7 +412,7 @@ private theorem nat_add_neg_misereEQ' (n : ℕ) :
       · simp [Maintenance]
       · simp [Proviso]
       · intro _ x hx hxe
-        exact (winsGoingFirst_left_natSub_add (k + 1) (k + 1) x hx.dead_ending (GameForm.isEndLike_iff_isEnd.mp hxe)).1 le_rfl
+        exact (winsGoingFirst_left_natSub_add (k + 1) (k + 1) x hx.dead_ending (Form.isEndLike_iff_isEnd.mp hxe)).1 le_rfl
     · refine Hereditary.misereGE_of_maintenance_proviso ShortDeadEnding ?_ ?_ ?_ ?_
       · simp [Maintenance]
       · simp only [Maintenance]
@@ -417,13 +427,13 @@ private theorem nat_add_neg_misereEQ' (n : ℕ) :
                      Set.mem_singleton_iff, exists_eq_left, or_self, exists_eq_left',
                      misereGE_of_misereEQ ih.symm]
       · intro _ x hx hxe
-        exact winsGoingFirst_right_natSub_add (k + 1) x hx.dead_ending (GameForm.isEndLike_iff_isEnd.mp hxe)
+        exact winsGoingFirst_right_natSub_add (k + 1) x hx.dead_ending (Form.isEndLike_iff_isEnd.mp hxe)
       · simp [Proviso]
 
 private theorem int_add_neg_misereEQ' (n : ℤ) :
-    ((n : GameForm) - (n : GameForm)) =m ShortDeadEnding 0 := by
+    ((n : G) - (n : G)) =m ShortDeadEnding 0 := by
   by_cases hn : 0 ≤ n
-  · convert nat_add_neg_misereEQ' (Int.natAbs n) using 1
+  · convert nat_add_neg_misereEQ' (G := G) (Int.natAbs n) using 1
     match n with
     | .ofNat k =>
       simp only [Int.ofNat_eq_natCast, Form.intCast_nat, Int.natAbs_natCast]
@@ -432,14 +442,14 @@ private theorem int_add_neg_misereEQ' (n : ℤ) :
     · absurd hn
       exact Int.zero_le_ofNat _
     | .negSucc k =>
-      convert nat_add_neg_misereEQ' (k + 1) using 1
+      convert nat_add_neg_misereEQ' (G := G) (k + 1) using 1
       simp only [Form.intCast_negSucc, neg_add_rev, add_comm, sub_eq_add_neg, neg_neg,
                  add_left_comm, add_assoc, Nat.cast_add, Nat.cast_one]
 
-instance : IntegerInvertible ShortDeadEnding where
+instance : IntegerInvertible (ShortDeadEnding (G := G)) where
   int_add_neg_misereEQ := int_add_neg_misereEQ'
 
-instance : IntegerInvertible.PropertyX ShortDeadEnding where
+instance : IntegerInvertible.PropertyX (ShortDeadEnding (G := G)) where
   prop_left := by
     intro g h hAg hAh hsg hsh hNg hNh hge hnge hrg hlh
     by_cases hg0 : g = 0
@@ -457,7 +467,7 @@ instance : IntegerInvertible.PropertyX ShortDeadEnding where
     · absurd hNh.symm.trans (isDeadEnd_right_misereOutcome_R h hh0 (isDeadEnd_of_isDeadEnding hAh.mem.dead_ending hge))
       decide
 
-theorem eq_zero_of_misereOutcome {g : GameForm} (hg : IsDeadEnding g)
+theorem eq_zero_of_misereOutcome {g : G} (hg : IsDeadEnding g)
     (hN : MisereOutcome g = .N) (h_left_end : IsEnd .left g) : g = 0 := by
   by_contra h_ne_zero
   have h_left_dead := isDeadEnd_of_isDeadEnding hg h_left_end
@@ -531,7 +541,7 @@ theorem misereGE_iff_isEndLike_of_isDeadEnd_left
 
 mutual
 
-theorem isDeadEnd_strongTest_winsGoingFirst {p : Player} {x g : GameForm}
+theorem isDeadEnd_strongTest_winsGoingFirst {p : Player} {x g : G}
     (hxd : IsDeadEnd p x)(h_test : IsStrongTest p g) :
     WinsGoingFirst p (g + x) := by
   have hxe : IsEnd p x := isEnd_of_isDeadEnd hxd
@@ -546,15 +556,15 @@ theorem isDeadEnd_strongTest_winsGoingFirst {p : Player} {x g : GameForm}
 termination_by (x, g)
 decreasing_by form_wf
 
-theorem isDeadEnd_strongTest_not_winsGoingFirst {p : Player} {x g : GameForm}
+theorem isDeadEnd_strongTest_not_winsGoingFirst {p : Player} {x g : G}
     (h_isDeadEnd : IsDeadEnd p x) (h_outcome : MisereOutcome g = Outcome.ofPlayer p)
     (h_test : IsStrongTest p g) (h_gr : ∀ gr ∈ moves (-p) g, IsStrongTest p gr) :
     ¬ WinsGoingFirst (-p) (g + x) := by
   rw [not_winsGoingFirst_iff]
   refine ⟨?_, ?_⟩
-  · rw [GameForm.isEndLike_iff_isEnd, IsEnd.add_iff]
+  · rw [IsEndLike.add_iff]
     rintro ⟨hgend, _⟩
-    exact ((misereOutcome_eq_player_iff _ _).mp h_outcome).2 (winsGoingFirst_of_isEnd hgend)
+    exact ((misereOutcome_eq_player_iff _ _).mp h_outcome).2 (winsGoingFirst_of_isEndLike hgend)
   · intro g' hg'
     rw [moves_add] at hg'
     rw [neg_neg]
@@ -567,21 +577,25 @@ decreasing_by form_wf
 
 end
 
+section
+
+variable [OrdinaryForm G]
+
 /--
 This is one direction specialized to dead-ending of
 [Davies, Milley (Theorem 3.1 on p. 7)][davies:OrderInversesMonoid:2026]
 -/
-theorem IsStrongTest.deadEnding_strong {p : Player} {A : GameForm → Prop} [DeadEnding A] {g : GameForm}
+theorem IsStrongTest.deadEnding_strong {p : Player} {A : G → Prop} [DeadEnding A] {g : G}
     (h_test : IsStrongTest p g) :
     Strong A g p := by
   intro x hx h_isEnd
-  rw [GameForm.isEndLike_iff_isEnd] at h_isEnd
+  rw [Form.isEndLike_iff_isEnd] at h_isEnd
   have h_deadEnd := isDeadEnd_of_isDeadEnding (DeadEnding.isDeadEnding hx) h_isEnd
   exact isDeadEnd_strongTest_winsGoingFirst h_deadEnd h_test
 
 theorem PFree.strong_iff_misereOutcome {p : Player}
-    {A : GameForm → Prop} [DeadEnding A] [HasZero A]
-    {g : GameForm} (h_isPFree : IsPFree g) :
+    {A : G → Prop} [DeadEnding A] [HasZero A]
+    {g : G} (h_isPFree : IsPFree g) :
     Strong A g p ↔ MisereOutcome g ≠ Outcome.ofPlayer (-p) := by
   constructor
   · intro h_strong h_outcome
@@ -591,5 +605,7 @@ theorem PFree.strong_iff_misereOutcome {p : Player}
     exact h_outcome.right h_wins
   · intro h_outcome
     exact IsStrongTest.deadEnding_strong (PFree.isStrongTest h_isPFree h_outcome)
+
+end
 
 end Form

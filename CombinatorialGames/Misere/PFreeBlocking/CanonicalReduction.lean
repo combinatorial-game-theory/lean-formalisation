@@ -21,51 +21,55 @@ open Form Form.Misere.Outcome GameForm
 
 namespace PFree
 
+universe u
+
+variable {G : Type (u + 1)} [Form G] [OrdinaryForm G] [LawfulOfSets G]
+
 /-- A single strict local reduction. -/
-inductive LocalStep : GameForm → GameForm → Prop
-  | endNormalize {g : GameForm} (p : Player) (n : ℤ) (he : IsEnd p g)
-      (hv : g =m PFreeBlocking (n : GameForm)) (hne : g ≠ (n : GameForm)) :
-      LocalStep g (n : GameForm)
-  | zero {g : GameForm} (hv : g =m PFreeBlocking 0) (hne : g ≠ 0) : LocalStep g 0
-  | dominatedLeft {g k l : GameForm} (hr : ¬ IsEnd .right g)
+inductive LocalStep : G → G → Prop
+  | endNormalize {g : G} (p : Player) (n : ℤ) (he : IsEnd p g)
+      (hv : g =m PFreeBlocking (n : G)) (hne : g ≠ (n : G)) :
+      LocalStep g (n : G)
+  | zero {g : G} (hv : g =m PFreeBlocking 0) (hne : g ≠ 0) : LocalStep g 0
+  | dominatedLeft {g k l : G} (hr : ¬ IsEnd .right g)
       (hk : k ∈ moves .left g) (hl : l ∈ moves .left g) (hne : l ≠ k)
       (hv : l ≥m PFreeBlocking k) : LocalStep g (deleteLeft g k)
-  | dominatedRight {g k l : GameForm} (hl : ¬ IsEnd .left g)
+  | dominatedRight {g k l : G} (hl : ¬ IsEnd .left g)
       (hk : k ∈ moves .right g) (hl' : l ∈ moves .right g) (hne : l ≠ k)
       (hv : k ≥m PFreeBlocking l) : LocalStep g (deleteRight g k)
-  | bypassLeft {g k x : GameForm} (hr : ¬ IsEnd .right g)
+  | bypassLeft {g k x : G} (hr : ¬ IsEnd .right g)
       (hk : k ∈ moves .left g) (hx : x ∈ moves .right k)
       (he : ¬ IsEnd .left x) (hv : g ≥m PFreeBlocking x) :
       LocalStep g !{(moves .left g \ {k}) ∪ moves .left x | moves .right g}
-  | bypassRight {g k x : GameForm} (hl : ¬ IsEnd .left g)
+  | bypassRight {g k x : G} (hl : ¬ IsEnd .left g)
       (hk : k ∈ moves .right g) (hx : x ∈ moves .left k)
       (he : ¬ IsEnd .right x) (hv : x ≥m PFreeBlocking g) :
       LocalStep g !{moves .left g | (moves .right g \ {k}) ∪ moves .right x}
-  | substituteLeft {g k x : GameForm} (hk : k ∈ moves .left g)
+  | substituteLeft {g k x : G} (hk : k ∈ moves .left g)
       (hx : x ∈ moves .right k) (he : IsEnd .left x)
       (hv : g ≥m PFreeBlocking x) (hne : k ≠ -1) :
       LocalStep g !{insert (-1) (moves .left g \ {k}) | moves .right g}
-  | substituteRight {g k x : GameForm} (hk : k ∈ moves .right g)
+  | substituteRight {g k x : G} (hk : k ∈ moves .right g)
       (hx : x ∈ moves .left k) (he : IsEnd .right x)
       (hv : x ≥m PFreeBlocking g) (hne : k ≠ 1) :
       LocalStep g !{moves .left g | insert 1 (moves .right g \ {k})}
-  | deleteEndLeft {g k x : GameForm} (hk : k ∈ moves .left g) (hsub : k = -1)
+  | deleteEndLeft {g k x : G} (hk : k ∈ moves .left g) (hsub : k = -1)
       (hx : x ∈ moves .right k) (he : IsEnd .left x) (hv : g ≥m PFreeBlocking x)
       (hm : PFreeBlocking (deleteLeft g k)) (heq : g =m PFreeBlocking deleteLeft g k) :
       LocalStep g (deleteLeft g k)
-  | deleteEndRight {g k x : GameForm} (hk : k ∈ moves .right g) (hsub : k = 1)
+  | deleteEndRight {g k x : G} (hk : k ∈ moves .right g) (hsub : k = 1)
       (hx : x ∈ moves .left k) (he : IsEnd .right x) (hv : x ≥m PFreeBlocking g)
       (hm : PFreeBlocking (deleteRight g k)) (heq : g =m PFreeBlocking deleteRight g k) :
       LocalStep g (deleteRight g k)
-  | contextLeft {g k z : GameForm} (hr : ¬ IsEnd .right g)
+  | contextLeft {g k z : G} (hr : ¬ IsEnd .right g)
       (hk : k ∈ moves .left g) (hs : LocalStep k z) :
       LocalStep g !{insert z (moves .left g \ {k}) | moves .right g}
-  | contextRight {g k z : GameForm} (hl : ¬ IsEnd .left g)
+  | contextRight {g k z : G} (hl : ¬ IsEnd .left g)
       (hk : k ∈ moves .right g) (hs : LocalStep k z) :
       LocalStep g !{moves .left g | insert z (moves .right g \ {k})}
 
 /-- Every local change preserves the class and its value. -/
-theorem LocalStep.sound {g h : GameForm} (hs : LocalStep g h) (hg : PFreeBlocking g) :
+theorem LocalStep.sound {g h : G} (hs : LocalStep g h) (hg : PFreeBlocking g) :
     PFreeBlocking h ∧ g =m PFreeBlocking h := by
   induction hs with
   | endNormalize p n he hv hne => exact ⟨IsCanonical.mem (IsCanonical.intCast n), hv⟩
@@ -94,7 +98,7 @@ theorem LocalStep.sound {g h : GameForm} (hs : LocalStep g h) (hg : PFreeBlockin
     exact replace_right_mem_and_misereEQ hg hl hk hz he
 
 /-- All rules strictly decrease unfolded size. -/
-theorem LocalStep.treeSize_lt {g h : GameForm} (hs : LocalStep g h)
+theorem LocalStep.treeSize_lt {g h : G} (hs : LocalStep g h)
     (hg : PFreeBlocking g) :
     treeSize h (hs.sound hg).1.mem.short < treeSize g hg.mem.short := by
   induction hs with
@@ -124,10 +128,11 @@ theorem LocalStep.treeSize_lt {g h : GameForm} (hs : LocalStep g h)
       (by ext y; simp) (by simp) (ih (Hereditary.of_mem_moves hg hk))
 
 /-- A terminal form admits no local step. -/
-def LocalTerminal (g : GameForm) : Prop := ∀ h, ¬ LocalStep g h
+def LocalTerminal (g : G) : Prop := ∀ h, ¬ LocalStep g h
 
+omit [OrdinaryForm G] in
 /-- Locally terminal non-ends are locally canonical. -/
-theorem localCanonical_of_terminal_nonend {g : GameForm} (_hg : PFreeBlocking g)
+theorem localCanonical_of_terminal_nonend {g : G} (_hg : PFreeBlocking g)
     (ht : LocalTerminal g) (hl : ¬ IsEnd .left g) (hr : ¬ IsEnd .right g) :
     IsLocallyCanonical g := by
   classical
@@ -163,15 +168,15 @@ theorem localCanonical_of_terminal_nonend {g : GameForm} (_hg : PFreeBlocking g)
     exact ht _ (.zero hv hne)
 
 /-- Locally terminal form is canonical. -/
-theorem isCanonical_of_terminal {g : GameForm} (hg : PFreeBlocking g)
+theorem isCanonical_of_terminal {g : G} (hg : PFreeBlocking g)
     (ht : LocalTerminal g) : IsCanonical g := by
-  have hrec : ∀ g (hs : IsShort g), PFreeBlocking g → LocalTerminal g → IsCanonical g := by
+  have hrec : ∀ g (hs : IsShort g), PFreeBlocking g → LocalTerminal g → IsCanonical (G := G) g := by
     apply treeSize_strongInduction
     intro g hs ih hm ht
     have hend : ∀ p, IsEnd p g → IsCanonical g := by
       intro p he
       obtain ⟨n, hv⟩ := PFreeBlocking.isEnd_exists_intCast_misereEQ hm he
-      have hn : g = (n : GameForm) := by
+      have hn : g = (n : G) := by
         by_contra hne
         exact ht _ (.endNormalize p n he hv hne)
       rw [hn]
@@ -190,27 +195,27 @@ theorem isCanonical_of_terminal {g : GameForm} (hg : PFreeBlocking g)
     · exact ht _ (.contextRight hl hk hz)
   exact hrec g hg.mem.short hg ht
 
-theorem IsCanonical.localTerminal {g : GameForm} (hc : IsCanonical g) : LocalTerminal g := by
+theorem IsCanonical.localTerminal {g : G} (hc : IsCanonical g) : LocalTerminal g := by
   intro h hs
   obtain ⟨hm, he⟩ := hs.sound (IsCanonical.mem hc)
   exact Nat.not_lt_of_ge (IsCanonical.treeSize_le_of_misereEQ hc hm he)
     (hs.treeSize_lt (IsCanonical.mem hc))
 
-theorem localTerminal_iff_isCanonical {g : GameForm} (hg : PFreeBlocking g) :
+theorem localTerminal_iff_isCanonical {g : G} (hg : PFreeBlocking g) :
     LocalTerminal g ↔ IsCanonical g :=
   ⟨isCanonical_of_terminal hg, IsCanonical.localTerminal⟩
 
 abbrev LocalStepSelector := ∀ g, PFreeBlocking g →
-  Sum {h : GameForm // LocalStep g h} (PLift (LocalTerminal g))
+  Sum {h : G // LocalStep g h} (PLift (LocalTerminal g))
 
 /-- The output certificate carried by normalization. -/
-structure LocalNormalForm (g : GameForm) where
-  form : GameForm
+structure LocalNormalForm (g : G) where
+  form : G
   canonical : IsCanonical form
   equivalent : g =m PFreeBlocking form
 
 /-- Normalize using a supplied selector. -/
-def normalizeWith (select : LocalStepSelector) (g : GameForm) (hg : PFreeBlocking g) :
+def normalizeWith (select : LocalStepSelector (G := G)) (g : G) (hg : PFreeBlocking g) :
     LocalNormalForm g :=
   match select g hg with
   | .inl ⟨h, hs⟩ =>
@@ -222,7 +227,7 @@ termination_by treeSize g hg.mem.short
 decreasing_by exact hs.treeSize_lt hg
 
 /-- Normalization never increases unfolded size. -/
-theorem normalizeWith_treeSize_le (select : LocalStepSelector) (g : GameForm)
+theorem normalizeWith_treeSize_le (select : LocalStepSelector) (g : G)
     (hg : PFreeBlocking g) :
     treeSize (normalizeWith select g hg).form
       (IsCanonical.mem (normalizeWith select g hg).canonical).mem.short ≤
@@ -231,7 +236,7 @@ theorem normalizeWith_treeSize_le (select : LocalStepSelector) (g : GameForm)
     (normalizeWith select g hg).equivalent.symm
 
 /-- The result does not depend on the supplied selector's rule priority or witnesses. -/
-theorem normalizeWith_independent (select₁ select₂ : LocalStepSelector) (g : GameForm)
+theorem normalizeWith_independent (select₁ select₂ : LocalStepSelector) (g : G)
     (hg : PFreeBlocking g) :
     (normalizeWith select₁ g hg).form = (normalizeWith select₂ g hg).form :=
   IsCanonical.eq_of_misereEQ (normalizeWith select₁ g hg).canonical
@@ -241,30 +246,30 @@ theorem normalizeWith_independent (select₁ select₂ : LocalStepSelector) (g :
 
 open Classical in
 /-- Perform some local step if one exists, and otherwise stay put. -/
-noncomputable def canonicalStep (g : GameForm) : GameForm :=
+noncomputable def canonicalStep (g : G) : G :=
   if h : ∃ h, LocalStep g h then h.choose else g
 
-theorem canonicalStep_spec {g : GameForm} (hg : PFreeBlocking g) :
+theorem canonicalStep_spec {g : G} (hg : PFreeBlocking g) :
     (canonicalStep g = g ∧ IsCanonical g) ∨ LocalStep g (canonicalStep g) := by
   unfold canonicalStep
   split_ifs with h
   · exact Or.inr h.choose_spec
   · exact Or.inl ⟨rfl, isCanonical_of_terminal hg fun k hk ↦ h ⟨k, hk⟩⟩
 
-theorem canonicalStep_mem_and_misereEQ {g : GameForm} (hg : PFreeBlocking g) :
+theorem canonicalStep_mem_and_misereEQ {g : G} (hg : PFreeBlocking g) :
     PFreeBlocking (canonicalStep g) ∧ g =m PFreeBlocking (canonicalStep g) := by
   rcases canonicalStep_spec hg with ⟨he, _⟩ | hs
   · rw [he]
     exact ⟨hg, MisereEQ.refl g⟩
   · exact hs.sound hg
 
-theorem canonicalStep_eq_of_isCanonical {g : GameForm} (hc : IsCanonical g) :
+theorem canonicalStep_eq_of_isCanonical {g : G} (hc : IsCanonical g) :
     canonicalStep g = g := by
   unfold canonicalStep
   rw [dif_neg fun ⟨h, hs⟩ ↦ IsCanonical.localTerminal hc h hs]
 
 /-- The fixed points of the step function are the canonical forms. -/
-theorem isFixedPt_canonicalStep_iff {g : GameForm} (hg : PFreeBlocking g) :
+theorem isFixedPt_canonicalStep_iff {g : G} (hg : PFreeBlocking g) :
     Function.IsFixedPt canonicalStep g ↔ IsCanonical g := by
   refine ⟨fun hf ↦ ?_, canonicalStep_eq_of_isCanonical⟩
   rcases canonicalStep_spec hg with ⟨_, hc⟩ | hs
@@ -273,7 +278,7 @@ theorem isFixedPt_canonicalStep_iff {g : GameForm} (hg : PFreeBlocking g) :
     simp only [hf.eq] at hlt
     exact (lt_irrefl _ hlt).elim
 
-theorem iterate_canonicalStep_mem_and_misereEQ {g : GameForm} (hg : PFreeBlocking g) (n : ℕ) :
+theorem iterate_canonicalStep_mem_and_misereEQ {g : G} (hg : PFreeBlocking g) (n : ℕ) :
     PFreeBlocking (canonicalStep^[n] g) ∧ g =m PFreeBlocking (canonicalStep^[n] g) := by
   induction n with
   | zero => exact ⟨hg, MisereEQ.refl g⟩
@@ -282,7 +287,7 @@ theorem iterate_canonicalStep_mem_and_misereEQ {g : GameForm} (hg : PFreeBlockin
     obtain ⟨hm, he⟩ := canonicalStep_mem_and_misereEQ ih.1
     exact ⟨hm, ih.2.trans he⟩
 
-private theorem iterate_canonicalStep_progress {g : GameForm} (hg : PFreeBlocking g) (n : ℕ) :
+private theorem iterate_canonicalStep_progress {g : G} (hg : PFreeBlocking g) (n : ℕ) :
     IsCanonical (canonicalStep^[n] g) ∨
       n + treeSize (canonicalStep^[n] g) (iterate_canonicalStep_mem_and_misereEQ hg n).1.mem.short
         ≤ treeSize g hg.mem.short := by
@@ -303,7 +308,7 @@ private theorem iterate_canonicalStep_progress {g : GameForm} (hg : PFreeBlockin
       simp only [hstep]
       omega
 
-theorem isCanonical_iterate_canonicalStep {g : GameForm} (hg : PFreeBlocking g) :
+theorem isCanonical_iterate_canonicalStep {g : G} (hg : PFreeBlocking g) :
     IsCanonical (canonicalStep^[treeSize g hg.mem.short] g) := by
   rcases iterate_canonicalStep_progress hg (treeSize g hg.mem.short) with hc | hle
   · exact hc
@@ -311,7 +316,7 @@ theorem isCanonical_iterate_canonicalStep {g : GameForm} (hg : PFreeBlocking g) 
       (treeSize g hg.mem.short)).1.mem.short
     omega
 
-theorem iterate_canonicalStep_eq_of_isCanonical {g h : GameForm} (hg : PFreeBlocking g)
+theorem iterate_canonicalStep_eq_of_isCanonical {g h : G} (hg : PFreeBlocking g)
     (hh : IsCanonical h) (he : g =m PFreeBlocking h) {n : ℕ}
     (hn : treeSize g hg.mem.short ≤ n) : canonicalStep^[n] g = h := by
   have hc := isCanonical_iterate_canonicalStep hg
@@ -321,7 +326,7 @@ theorem iterate_canonicalStep_eq_of_isCanonical {g h : GameForm} (hg : PFreeBloc
   exact IsCanonical.eq_of_misereEQ hc hh
     ((iterate_canonicalStep_mem_and_misereEQ hg _).2.symm.trans he)
 
-theorem exists_iterate_canonicalStep_converges {g : GameForm} (hg : PFreeBlocking g) :
+theorem exists_iterate_canonicalStep_converges {g : G} (hg : PFreeBlocking g) :
     ∃ n, IsCanonical (canonicalStep^[n] g) ∧ g =m PFreeBlocking (canonicalStep^[n] g) ∧
       ∀ m ≥ n, canonicalStep^[m] g = canonicalStep^[n] g := by
   have hc := isCanonical_iterate_canonicalStep hg

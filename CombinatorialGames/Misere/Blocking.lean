@@ -266,7 +266,6 @@ instance : HasInt (ShortBlocking (G := G)) where
     { short := IsShort.intCast k
     , blocking := isBlocking_intCast k }
 
-
 class Blocking (A : G → Prop) where
   isBlocking {g : G} (hA : A g) : IsBlocking g
 
@@ -286,10 +285,14 @@ namespace GameForm
 open Form
 open Form.Misere.Outcome
 
+universe u
+
+variable {G : Type (u + 1)} [Form G] [OrdinaryForm G]
+
 private theorem winsGoingFirst_left_natSub_add_blocking :
-    ∀ (a b : ℕ) (y : GameForm), IsBlocking y → IsBlockedEnd .left y →
-    (a ≤ b → WinsGoingFirst .left (((a : GameForm) - (b : GameForm)) + y)) ∧
-    (a < b → ¬ WinsGoingFirst .right (((a : GameForm) - (b : GameForm)) + y)) := by
+    ∀ (a b : ℕ) (y : G), IsBlocking y → IsBlockedEnd .left y →
+    (a ≤ b → WinsGoingFirst .left (((a : G) - (b : G)) + y)) ∧
+    (a < b → ¬ WinsGoingFirst .right (((a : G) - (b : G)) + y)) := by
   intro a b y hyB hye
   have hyend : IsEnd .left y := isEnd_of_isBlockedEnd hye
   refine ⟨fun hab => ?_, fun hab => ?_⟩
@@ -301,16 +304,16 @@ private theorem winsGoingFirst_left_natSub_add_blocking :
       obtain ⟨a', ha', _⟩ := hg'
       exact (Nat.succ_ne_zero a' ha'.symm).elim
     · obtain ⟨a', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hpos.ne'
-      refine winsGoingFirst_of_moves ⟨((a' : GameForm) - (b : GameForm)) + y, ?_, ?_⟩
+      refine winsGoingFirst_of_moves ⟨((a' : G) - (b : G)) + y, ?_, ?_⟩
       · rw [mem_leftMoves_natSub_add_isEnd hyend]; exact ⟨a', rfl, rfl⟩
       · rw [Player.neg_left]
         exact (winsGoingFirst_left_natSub_add_blocking a' b y hyB hye).2 (by omega)
   · rw [not_winsGoingFirst_iff]
     refine ⟨?_, fun g' hg' => ?_⟩
-    · rw [GameForm.isEndLike_iff_isEnd, isEnd_def]
+    · rw [Form.isEndLike_iff_isEnd, isEnd_def]
       intro hend
-      have hmem : ((a : GameForm) - ((b - 1 : ℕ) : GameForm)) + y
-          ∈ moves .right (((a : GameForm) - (b : GameForm)) + y) := by
+      have hmem : ((a : G) - ((b - 1 : ℕ) : G)) + y
+          ∈ moves .right (((a : G) - (b : G)) + y) := by
         rw [mem_rightMoves_natSub_add]; exact Or.inl ⟨b - 1, by omega, rfl⟩
       rw [hend] at hmem
       exact (Set.notMem_empty _ hmem)
@@ -323,7 +326,7 @@ private theorem winsGoingFirst_left_natSub_add_blocking :
         rcases (IsBlockedEnd.hereditary_def hye) yr hyr with hyrbe | ⟨yrl, hyrl, hyrlbe⟩
         · exact (winsGoingFirst_left_natSub_add_blocking a b yr hyrB hyrbe).1 (le_of_lt hab)
         · have hyrlB : IsBlocking yrl := isBlocking_of_mem_moves hyrB hyrl
-          refine winsGoingFirst_of_moves ⟨((a : GameForm) - (b : GameForm)) + yrl, ?_, ?_⟩
+          refine winsGoingFirst_of_moves ⟨((a : G) - (b : G)) + yrl, ?_, ?_⟩
           · exact add_left_mem_moves_add hyrl _
           · rw [Player.neg_left]
             exact (winsGoingFirst_left_natSub_add_blocking a b yrl hyrlB hyrlbe).2 hab
@@ -338,22 +341,22 @@ decreasing_by -- FIXME: Generate birthday lemmas from Subposition assumptions
             (Moves.Subposition.of_mem_moves (by assumption))))
       | exact Prod.Lex.right _ (Prod.Lex.right _ (by omega))
 
-private theorem winsGoingFirst_right_natSub_add_blocking (n : ℕ) (y : GameForm)
+private theorem winsGoingFirst_right_natSub_add_blocking (n : ℕ) (y : G)
     (hyB : IsBlocking y) (hye : IsBlockedEnd .right y) :
-    WinsGoingFirst .right (((n : GameForm) - (n : GameForm)) + y) := by
-  have h_neg : WinsGoingFirst .right (((n : GameForm) - n) + y)
-      ↔ WinsGoingFirst .left (-(((n : GameForm) - n) + y)) :=
+    WinsGoingFirst .right (((n : G) - (n : G)) + y) := by
+  have h_neg : WinsGoingFirst .right (((n : G) - n) + y)
+      ↔ WinsGoingFirst .left (-(((n : G) - n) + y)) :=
     (winsGoingFirst_neg_iff _ Player.left).symm
   rw [h_neg]
-  have h_symm : WinsGoingFirst .left (-(((n : GameForm) - n) + y))
-      ↔ WinsGoingFirst .left (((n : GameForm) - n) + (-y)) := by
+  have h_symm : WinsGoingFirst .left (-(((n : G) - n) + y))
+      ↔ WinsGoingFirst .left (((n : G) - n) + (-y)) := by
     simp [sub_eq_add_neg, add_comm, add_left_comm]
   rw [h_symm]
   exact (winsGoingFirst_left_natSub_add_blocking n n (-y) (ClosedUnderNeg.neg_of hyB)
     (IsBlockedEnd.neg_iff.mpr hye)).left le_rfl
 
 private theorem nat_add_neg_misereEQ_blocking (n : ℕ) :
-    ((n : GameForm) - (n : GameForm)) =m ShortBlocking 0 := by
+    ((n : G) - (n : G)) =m ShortBlocking 0 := by
   induction n with
   | zero => intro x _; simp only [Nat.cast_zero, sub_zero, zero_add]
   | succ k ih =>
@@ -380,7 +383,7 @@ private theorem nat_add_neg_misereEQ_blocking (n : ℕ) :
       · simp [Proviso]
       · intro _ x hx hxe
         exact (winsGoingFirst_left_natSub_add_blocking (k+1) (k+1) x hx.blocking
-          (isBlockedEnd_of_isBlocking hx.blocking (GameForm.isEndLike_iff_isEnd.mp hxe))).1 le_rfl
+          (isBlockedEnd_of_isBlocking hx.blocking (Form.isEndLike_iff_isEnd.mp hxe))).1 le_rfl
     · refine Hereditary.misereGE_of_maintenance_proviso ShortBlocking ?_ ?_ ?_ ?_
       · simp [Maintenance]
       · simp only [Maintenance]
@@ -390,23 +393,24 @@ private theorem nat_add_neg_misereEQ_blocking (n : ℕ) :
         exact ⟨↑k + -↑k, Or.inl rfl, misereGE_of_misereEQ (MisereEQ.symm ih)⟩
       · intro _ x hx hxe
         exact winsGoingFirst_right_natSub_add_blocking (k + 1) x hx.blocking
-          (isBlockedEnd_of_isBlocking hx.blocking (GameForm.isEndLike_iff_isEnd.mp hxe))
+          (isBlockedEnd_of_isBlocking hx.blocking (Form.isEndLike_iff_isEnd.mp hxe))
       · simp [Proviso]
 
 private theorem int_add_neg_misereEQ_blocking (n : ℤ) :
-    ((n : GameForm) - (n : GameForm)) =m ShortBlocking 0 := by
-  convert nat_add_neg_misereEQ_blocking ( Int.natAbs n ) using 1;
+    ((n : G) - (n : G)) =m ShortBlocking 0 := by
+  convert nat_add_neg_misereEQ_blocking (G := G) (Int.natAbs n) using 1
   cases n <;> simp [sub_eq_add_neg, add_comm, add_left_comm]
 
 /--
 This is [Davies, Miller, Milley (Lemma 4.5 on p. 26)][davies:SumsPFreeForms:2025]
 -/
-instance : IntegerInvertible ShortBlocking where
+instance : IntegerInvertible (ShortBlocking (G := G)) where
   int_add_neg_misereEQ := int_add_neg_misereEQ_blocking
 
+omit [OrdinaryForm G] in
 mutual
 
-private theorem isBlockedEnd_strongTest_winsGoingFirst {p : Player} {x g : GameForm}
+private theorem isBlockedEnd_strongTest_winsGoingFirst {p : Player} {x g : G}
     (hx : IsBlockedEnd p x) (ht : IsStrongTest p g) :
     WinsGoingFirst p (g + x) := by
   have hxe : IsEnd p x := isEnd_of_isBlockedEnd hx
@@ -421,17 +425,17 @@ private theorem isBlockedEnd_strongTest_winsGoingFirst {p : Player} {x g : GameF
 termination_by (x, g)
 decreasing_by form_wf
 
-private theorem isBlockedEnd_strongTest_not_winsGoingFirst {p : Player}  {x g : GameForm}
+private theorem isBlockedEnd_strongTest_not_winsGoingFirst {p : Player}  {x g : G}
     (hx : IsBlockedEnd p x) (hout : MisereOutcome g = Outcome.ofPlayer p)
     (ht : IsStrongTest p g)
     (hr : ∀ gr ∈ moves (-p) g, IsStrongTest p gr) :
     ¬ WinsGoingFirst (-p) (g + x) := by
   rw [not_winsGoingFirst_iff]
   refine ⟨?_, ?_⟩
-  · rw [GameForm.isEndLike_iff_isEnd, IsEnd.add_iff]
+  · rw [IsEndLike.add_iff]
     rintro ⟨hgend, _⟩
     exact ((misereOutcome_eq_player_iff g p).mp hout).right
-      (winsGoingFirst_of_isEnd hgend)
+      (winsGoingFirst_of_isEndLike hgend)
   · intro y hy
     rw [neg_neg]
     rw [moves_add] at hy
@@ -451,11 +455,11 @@ end
 This is one direction of [Davies, Milley (Theorem 3.1 on p. 7)][davies:OrderInversesMonoid:2026]
 -/
 theorem IsBlocking.strong_of_isStrongTest
-    {A : GameForm → Prop} [Blocking A]
-    {p : Player} {g : GameForm} (h_test : IsStrongTest p g) :
+    {A : G → Prop} [Blocking A]
+    {p : Player} {g : G} (h_test : IsStrongTest p g) :
     Strong A g p := by
   intro x hx h_isEnd
-  rw [GameForm.isEndLike_iff_isEnd] at h_isEnd
+  rw [Form.isEndLike_iff_isEnd] at h_isEnd
   have h_blockedEnd := (isBlockedEnd_of_isBlocking (Blocking.isBlocking hx) h_isEnd)
   exact isBlockedEnd_strongTest_winsGoingFirst h_blockedEnd h_test
 
