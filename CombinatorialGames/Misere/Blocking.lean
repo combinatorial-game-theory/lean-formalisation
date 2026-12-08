@@ -6,6 +6,7 @@ Authors: Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Misere.DeadEnding
+import CombinatorialGames.Form.Short.TreeSize
 
 public section
 
@@ -266,6 +267,41 @@ instance : HasInt (ShortBlocking (G := G)) where
     { short := IsShort.intCast k
     , blocking := isBlocking_intCast k }
 
+section FiniteMoves
+
+variable [FiniteMoves G]
+
+/-- Decides whether a form is a blocked end. -/
+def decideIsBlockedEnd (p : Player) (g : G) : Decidable (IsBlockedEnd p g) := by
+  rw [isBlockedEnd_def]
+  simp only [exists_prop]
+  letI := decideForallMoves (-p) g
+    (P := fun x ↦ IsBlockedEnd p x ∨ ∃ y ∈ moves p x, IsBlockedEnd p y) fun x _ ↦
+      @instDecidableOr _ _ (decideIsBlockedEnd p x)
+        (decideExistsMove p x fun y _ ↦ decideIsBlockedEnd p y)
+  infer_instance
+termination_by g
+decreasing_by form_wf
+
+instance (p : Player) (g : G) : Decidable (IsBlockedEnd p g) := decideIsBlockedEnd p g
+
+/-- Decides whether a form is blocking. -/
+def decideIsBlocking (g : G) : Decidable (IsBlocking g) := by
+  rw [IsBlocking]
+  simp only [Player.forall]
+  letI := decideForallMoves .left g fun x _ ↦ decideIsBlocking x
+  letI := decideForallMoves .right g fun x _ ↦ decideIsBlocking x
+  infer_instance
+termination_by g
+decreasing_by form_wf
+
+instance (g : G) : Decidable (IsBlocking g) := decideIsBlocking g
+
+instance (g : G) : Decidable (ShortBlocking g) :=
+  decidable_of_iff (IsBlocking g) ⟨fun h ↦ ⟨isShort_of_finiteMoves g, h⟩, ShortBlocking.blocking⟩
+
+end FiniteMoves
+
 class Blocking (A : G → Prop) where
   isBlocking {g : G} (hA : A g) : IsBlocking g
 
@@ -462,5 +498,184 @@ theorem IsBlocking.strong_of_isStrongTest
   rw [Form.isEndLike_iff_isEnd] at h_isEnd
   have h_blockedEnd := (isBlockedEnd_of_isBlocking (Blocking.isBlocking hx) h_isEnd)
   exact isBlockedEnd_strongTest_winsGoingFirst h_blockedEnd h_test
+
+omit [OrdinaryForm G] in
+private theorem shortBlocking_of_leftEnd {z : G} (hl : IsEnd .left z)
+    (hfin : (moves .right z).Finite) (hne : (moves .right z).Nonempty)
+    (hy : ∀ y ∈ moves .right z, ShortBlocking y ∧
+      (IsBlockedEnd .left y ∨ ∃ yl ∈ moves .left y, IsBlockedEnd .left yl)) :
+    ShortBlocking z := by
+  refine ⟨?_, ?_⟩
+  · rw [isShort_def]
+    rintro (_ | _)
+    · simp [(isEnd_def _ _).mp hl]
+    · exact ⟨hfin, fun y h ↦ (hy y h).1.short⟩
+  · rw [IsBlocking]
+    refine ⟨?_, ?_⟩
+    · rintro (_ | _) he
+      · rw [isBlockedEnd_def]
+        refine ⟨hl, fun y h ↦ ?_⟩
+        rcases (hy y h).2 with h' | ⟨yl, hyl, h'⟩
+        · exact Or.inl h'
+        · exact Or.inr ⟨yl, hyl, h'⟩
+      · exact absurd ((isEnd_def _ _).mp he) (Set.nonempty_iff_ne_empty.mp hne)
+    · rintro (_ | _) y h
+      · simp [(isEnd_def _ _).mp hl] at h
+      · exact (hy y h).1.blocking
+
+omit [OrdinaryForm G] in
+private theorem exists_wrap [LawfulOfSets G] {gl y : G} (hy : ShortBlocking y)
+    (hyb : IsBlockedEnd .left y ∨ ∃ yl ∈ moves .left y, IsBlockedEnd .left yl)
+    (hgl : ¬WinsGoingFirst .left (gl + y)) :
+    ∃ w : G, ShortBlocking w ∧ IsEnd .left w ∧ (moves .right w).Nonempty ∧
+      WinsGoingFirst .right (gl + w) := by
+  obtain ⟨w, hwl, hwr⟩ := exists_form_of_finite (G := G) Set.finite_empty (Set.finite_singleton y)
+  have hwl : IsEnd .left w := (isEnd_def _ _).mpr hwl
+  refine ⟨w, ?_, hwl, by simp [hwr], ?_⟩
+  · refine shortBlocking_of_leftEnd hwl (by simp [hwr]) (by simp [hwr]) ?_
+    intro y' h
+    rw [hwr, Set.mem_singleton_iff] at h
+    subst h
+    exact ⟨hy, hyb⟩
+  · exact winsGoingFirst_of_moves
+      ⟨gl + y, add_left_mem_moves_add (by simp [hwr]) gl, by simpa using hgl⟩
+
+private theorem exists_wrap_of_right_wins [LawfulOfSets G] {gl : G} (hgl : IsShort gl)
+    (hR : WinsGoingFirst .right gl) :
+    ∃ w : G, ShortBlocking w ∧ IsEnd .left w ∧ (moves .right w).Nonempty ∧
+      WinsGoingFirst .right (gl + w) := by
+  obtain ⟨y, hyl, hyr⟩ := exists_form_of_finite (G := G) (Set.finite_singleton 0)
+    (Set.finite_singleton ((treeSize gl hgl : ℕ) : G))
+  have hyB : ShortBlocking y := by
+    refine ⟨?_, ?_⟩
+    · rw [isShort_def]
+      rintro (_ | _)
+      · simp [hyl, IsShort.zero]
+      · simp [hyr, IsShort.natCast]
+    · rw [IsBlocking]
+      refine ⟨?_, ?_⟩
+      · rintro (_ | _) he <;> simp [isEnd_def, hyl, hyr] at he
+      · rintro (_ | _) y' h
+        · simp only [hyl, Set.mem_singleton_iff] at h
+          subst h
+          exact isBlocking_zero
+        · simp only [hyr, Set.mem_singleton_iff] at h
+          subst h
+          exact isBlocking_natCast _
+  refine exists_wrap hyB (Or.inr ⟨0, by simp [hyl], isBlockedEnd_zero⟩) ?_
+  rw [not_winsGoingFirst_iff]
+  refine ⟨fun he ↦ ?_, fun z hz ↦ ?_⟩
+  · have := Form.isEndLike_iff_isEnd.mp (IsEndLike.add_iff.mp he).2
+    simp [isEnd_def, hyl] at this
+  · rw [moves_add] at hz
+    rcases hz with ⟨gl', hgl', rfl⟩ | ⟨y', hy', rfl⟩
+    · refine winsGoingFirst_of_moves
+        ⟨gl' + ((treeSize gl hgl : ℕ) : G), add_left_mem_moves_add (by simp [hyr]) gl', ?_⟩
+      have hlt := treeSize_lt_of_mem_moves hgl hgl'
+      refine not_left_wins_of_treeSize_le gl' (hgl.of_mem_moves hgl') _ (by omega) ?_
+      intro heq
+      subst heq
+      have := treeSize_neg_natCast (G := G) (treeSize gl hgl)
+      rw [treeSize_proof_irrel _ _ (hgl.of_mem_moves hgl')] at this
+      omega
+    · simp only [hyl, Set.mem_singleton_iff] at hy'
+      subst hy'
+      simpa using hR
+
+private theorem isStrongTest_left_of_strong [LawfulOfSets G] {g : G} (hg : IsShort g)
+    (hs : Strong (ShortBlocking (G := G)) g .left) : IsStrongTest .left g := by
+  by_contra hnt
+  rw [isStrongTest_def] at hnt
+  push_neg at hnt
+  obtain ⟨hne, hno⟩ := hnt
+  have hW : ∀ gl ∈ moves .left g, ∃ w : G, ShortBlocking w ∧ IsEnd .left w ∧
+      (moves .right w).Nonempty ∧ WinsGoingFirst .right (gl + w) := by
+    intro gl hgl
+    have hglS := hg.of_mem_moves hgl
+    by_cases hsgl : Strong (ShortBlocking (G := G)) gl .left
+    · have hist := isStrongTest_left_of_strong hglS hsgl
+      by_cases hR : WinsGoingFirst .right gl
+      · exact exists_wrap_of_right_wins hglS hR
+      · have hL : WinsGoingFirst .left gl := by
+          simpa using hsgl 0 ⟨IsShort.zero, isBlocking_zero⟩ (isEndLike_of_isEnd isEnd_zero)
+        obtain ⟨glr, hglr, hnglr⟩ := hno gl hgl
+          ((misereOutcome_eq_player_iff gl .left).mpr ⟨hL, hR⟩) hist
+        have hnsglr : ¬Strong (ShortBlocking (G := G)) glr .left :=
+          fun h ↦ hnglr (isStrongTest_left_of_strong (hglS.of_mem_moves hglr) h)
+        simp only [Strong, not_forall, exists_prop] at hnsglr
+        obtain ⟨x, hx, hxe, hnx⟩ := hnsglr
+        have hxl : IsEnd .left x := Form.isEndLike_iff_isEnd.mp hxe
+        refine ⟨x, hx, hxl, ?_, winsGoingFirst_of_moves
+          ⟨glr + x, add_right_mem_moves_add hglr x, by simpa using hnx⟩⟩
+        rw [Set.nonempty_iff_ne_empty]
+        intro hxr
+        have hx0 : x = 0 := Form.ext fun p ↦ by
+          cases p
+          · simpa [moves_zero] using (isEnd_def _ _).mp hxl
+          · simpa [moves_zero] using hxr
+        subst hx0
+        exact hR (winsGoingFirst_of_moves ⟨glr, hglr, by simpa using hnx⟩)
+    · simp only [Strong, not_forall, exists_prop] at hsgl
+      obtain ⟨x, hx, hxe, hnx⟩ := hsgl
+      exact exists_wrap hx
+        (Or.inl (isBlockedEnd_of_isBlocking hx.blocking (Form.isEndLike_iff_isEnd.mp hxe))) hnx
+  choose w hw using hW
+  have hfin : (⋃ gl, ⋃ (h : gl ∈ moves .left g), moves .right (w gl h)).Finite :=
+    Set.Finite.biUnion' (hg.finite_moves .left) fun gl h ↦ (hw gl h).1.short.finite_moves .right
+  obtain ⟨z, hzl, hzr⟩ := exists_form_of_finite Set.finite_empty hfin
+  have hzl : IsEnd .left z := (isEnd_def _ _).mpr hzl
+  have hsub : ∀ gl (h : gl ∈ moves .left g), moves .right (w gl h) ⊆ moves .right z := by
+    intro gl h y hy
+    rw [hzr]
+    exact Set.mem_iUnion₂.mpr ⟨gl, h, hy⟩
+  have hzB : ShortBlocking z := by
+    refine shortBlocking_of_leftEnd hzl (hzr ▸ hfin) ?_ ?_
+    · obtain ⟨gl, hgl⟩ := Set.nonempty_iff_ne_empty.mpr ((not_isEnd_def _ _).mp hne)
+      exact ((hw gl hgl).2.2.1).mono (hsub gl hgl)
+    · intro y hy
+      rw [hzr] at hy
+      simp only [Set.mem_iUnion] at hy
+      obtain ⟨gl, hgl, hy⟩ := hy
+      obtain ⟨hwB, hwe, -⟩ := hw gl hgl
+      refine ⟨Hereditary.of_mem_moves hwB hy, ?_⟩
+      simpa only [exists_prop] using
+        (isBlockedEnd_of_isBlocking hwB.blocking hwe).hereditary_def y hy
+  have hwin := hs z hzB (isEndLike_of_isEnd hzl)
+  rw [winsGoingFirst_iff] at hwin
+  rcases hwin with he | ⟨y, hy, hny⟩
+  · exact hne (Form.isEndLike_iff_isEnd.mp (IsEndLike.add_iff.mp he).1)
+  · rw [moves_add] at hy
+    rcases hy with ⟨gl, hgl, rfl⟩ | ⟨z', hz', rfl⟩
+    · obtain ⟨-, hwe, hwne, hwr⟩ := hw gl hgl
+      exact hny ((handTying hwe hzl hwne (hsub gl hgl) gl).2 hwr)
+    · simp [(isEnd_def _ _).mp hzl] at hz'
+termination_by g
+decreasing_by form_wf
+
+/--
+This is [Davies, Milley (Theorem 3.1 on p. 7)][davies:OrderInversesMonoid:2026]
+-/
+theorem strong_shortBlocking_iff_isStrongTest [LawfulOfSets G] {p : Player} {g : G}
+    (hg : IsShort g) : Strong (ShortBlocking (G := G)) g p ↔ IsStrongTest p g := by
+  refine ⟨fun hs ↦ ?_, IsBlocking.strong_of_isStrongTest⟩
+  cases p
+  · exact isStrongTest_left_of_strong hg hs
+  · rw [← neg_neg g, Strong.neg_iff] at hs
+    rw [← neg_neg g, IsStrongTest.neg_iff]
+    exact isStrongTest_left_of_strong hg.neg hs
+
+section FiniteMoves
+
+variable [FiniteMoves G] [Nonempty (LawfulOfSets G)]
+
+def decideShortBlockingStrong (g : G) (p : Player) : Decidable (Strong ShortBlocking g p) :=
+  decidable_of_iff (IsStrongTest p g) (by
+    obtain ⟨laws⟩ := ‹Nonempty (LawfulOfSets G)›
+    exact (strong_shortBlocking_iff_isStrongTest (isShort_of_finiteMoves g)).symm)
+
+instance (g h : G) : Decidable (g ≥m ShortBlocking h) :=
+  Promain.decideShortUniverse (fun [_] ↦ inferInstance) decideShortBlockingStrong g h
+
+end FiniteMoves
 
 end GameForm

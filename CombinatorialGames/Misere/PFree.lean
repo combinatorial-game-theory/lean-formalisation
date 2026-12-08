@@ -362,6 +362,24 @@ theorem isPFree_add_intCast {g : G} (h1 : IsPFree g) (n : ℤ) : IsPFree (g + n)
 
 end Ordinary
 
+section FiniteMoves
+
+variable [OrdinaryForm G] [FiniteMoves G]
+
+/-- Decides whether a form is P-free. -/
+def decideIsPFree (g : G) : Decidable (IsPFree g) := by
+  rw [IsPFree]
+  simp only [Player.forall]
+  letI := decideForallMoves .left g fun x _ ↦ decideIsPFree x
+  letI := decideForallMoves .right g fun x _ ↦ decideIsPFree x
+  infer_instance
+termination_by g
+decreasing_by form_wf
+
+instance (g : G) : Decidable (IsPFree g) := decideIsPFree g
+
+end FiniteMoves
+
 section Subset
 
 variable {G : Type (u + 1)} [Form G] {A : G → Prop}
@@ -376,6 +394,10 @@ theorem PFreeSubset.mk {g : G} (h_mem : A g) (h_isPFree : IsPFree g) : PFreeSubs
   ⟨h_mem, h_isPFree⟩
 
 theorem pfreeSubset_iff {g : G} : PFreeSubset A g ↔ A g ∧ IsPFree g := Iff.rfl
+
+instance [OrdinaryForm G] [FiniteMoves G] [DecidablePred A] (g : G) :
+    Decidable (PFreeSubset A g) :=
+  decidable_of_iff _ pfreeSubset_iff.symm
 
 instance : PFree (PFreeSubset A) where
   pfree h := h.2

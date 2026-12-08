@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Algebra.Order.Group.Unbundled.Basic
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Data.QPF.Univariate.Basic
+import Mathlib.Data.Countable.Small
 public import Mathlib.Logic.Small.Defs
 public import Mathlib.Logic.Small.Set
 
@@ -435,6 +436,21 @@ instance : AllSetsValid GameForm := ⟨fun _ ↦ trivial⟩
 instance : OrdinaryForm GameForm where
   isEndLike_iff_isEnd' _ _ := Iff.rfl
   ext' _ _ := ext
+
+namespace FinsetConstruction
+
+scoped instance : OfFinsets GameForm.{u} where
+  ofFinsets s t :=
+    @OfSets.ofSets GameForm _ _ (Player.cases (s : Set GameForm) (t : Set GameForm))
+      (fun _ ↦ trivial)
+      (by change Small.{u} (s : Set GameForm); letI := (Finset.finite_toSet s).to_subtype; exact Countable.toSmall _)
+      (by change Small.{u} (t : Set GameForm); letI := (Finset.finite_toSet t).to_subtype; exact Countable.toSmall _)
+  moves_ofFinsets' p s t := by
+    rw [Form.moves_ofSets]
+    cases p <;> rfl
+  ofFinsets_isEndLike_iff' _ _ _ := Iff.rfl
+
+end FinsetConstruction
 
 theorem isOption_zero_add_iff {g h : GameForm} :
     IsOption 0 (g + h) ↔ (IsOption 0 g ∧ h = 0) ∨ (IsOption 0 h ∧ g = 0) := by

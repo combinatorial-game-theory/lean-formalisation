@@ -104,33 +104,21 @@ theorem leftMoves_neg_intCast (n : ℕ) :
 theorem leftMoves_neg_one : moves .left (-(1 : GameForm)) = (∅ : Set GameForm) := by
   simp [moves_neg]
 
-@[expose] def waitingGame : ℕ → GameForm
-  | 0 => 0
-  | (n + 1) => !{(∅ : Set GameForm) | {0, waitingGame n}}
+open scoped GameForm.FinsetConstruction in
+@[expose] def waitingGame : ℕ → GameForm :=
+  letI : DecidableEq GameForm := Classical.decEq _
+  Form.waitingGame
 
+open scoped GameForm.FinsetConstruction in
 theorem isLde_waitingGame (n : ℕ) : IsLde (waitingGame n) := by
-  induction n with
-  | zero => exact isLde_zero
-  | succ n ih =>
-    rw [waitingGame]
-    refine ⟨IsShort.ofSets Set.finite_empty (by simp) ((Set.finite_singleton _).insert _) ?_, ?_⟩
-    · intro x hx
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-      rcases hx with rfl | rfl
-      · exact IsShort.zero
-      · exact ih.short
-    · rw [isDeadEnd_def]
-      refine ⟨by rw [isEnd_def]; simp, fun gp hgp => ?_⟩
-      rw [moves_ofSets] at hgp
-      simp only [Player.cases, Set.mem_insert_iff, Set.mem_singleton_iff] at hgp
-      rcases hgp with rfl | rfl
-      · exact isDeadEnd_zero
-      · exact ih.deadEnd
+  classical
+  exact ⟨Form.isShort_waitingGame n, Form.isDeadEnd_left_waitingGame n⟩
 
+open scoped GameForm.FinsetConstruction in
 theorem rightMoves_waitingGame (n : ℕ) :
     moves .right (waitingGame (n + 1)) = {0, waitingGame n} := by
-  rw [waitingGame]
-  simp
+  classical
+  exact Form.rightMoves_waitingGame_succ n
 
 theorem waitingGame_succ_ne_zero (n : ℕ) : waitingGame (n + 1) ≠ 0 := by
   intro hc

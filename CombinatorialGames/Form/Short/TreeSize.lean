@@ -296,6 +296,53 @@ theorem shortTreeWeight_eq (g : G) (hg : IsShort g) :
     shortTreeWeight g = treeSize g hg := by
   simp only [shortTreeWeight, dif_pos hg]
 
+theorem shortTreeWeight_lt_of_mem_moves {g x : G} {p : Player} (hg : IsShort g)
+    (hx : x ∈ moves p g) : shortTreeWeight x < shortTreeWeight g := by
+  rw [shortTreeWeight_eq x (hg.of_mem_moves hx), shortTreeWeight_eq g hg]
+  exact treeSize_lt_of_mem_moves hg hx
+
+@[simp]
+theorem shortTreeWeight_one : shortTreeWeight (1 : G) = 2 := by
+  rw [shortTreeWeight_eq _ IsShort.one]
+  simpa only [Nat.cast_one] using treeSize_natCast (G := G) 1
+
+@[simp]
+theorem shortTreeWeight_neg_one : shortTreeWeight (-1 : G) = 2 := by
+  rw [shortTreeWeight_eq _ (IsShort.neg IsShort.one)]
+  simpa only [Nat.cast_one] using treeSize_neg_natCast (G := G) 1
+
+def finiteTreeSize [FiniteMoves G] (g : G) : ℕ :=
+  1 + (∑ k ∈ (movesFinset .left g).attach, finiteTreeSize k.val) +
+    (∑ k ∈ (movesFinset .right g).attach, finiteTreeSize k.val)
+termination_by g
+decreasing_by all_goals exact .single (IsOption.of_mem_moves (mem_movesFinset.mp k.property))
+
+theorem finiteTreeSize_eq [FiniteMoves G] (g : G) :
+    finiteTreeSize g = treeSize g (isShort_of_finiteMoves g) := by
+  have hs (p : Player) : (∑ k ∈ (movesFinset p g).attach, finiteTreeSize k.val) =
+      (let _ := ((isShort_of_finiteMoves g).finite_moves p).fintype
+       ∑ y : moves p g, treeSize y.val ((isShort_of_finiteMoves g).of_mem_moves y.property)) := by
+    apply Finset.sum_bij (fun k _ ↦ ⟨k.val, mem_movesFinset.mp k.property⟩)
+    · simp
+    · intro a _ b _ e
+      exact Subtype.ext (congrArg (fun z : moves p g ↦ z.val) e)
+    · intro b _
+      exact ⟨⟨b.val, mem_movesFinset.mpr b.property⟩, Finset.mem_attach _ _, rfl⟩
+    · intro k _
+      exact finiteTreeSize_eq k.val
+  rw [finiteTreeSize, treeSize_eq, hs .left, hs .right]
+termination_by g
+decreasing_by all_goals exact .single (IsOption.of_mem_moves (mem_movesFinset.mp k.property))
+
+theorem finiteTreeSize_lt_of_mem_moves [FiniteMoves G] {p : Player} {x y : G} (hx : x ∈ moves p y) :
+    finiteTreeSize x < finiteTreeSize y := by
+  simpa only [finiteTreeSize_eq] using treeSize_lt_of_mem_moves (isShort_of_finiteMoves y) hx
+
+theorem birthday_le_finiteTreeSize [FiniteMoves G] (g : G) : birthday g ≤ (finiteTreeSize g : NatOrdinal) := by
+  rw [finiteTreeSize_eq]
+  exact (birthday_lt_treeSize g (isShort_of_finiteMoves g)).le
+
+/-- Express the option total as a sum over a finite set of forms. -/
 theorem optionTreeSize_eq_sum (p : Player) (g : G) (hg : IsShort g) :
     optionTreeSize p g hg = ∑ y ∈ (hg.finite_moves p).toFinset, shortTreeWeight y := by
   classical
@@ -393,6 +440,13 @@ theorem eq_zero_of_treeSize_le_one {g : G} (hg : IsShort g)
   have := treeSize_lt_of_mem_moves hg hh
   have := treeSize_pos h (hg.of_mem_moves hh)
   omega
+
+omit [LawfulOfSets G] in
+theorem two_le_shortTreeWeight {g : G} (hg : IsShort g) (hg0 : g ≠ 0) :
+    2 ≤ shortTreeWeight g := by
+  rw [shortTreeWeight_eq g hg]
+  by_contra! h
+  exact hg0 (eq_zero_of_treeSize_le_one hg (by omega))
 
 theorem moves_eq_of_treeSize_eq_succ {g h : G} (hg : IsShort g)
     {p : Player} (hh : h ∈ moves p g)

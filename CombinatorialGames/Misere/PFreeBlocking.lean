@@ -8,6 +8,7 @@ module
 public import CombinatorialGames.Misere.Blocking
 public import CombinatorialGames.Misere.PFreeDeadEnding
 public import CombinatorialGames.Misere.Quotients
+public import CombinatorialGames.Form.Short.TreeSize
 import Mathlib.Tactic.Order
 
 public section
@@ -2182,5 +2183,246 @@ theorem substitute_right_mem {g k : G} (hg : PFreeBlocking g) :
     ext y
     simp
   simpa [Form.neg_ofSets, moves_neg, Set.neg_insert, hd] using hm
+
+end PFree
+
+/-! ## Deciding comparison -/
+
+namespace PFree
+
+variable {G : Type (u + 1)} [Form G] [OrdinaryForm G] [FiniteMoves G]
+variable [Nonempty (LawfulOfSets G)]
+
+variable [DecidableEq G] [OfFinsets G]
+
+private def dropLeftEnds (h : G) : G :=
+  ofFinsets ((movesFinset .left h).filter (fun hl ↦ ¬ IsEnd .right hl)) (movesFinset .right h)
+
+private def dropRightEnds (g : G) : G :=
+  ofFinsets (movesFinset .left g) ((movesFinset .right g).filter (fun gr ↦ ¬ IsEnd .left gr))
+
+omit [DecidableEq G] [Nonempty (LawfulOfSets G)] in
+private theorem dropLeftEnds_spec [LawfulOfSets G] (h : G) :
+    dropLeftEnds h = !{{hl ∈ moves .left h | ¬ IsEnd .right hl} | moves .right h} := by
+  apply Form.ext
+  rintro (_ | _) <;> simp [dropLeftEnds, Finset.coe_filter]
+
+omit [DecidableEq G] [Nonempty (LawfulOfSets G)] in
+private theorem dropRightEnds_spec [LawfulOfSets G] (g : G) :
+    dropRightEnds g = !{moves .left g | {gr ∈ moves .right g | ¬ IsEnd .left gr}} := by
+  apply Form.ext
+  rintro (_ | _) <;> simp [dropRightEnds, Finset.coe_filter]
+
+omit [DecidableEq G] in
+private theorem zero_ge_iff {h : G} (hh : PFreeBlocking h) :
+    (0 : G) ≥m PFreeBlocking h ↔ MisereOutcome h = .R ∨
+      (MisereOutcome h = .N ∧ Promain.Test PFreeBlocking 0 (dropLeftEnds h)) := by
+  obtain ⟨inst⟩ := ‹Nonempty (LawfulOfSets G)›
+  rw [dropLeftEnds_spec, zero_misereGE_iff hh]
+
+omit [DecidableEq G] in
+private theorem ge_zero_iff {g : G} (hg : PFreeBlocking g) :
+    g ≥m PFreeBlocking (0 : G) ↔ MisereOutcome g = .L ∨
+      (MisereOutcome g = .N ∧ Promain.Test PFreeBlocking (dropRightEnds g) 0) := by
+  obtain ⟨inst⟩ := ‹Nonempty (LawfulOfSets G)›
+  rw [dropRightEnds_spec, misereGE_zero_iff hg]
+
+omit [FiniteMoves G] [Nonempty (LawfulOfSets G)] [DecidableEq G] [OfFinsets G] in
+private theorem strong_of_outcome_N_of_misereEQ {g h : G} {p : Player}
+    (hg : PFreeBlocking g) (hn : MisereOutcome g = .N) (he : g =m PFreeBlocking h) :
+    Strong PFreeBlocking h p := by
+  have hs : Strong PFreeBlocking g p :=
+    (PFreeBlocking.strong_iff_misereOutcome_ne hg.isPFree).mpr (by cases p <;> simp [hn])
+  intro x hx he'
+  exact (misereOutcome_eq_winsGoingFirst_iff (he x hx)).mp (hs x hx he')
+
+private def plugLeft (g : G) : G :=
+  if IsEnd .left g then ofFinsets {-1} (movesFinset .right g) else g
+
+private def plugRight (h : G) : G :=
+  if IsEnd .right h then ofFinsets (movesFinset .left h) {1} else h
+
+omit [DecidableEq G] [Nonempty (LawfulOfSets G)] in
+private theorem plugLeft_spec [LawfulOfSets G] (g : G) :
+    plugLeft g = if IsEnd .left g then !{{(-1 : G)} | moves .right g} else g := by
+  unfold plugLeft
+  split_ifs
+  · apply Form.ext
+    rintro (_ | _) <;> simp [coe_movesFinset]
+  · rfl
+
+omit [DecidableEq G] [Nonempty (LawfulOfSets G)] in
+private theorem plugRight_spec [LawfulOfSets G] (h : G) :
+    plugRight h = if IsEnd .right h then !{moves .left h | {(1 : G)}} else h := by
+  unfold plugRight
+  split_ifs
+  · apply Form.ext
+    rintro (_ | _) <;> simp [coe_movesFinset]
+  · rfl
+
+omit [DecidableEq G] in
+private theorem plugLeft_eq (g : G) (hg : PFreeBlocking g) (hg0 : g ≠ 0) :
+    g =m PFreeBlocking plugLeft g ∧ PFreeBlocking (plugLeft g) := by
+  obtain ⟨inst⟩ := ‹Nonempty (LawfulOfSets G)›
+  rw [plugLeft_spec]
+  split_ifs with he
+  · have he' : ¬ IsEnd .right g := fun hr ↦ hg0 (both_ends_eq_zero he hr)
+    exact ⟨Blocking.reduction_plug_end_not_isEnd_right hg he he',
+      Blocking.pluggedLeft_mem hg he'⟩
+  · exact ⟨MisereEQ.refl g, hg⟩
+
+omit [DecidableEq G] in
+private theorem plugRight_eq (h : G) (hh : PFreeBlocking h) (hh0 : h ≠ 0) :
+    h =m PFreeBlocking plugRight h ∧ PFreeBlocking (plugRight h) := by
+  obtain ⟨inst⟩ := ‹Nonempty (LawfulOfSets G)›
+  rw [plugRight_spec]
+  split_ifs with he
+  · have he' : ¬ IsEnd .left h := fun hl ↦ hh0 (both_ends_eq_zero hl he)
+    exact ⟨Blocking.reduction_plug_end_not_isEnd_left hh he he',
+      Blocking.plugged_mem hh he'⟩
+  · exact ⟨MisereEQ.refl h, hh⟩
+
+omit [OrdinaryForm G] [Nonempty (LawfulOfSets G)] [DecidableEq G] in
+private theorem plugLeft_right (g : G) : moves .right (plugLeft g) = moves .right g := by
+  unfold plugLeft
+  split <;> simp [coe_movesFinset]
+
+omit [OrdinaryForm G] [Nonempty (LawfulOfSets G)] [DecidableEq G] in
+private theorem plugRight_left (h : G) : moves .left (plugRight h) = moves .left h := by
+  unfold plugRight
+  split <;> simp [coe_movesFinset]
+
+omit [OrdinaryForm G] [Nonempty (LawfulOfSets G)] [DecidableEq G] in
+private theorem mem_plugLeft {g x : G} (hx : x ∈ moves .left (plugLeft g)) :
+    x ∈ moves .left g ∨ x = -1 := by
+  unfold plugLeft at hx
+  split at hx <;> simp_all
+
+omit [OrdinaryForm G] [Nonempty (LawfulOfSets G)] [DecidableEq G] in
+private theorem mem_plugRight {h x : G} (hx : x ∈ moves .right (plugRight h)) :
+    x ∈ moves .right h ∨ x = 1 := by
+  unfold plugRight at hx
+  split at hx <;> simp_all
+
+omit [DecidableEq G] in
+private theorem ge_iff_plugTest {g h : G}
+    (hg : PFreeBlocking g) (hh : PFreeBlocking h) (hg0 : g ≠ 0) (hh0 : h ≠ 0) :
+    g ≥m PFreeBlocking h ↔ Promain.Test PFreeBlocking (plugLeft g) (plugRight h) := by
+  obtain ⟨inst⟩ := ‹Nonempty (LawfulOfSets G)›
+  rw [plugLeft_spec, plugRight_spec, misereGE_iff_promain hg hh]
+  rw [if_neg (fun he ↦ hg0 (both_ends_eq_zero he.1 he.2)),
+    if_neg (fun he ↦ hh0 (both_ends_eq_zero he.1 he.2))]
+  by_cases hgl : IsEnd .left g <;> by_cases hhr : IsEnd .right h <;>
+    simp only [hgl, hhr, if_pos]
+
+private def decidePFreeStrong (g : G) (p : Player) (hg : PFreeBlocking g) :
+    Decidable (Strong PFreeBlocking g p) :=
+  decidable_of_iff (MisereOutcome g ≠ Outcome.ofPlayer (-p))
+    (PFreeBlocking.strong_iff_misereOutcome_ne hg.isPFree).symm
+
+/-- Decides comparison in `pf(B)` through the comparison recurrence. The `LawfulOfSets`
+witness is erased so that the decision stays computable. -/
+def pfreeCompare (g h : G)
+    (hg : PFreeBlocking g) (hh : PFreeBlocking h) : Decidable (g ≥m PFreeBlocking h) := by
+  by_cases hg0 : g = 0
+  · subst g
+    rw [zero_ge_iff hh]
+    by_cases hn : MisereOutcome h = .N
+    · have hs : Strong PFreeBlocking (dropLeftEnds h) .right := by
+        obtain ⟨inst⟩ := ‹Nonempty (LawfulOfSets G)›
+        rw [dropLeftEnds_spec]
+        exact strong_of_outcome_N_of_misereEQ hh hn
+          (misereEQ_dominated_not_isEnd_right hh (misereOutcome_N_iff_winsGoingFirst.mp hn).left)
+      letI := Promain.decideTest (A := PFreeBlocking) 0 (dropLeftEnds h)
+        (fun gr hgr ↦ by simp at hgr)
+        (fun hl hhl ↦ by
+          have hhl' : hl ∈ moves .left h := (by
+            simpa [dropLeftEnds, Finset.coe_filter] using hhl :
+              hl ∈ moves .left h ∧ ¬ IsEnd .right hl).1
+          exact ⟨fun gl hgl ↦ by simp at hgl, fun hlr hhlr ↦
+            pfreeCompare 0 hlr hg (Hereditary.of_mem_moves (Hereditary.of_mem_moves hh hhl') hhlr)⟩)
+        (.isTrue hs) (.isTrue (strong_of_isEnd isEnd_zero))
+      infer_instance
+    · simp only [hn, false_and, or_false]
+      infer_instance
+  · by_cases hh0 : h = 0
+    · subst h
+      rw [ge_zero_iff hg]
+      by_cases hn : MisereOutcome g = .N
+      · have hs : Strong PFreeBlocking (dropRightEnds g) .left := by
+          obtain ⟨inst⟩ := ‹Nonempty (LawfulOfSets G)›
+          rw [dropRightEnds_spec]
+          exact strong_of_outcome_N_of_misereEQ hg hn
+            (misereEQ_dominated_not_isEnd_left hg (misereOutcome_N_iff_winsGoingFirst.mp hn).right)
+        letI := Promain.decideTest (A := PFreeBlocking) (dropRightEnds g) 0
+          (fun gr hgr ↦ by
+            have hgr' : gr ∈ moves .right g := (by
+              simpa [dropRightEnds, Finset.coe_filter] using hgr :
+                gr ∈ moves .right g ∧ ¬ IsEnd .left gr).1
+            exact ⟨fun hr hhr ↦ by simp at hhr, fun grl hgrl ↦
+              pfreeCompare grl 0 (Hereditary.of_mem_moves (Hereditary.of_mem_moves hg hgr') hgrl) hh⟩)
+          (fun hl hhl ↦ by simp at hhl)
+          (.isTrue (strong_of_isEnd isEnd_zero)) (.isTrue hs)
+        infer_instance
+      · simp only [hn, false_and, or_false]
+        infer_instance
+    · refine @decidable_of_iff _ _ (ge_iff_plugTest hg hh hg0 hh0).symm ?_
+      have eg := (plugLeft_eq g hg hg0).1
+      have eh := (plugRight_eq h hh hh0).1
+      refine Promain.decideTest (plugLeft g) (plugRight h) ?_ ?_
+        (decidePFreeStrong _ .right (plugRight_eq h hh hh0).2)
+        (decidePFreeStrong _ .left (plugLeft_eq g hg hg0).2)
+      · intro gr hgr
+        have hgr' : gr ∈ moves .right g := plugLeft_right g ▸ hgr
+        have hgrm := Hereditary.of_mem_moves hg hgr'
+        refine ⟨fun hr hhr ↦ ?_, fun grl hgrl ↦ ?_⟩
+        · have hb : PFreeBlocking hr ∧ shortTreeWeight hr ≤ shortTreeWeight h := by
+            rcases mem_plugRight hhr with hm | rfl
+            · exact ⟨Hereditary.of_mem_moves hh hm,
+                (shortTreeWeight_lt_of_mem_moves hh.mem.short hm).le⟩
+            · exact ⟨by simpa using (HasInt.has_int (A := PFreeBlocking (G := G)) (1 : ℤ)),
+                by rw [shortTreeWeight_one]; exact two_le_shortTreeWeight hh.mem.short hh0⟩
+          have hbound := hb.2
+          exact pfreeCompare gr hr hgrm hb.1
+        · exact @decidable_of_iff _ _
+            (misereGE_rw_right_iff eh)
+            (pfreeCompare grl h (Hereditary.of_mem_moves hgrm hgrl) hh)
+      · intro hl hhl
+        have hhl' : hl ∈ moves .left h := plugRight_left h ▸ hhl
+        have hhlm := Hereditary.of_mem_moves hh hhl'
+        refine ⟨fun gl hgl ↦ ?_, fun hlr hhlr ↦ ?_⟩
+        · have hb : PFreeBlocking gl ∧ shortTreeWeight gl ≤ shortTreeWeight g := by
+            rcases mem_plugLeft hgl with hm | rfl
+            · exact ⟨Hereditary.of_mem_moves hg hm,
+                (shortTreeWeight_lt_of_mem_moves hg.mem.short hm).le⟩
+            · exact ⟨by simpa using (HasInt.has_int (A := PFreeBlocking (G := G)) (-1 : ℤ)),
+                by rw [shortTreeWeight_neg_one]; exact two_le_shortTreeWeight hg.mem.short hg0⟩
+          have hbound := hb.2
+          exact pfreeCompare gl hl hb.1 hhlm
+        · exact @decidable_of_iff _ _
+            (misereGE_rw_left_iff eg)
+            (pfreeCompare g hlr hg (Hereditary.of_mem_moves hhlm hhlr))
+termination_by shortTreeWeight g + shortTreeWeight h
+decreasing_by
+  all_goals
+    try have := shortTreeWeight_lt_of_mem_moves hg.mem.short hgr'
+    try have := shortTreeWeight_lt_of_mem_moves (hg.mem.short.of_mem_moves hgr') hgrl
+    try have := shortTreeWeight_lt_of_mem_moves hh.mem.short hhl'
+    try have := shortTreeWeight_lt_of_mem_moves (hh.mem.short.of_mem_moves hhl') hhlr
+    try simp_all only
+    omega
+
+/-- Comparison in `pf(B)`, `false` when either side is outside `pf(B)`. -/
+def pfreeGE (g h : G) : Bool :=
+  if hg : PFreeBlocking g then
+    if hh : PFreeBlocking h then
+      @decide _ (pfreeCompare g h hg hh)
+    else false
+  else false
+
+@[simp] theorem pfreeGE_eq_true (g h : G) :
+    pfreeGE g h = true ↔ PFreeBlocking g ∧ PFreeBlocking h ∧ g ≥m PFreeBlocking h := by
+  by_cases hg : PFreeBlocking g <;> by_cases hh : PFreeBlocking h <;>
+    simp [pfreeGE, hg, hh]
 
 end PFree

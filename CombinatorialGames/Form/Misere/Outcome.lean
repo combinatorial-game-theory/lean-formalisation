@@ -773,4 +773,58 @@ theorem add_neg_self_misereOutcome (g : G)
     absurd h_neg
     decide
 
+theorem handTying [OrdinaryForm G] {t z : G} (ht : IsEnd .left t) (hz : IsEnd .left z)
+    (hne : (moves .right t).Nonempty) (hsub : moves .right t ⊆ moves .right z) (h : G) :
+    (¬WinsGoingFirst .left (h + t) → ¬WinsGoingFirst .left (h + z)) ∧
+      (WinsGoingFirst .right (h + t) → WinsGoingFirst .right (h + z)) := by
+  refine ⟨fun hl ↦ ?_, fun hr ↦ ?_⟩
+  · rw [not_winsGoingFirst_iff] at hl ⊢
+    obtain ⟨hend, hmv⟩ := hl
+    refine ⟨fun he ↦ hend ?_, fun y hy ↦ ?_⟩
+    · exact IsEndLike.add_iff.mpr ⟨(IsEndLike.add_iff.mp he).1, isEndLike_of_isEnd ht⟩
+    · rw [moves_add] at hy
+      rcases hy with ⟨hl', hhl', rfl⟩ | ⟨z', hz', rfl⟩
+      · exact (handTying ht hz hne hsub hl').2 (hmv _ (add_right_mem_moves_add hhl' t))
+      · simp [(isEnd_def _ _).mp hz] at hz'
+  · rw [winsGoingFirst_iff] at hr
+    rcases hr with he | ⟨y, hy, hny⟩
+    · have := Form.isEndLike_iff_isEnd.mp (IsEndLike.add_iff.mp he).2
+      exact absurd ((isEnd_def _ _).mp this) (Set.nonempty_iff_ne_empty.mp hne)
+    · rw [moves_add] at hy
+      rcases hy with ⟨hr', hhr', rfl⟩ | ⟨t', ht', rfl⟩
+      · exact winsGoingFirst_of_moves
+          ⟨hr' + z, add_right_mem_moves_add hhr' z, (handTying ht hz hne hsub hr').1 hny⟩
+      · exact winsGoingFirst_of_moves ⟨h + t', add_left_mem_moves_add (hsub ht') h, hny⟩
+termination_by h
+decreasing_by form_wf
+
+section FiniteMoves
+
+variable [OrdinaryForm G] [FiniteMoves G]
+
+/-- Decides whether `p` wins going first. -/
+def decideWinsGoingFirst (p : Player) (g : G) : Decidable (WinsGoingFirst p g) := by
+  rw [winsGoingFirst_iff]
+  letI := decideExistsMove p g (P := fun x ↦ ¬ WinsGoingFirst (-p) x) fun x _ ↦
+    @instDecidableNot _ (decideWinsGoingFirst (-p) x)
+  infer_instance
+termination_by g
+decreasing_by form_wf
+
+instance (p : Player) (g : G) : Decidable (WinsGoingFirst p g) := decideWinsGoingFirst p g
+
+/-- The misère outcome, computed from the decisions of who wins going first. -/
+def misereOutcome (g : G) : Outcome :=
+  Outcome.ofPlayers (if WinsGoingFirst .left g then .left else .right)
+    (if WinsGoingFirst .right g then .right else .left)
+
+theorem misereOutcome_eq (g : G) : misereOutcome g = MisereOutcome g := by
+  by_cases hl : WinsGoingFirst .left g <;> by_cases hr : WinsGoingFirst .right g <;>
+    simp [misereOutcome, MisereOutcome, MiserePlayerOutcome, hl, hr]
+
+instance (g : G) (o : Outcome) : Decidable (MisereOutcome g = o) :=
+  decidable_of_iff (misereOutcome g = o) (by rw [misereOutcome_eq])
+
+end FiniteMoves
+
 end Form.Misere.Outcome

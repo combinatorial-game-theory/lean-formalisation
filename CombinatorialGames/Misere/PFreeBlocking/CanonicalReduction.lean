@@ -6,6 +6,7 @@ Authors: Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Misere.PFreeBlocking.Canonical
+import Mathlib.Data.Finset.Max
 
 /-! # Certified local canonical reduction -/
 
@@ -332,6 +333,450 @@ theorem exists_iterate_canonicalStep_converges {g : G} (hg : PFreeBlocking g) :
   have hc := isCanonical_iterate_canonicalStep hg
   have he := (iterate_canonicalStep_mem_and_misereEQ hg (treeSize g hg.mem.short)).2
   exact ⟨_, hc, he, fun _ hm ↦ iterate_canonicalStep_eq_of_isCanonical hg hc he hm⟩
+
+end PFree
+
+/-! ## Executable reduction
+
+Comparisons are decided by `pfreeCompare`, which needs `LawfulOfSets G` only for its proofs,
+so it is required as `Nonempty (LawfulOfSets G)`. -/
+
+namespace PFree
+
+universe u
+
+variable {G : Type (u + 1)} [Form G] [OrdinaryForm G] [FiniteMoves G]
+
+private def endIntegers (g : G) : List ℤ :=
+  (List.range (finiteTreeSize g)).flatMap (fun (n : ℕ) ↦ [(n : ℤ), -(n : ℤ)])
+
+omit [OrdinaryForm G] in
+private theorem mem_endIntegers {g : G} {n : ℤ} (hn : n.natAbs < finiteTreeSize g) :
+    n ∈ endIntegers g := by
+  unfold endIntegers
+  refine (@List.mem_flatMap ℕ ℤ _ _ _).mpr ⟨n.natAbs, List.mem_range.mpr hn, ?_⟩
+  cases n with
+  | ofNat k => simp
+  | negSucc k => simp only [Int.natAbs_negSucc, List.mem_cons]; right; omega
+
+variable [DecidableEq G] [OfFinsets G]
+
+private def replaceMove (p : Player) (g k : G) (s : Finset G) : G :=
+  p.cases (ofFinsets ((movesFinset .left g).erase k ∪ s) (movesFinset .right g))
+    (ofFinsets (movesFinset .left g) ((movesFinset .right g).erase k ∪ s))
+
+section
+
+variable [LawfulOfSets G]
+
+private theorem replaceMove_left (g k : G) (s : Finset G) :
+    replaceMove .left g k s = !{(moves .left g \ {k}) ∪ (↑s : Set G) | moves .right g}'
+      (by
+        rintro (_ | _)
+        · exact validSet_of_finite (((isShort_of_finiteMoves g).finite_moves .left).diff.union
+            s.finite_toSet)
+        · exact validSet_moves _ _) := by
+  ext p
+  cases p <;> simp [replaceMove, Finset.coe_erase, Set.diff_eq]
+
+private theorem replaceMove_right (g k : G) (s : Finset G) :
+    replaceMove .right g k s = !{moves .left g | (moves .right g \ {k}) ∪ (↑s : Set G)}'
+      (by
+        rintro (_ | _)
+        · exact validSet_moves _ _
+        · exact validSet_of_finite (((isShort_of_finiteMoves g).finite_moves .right).diff.union
+            s.finite_toSet)) := by
+  ext p
+  cases p <;> simp [replaceMove, Finset.coe_erase, Set.diff_eq]
+
+private theorem deleteMove_left (g k : G) : replaceMove .left g k ∅ = deleteLeft g k := by
+  ext p
+  cases p <;> simp [replaceMove, deleteLeft, Finset.coe_erase, Set.diff_eq]
+
+private theorem deleteMove_right (g k : G) : replaceMove .right g k ∅ = deleteRight g k := by
+  ext p
+  cases p <;> simp [replaceMove, deleteRight, Finset.coe_erase, Set.diff_eq]
+
+end
+
+variable (cmp : ∀ g h : G, PFreeBlocking g → PFreeBlocking h → Decidable (g ≥m PFreeBlocking h))
+
+private def eqv (g h : G) (hg : PFreeBlocking g) (hh : PFreeBlocking h) : Bool :=
+  @decide _ (cmp g h hg hh) && @decide _ (cmp h g hh hg)
+
+omit [OrdinaryForm G] [FiniteMoves G] [DecidableEq G] [OfFinsets G] in
+private theorem eqv_iff {g h : G} {hg : PFreeBlocking g} {hh : PFreeBlocking h} :
+    eqv cmp g h hg hh = true ↔ g =m PFreeBlocking h := by
+  simp only [eqv, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨fun hv ↦ MisereEq.of_antisymm hv.1 hv.2,
+    fun hv ↦ ⟨misereGE_of_misereEQ hv, misereGE_of_misereEQ hv.symm⟩⟩
+
+omit [OrdinaryForm G] [DecidableEq G] [OfFinsets G] in
+private theorem move_mem {p : Player} {g k : G} (hg : PFreeBlocking g)
+    (hk : k ∈ movesFinset p g) : PFreeBlocking k :=
+  Hereditary.of_mem_moves hg (mem_movesFinset.mp hk)
+
+private def dominates (p : Player) (k l : G) (hk : PFreeBlocking k) (hl : PFreeBlocking l) : Bool :=
+  p.cases (@decide _ (cmp l k hl hk)) (@decide _ (cmp k l hk hl))
+
+private def reverses (p : Player) (g x : G) (hg : PFreeBlocking g) (hx : PFreeBlocking x) : Bool :=
+  p.cases (@decide _ (cmp g x hg hx)) (@decide _ (cmp x g hx hg))
+
+private def zeroSteps (g : G) (hg : PFreeBlocking g) : Finset G :=
+  if g ≠ 0 ∧ eqv cmp g 0 hg HasZero.has_zero then {0} else ∅
+
+private def endSteps (g : G) (hg : PFreeBlocking g) : Finset G :=
+  if IsEnd .left g ∨ IsEnd .right g then
+    ((endIntegers g).toFinset.filter fun (n : ℤ) ↦
+      g ≠ (n : G) ∧ eqv cmp g (n : G) hg (HasInt.has_int n)).image fun (n : ℤ) ↦ (n : G)
+  else ∅
+
+private def dominationSteps (p : Player) (g : G) (hg : PFreeBlocking g)
+    (k : {k // k ∈ movesFinset p g}) : Finset G :=
+  if ¬ IsEnd (-p) g ∧ ∃ l ∈ (movesFinset p g).attach,
+    l.val ≠ k.val ∧ dominates cmp p k.val l.val (move_mem hg k.property) (move_mem hg l.property)
+  then {replaceMove p g k.val ∅} else ∅
+
+private def reversalSteps (p : Player) (g : G) (hg : PFreeBlocking g)
+    (k : {k // k ∈ movesFinset p g}) (x : {x // x ∈ movesFinset (-p) k.val}) : Finset G :=
+  if reverses cmp p g x.val hg (move_mem (move_mem hg k.property) x.property) then
+    if IsEnd p x.val then
+      let stage := p.cases (-1 : G) 1
+      if k.val ≠ stage then {replaceMove p g k.val {stage}}
+      else
+        let d := replaceMove p g k.val ∅
+        if hd : PFreeBlocking d then
+          if eqv cmp g d hg hd then {d} else ∅
+        else ∅
+    else if ¬ IsEnd (-p) g then {replaceMove p g k.val (movesFinset p x.val)}
+    else ∅
+  else ∅
+
+private def rootSteps (g : G) (hg : PFreeBlocking g) : Finset G :=
+  zeroSteps cmp g hg ∪ endSteps cmp g hg ∪
+    ({.left, .right} : Finset Player).biUnion (fun p ↦
+      (movesFinset p g).attach.biUnion fun k ↦ dominationSteps cmp p g hg k ∪
+        (movesFinset (-p) k.val).attach.biUnion (reversalSteps cmp p g hg k))
+
+private def localSuccessors (g : G) (hg : PFreeBlocking g) : Finset G :=
+  rootSteps cmp g hg ∪
+    ({.left, .right} : Finset Player).biUnion (fun p ↦
+      if ¬ IsEnd (-p) g then
+        (movesFinset p g).attach.biUnion fun k ↦
+          (localSuccessors k.val (move_mem hg k.property)).image fun z ↦ replaceMove p g k.val {z}
+      else ∅)
+termination_by g
+decreasing_by exact .single (Form.IsOption.of_mem_moves (mem_movesFinset.mp k.property))
+
+/-- A local step chosen by `choose` among all local successors, if there is any. -/
+def findStepWith (choose : Finset G → Option G) (g : G) (hg : PFreeBlocking g) : Option G :=
+  choose (localSuccessors cmp g hg)
+
+/-- A local step, chosen deterministically, or `none` on a canonical form. The search is
+restricted to `PFreeBlocking` because comparison is only certified on this class. -/
+def findStep [Nonempty (LawfulOfSets G)] (g : G) (hg : PFreeBlocking g) : Option G :=
+  letI : LinearOrder G := LinearOrder.lift' code code_injective
+  findStepWith (pfreeCompare) (fun s ↦ s.min) g hg
+
+section
+
+variable [LawfulOfSets G]
+
+omit [OrdinaryForm G] [FiniteMoves G] [OfFinsets G] [LawfulOfSets G] in
+private theorem mem_zeroSteps {g h : G} {hg : PFreeBlocking g} :
+    h ∈ zeroSteps cmp g hg ↔ h = 0 ∧ g ≠ 0 ∧ g =m PFreeBlocking 0 := by
+  by_cases hc : g ≠ 0 ∧ eqv cmp g 0 hg HasZero.has_zero
+  · simp [zeroSteps, hc, (eqv_iff cmp).mp hc.2]
+  · simp only [zeroSteps, if_neg hc, Finset.notMem_empty, false_iff, not_and]
+    exact fun _ hn he ↦ hc ⟨hn, (eqv_iff cmp).mpr he⟩
+
+omit [OfFinsets G] in
+private theorem mem_endSteps {g h : G} {hg : PFreeBlocking g} :
+    h ∈ endSteps cmp g hg ↔
+      ∃ (p : Player) (n : ℤ), IsEnd p g ∧ g ≠ (n : G) ∧ g =m PFreeBlocking (n : G) ∧ h = (n : G) := by
+  rw [endSteps]
+  split
+  · rename_i he
+    have hp : ∃ p, IsEnd p g := he.elim (fun h ↦ ⟨.left, h⟩) (fun h ↦ ⟨.right, h⟩)
+    simp only [Finset.mem_image, Finset.mem_filter, List.mem_toFinset, eqv_iff]
+    constructor
+    · rintro ⟨n, ⟨_, hn, hv⟩, hn'⟩
+      obtain ⟨p, hp⟩ := hp
+      exact ⟨p, n, hp, hn, hv, hn'.symm⟩
+    · rintro ⟨p, n, hp, hn, hv, hh⟩
+      subst h
+      have hs := (LocalStep.endNormalize p n hp hv hn).treeSize_lt hg
+      have hh := treeSize_intCast (G := G) n
+      exact ⟨n, ⟨mem_endIntegers (by rw [finiteTreeSize_eq]; omega), hn, hv⟩, rfl⟩
+  · rename_i he
+    simp only [Finset.notMem_empty, false_iff]
+    rintro ⟨p, n, hp, _⟩
+    exact he (by cases p; exact Or.inl hp; exact Or.inr hp)
+
+omit [OrdinaryForm G] [LawfulOfSets G] in
+private theorem mem_dominationSteps {p : Player} {g h : G} {hg : PFreeBlocking g}
+    {k : {k // k ∈ movesFinset p g}} :
+    h ∈ dominationSteps cmp p g hg k ↔
+      h = replaceMove p g k.val ∅ ∧ ¬ IsEnd (-p) g ∧
+      ∃ l ∈ moves p g, l ≠ k.val ∧
+        p.cases (l ≥m PFreeBlocking k.val) (k.val ≥m PFreeBlocking l) := by
+  have hc : (∃ l ∈ (movesFinset p g).attach,
+      l.val ≠ k.val ∧
+        dominates cmp p k.val l.val (move_mem hg k.property) (move_mem hg l.property)) ↔
+      (∃ l ∈ moves p g, l ≠ k.val ∧
+        p.cases (l ≥m PFreeBlocking k.val) (k.val ≥m PFreeBlocking l)) := by
+    simp only [Finset.mem_attach, true_and, Subtype.exists, dominates]
+    cases p <;> simp only [Player.cases, decide_eq_true_eq, mem_movesFinset, exists_prop]
+  rw [dominationSteps]
+  split
+  · rename_i hd
+    rw [Finset.mem_singleton, and_iff_left ⟨hd.1, hc.mp hd.2⟩]
+  · rename_i hd
+    simp only [Finset.notMem_empty, false_iff]
+    exact fun h ↦ hd ⟨h.2.1, hc.mpr h.2.2⟩
+
+omit [LawfulOfSets G] in
+private theorem mem_reversalSteps {p : Player} {g h : G} {hg : PFreeBlocking g}
+    {k : {k // k ∈ movesFinset p g}} {x : {x // x ∈ movesFinset (-p) k.val}} :
+    h ∈ reversalSteps cmp p g hg k x ↔
+      p.cases (g ≥m PFreeBlocking x.val) (x.val ≥m PFreeBlocking g) ∧
+      ((IsEnd p x.val ∧ k.val ≠ p.cases (-1 : G) 1 ∧
+          h = replaceMove p g k.val {p.cases (-1 : G) 1}) ∨
+        (IsEnd p x.val ∧ k.val = p.cases (-1 : G) 1 ∧
+          PFreeBlocking (replaceMove p g k.val ∅) ∧
+          g =m PFreeBlocking (replaceMove p g k.val ∅) ∧ h = replaceMove p g k.val ∅) ∨
+        (¬ IsEnd p x.val ∧ ¬ IsEnd (-p) g ∧ h = replaceMove p g k.val (movesFinset p x.val))) := by
+  have hc : reverses cmp p g x.val hg (move_mem (move_mem hg k.property) x.property) = true ↔
+      p.cases (g ≥m PFreeBlocking x.val) (x.val ≥m PFreeBlocking g) := by
+    cases p <;> simp [reverses]
+  by_cases hv : reverses cmp p g x.val hg (move_mem (move_mem hg k.property) x.property) = true
+  · have hv' := hc.mp hv
+    by_cases he : IsEnd p x.val
+    · by_cases hk : k.val = p.cases (-1 : G) 1
+      · simp only [reversalSteps, hv, hv', he, if_true, hk, ne_eq, not_true_eq_false,
+          if_false, false_and, true_and, false_or, or_false]
+        split
+        · rename_i hd
+          have hd' : PFreeBlocking (replaceMove p g k.val ∅) := by rwa [hk]
+          by_cases hq : g =m PFreeBlocking (replaceMove p g k.val ∅)
+          · have hb := (eqv_iff cmp (hg := hg) (hh := hd')).mpr hq
+            simp [hb, ← hk, hq, hd']
+          · have hb : ¬ eqv cmp g (replaceMove p g k.val ∅) hg hd' = true :=
+              fun hv ↦ hq ((eqv_iff cmp).mp hv)
+            simp [hb, ← hk, hq]
+        · rename_i hd
+          simp [hd]
+      · simp [reversalSteps, hv, hv', he, hk]
+    · by_cases ho : IsEnd (-p) g <;> simp [reversalSteps, hv, hv', he, ho]
+  · simp only [reversalSteps, if_neg hv, Finset.notMem_empty, false_iff]
+    exact fun h ↦ hv (hc.mpr h.1)
+
+private theorem rootSteps_sound {g h : G} {hg : PFreeBlocking g}
+    (hm : h ∈ rootSteps cmp g hg) : LocalStep g h := by
+  simp only [rootSteps, Finset.mem_union, Finset.mem_biUnion, Finset.mem_attach, true_and] at hm
+  rcases hm with (hz | he) | ⟨p, _, k, hd | ⟨x, hr⟩⟩
+  · obtain ⟨rfl, hn, hv⟩ := (mem_zeroSteps cmp).mp hz
+    exact .zero hv hn
+  · obtain ⟨p, n, hp, hn, hv, hh⟩ := (mem_endSteps cmp).mp he
+    rw [hh]
+    exact .endNormalize p n hp hv hn
+  · obtain ⟨rfl, he, l, hl, hne, hc⟩ := (mem_dominationSteps cmp).mp hd
+    have hk := mem_movesFinset.mp k.property
+    cases p
+    · rw [deleteMove_left]
+      exact .dominatedLeft he hk hl hne hc
+    · rw [deleteMove_right]
+      exact .dominatedRight he hk hl hne hc
+  · obtain ⟨hv, (⟨he, hn, rfl⟩ | ⟨he, hs, hd, hq, rfl⟩ | ⟨he, ho, rfl⟩)⟩ :=
+      (mem_reversalSteps cmp).mp hr
+    all_goals have hk := mem_movesFinset.mp k.property
+    all_goals have hx := mem_movesFinset.mp x.property
+    all_goals cases p
+    · simpa [replaceMove_left, Set.union_singleton] using LocalStep.substituteLeft hk hx he hv hn
+    · simpa [replaceMove_right, Set.union_singleton] using LocalStep.substituteRight hk hx he hv hn
+    · rw [deleteMove_left] at hd hq ⊢
+      exact .deleteEndLeft hk hs hx he hv hd hq
+    · rw [deleteMove_right] at hd hq ⊢
+      exact .deleteEndRight hk hs hx he hv hd hq
+    · simpa [replaceMove_left] using LocalStep.bypassLeft ho hk hx he hv
+    · simpa [replaceMove_right] using LocalStep.bypassRight ho hk hx he hv
+
+omit [LawfulOfSets G] in
+private theorem mem_contextSteps {g h : G} {hg : PFreeBlocking g} :
+    h ∈ localSuccessors cmp g hg ↔ h ∈ rootSteps cmp g hg ∨
+      ∃ (p : Player) (k : {k // k ∈ movesFinset p g}) (z : G),
+        ¬ IsEnd (-p) g ∧ z ∈ localSuccessors cmp k.val (move_mem hg k.property) ∧
+          h = replaceMove p g k.val {z} := by
+  conv_lhs => rw [localSuccessors]
+  simp only [Finset.mem_union, Finset.mem_biUnion]
+  apply or_congr Iff.rfl
+  constructor
+  · rintro ⟨p, _, hp⟩
+    by_cases he : ¬ IsEnd (-p) g
+    · obtain ⟨k, z, hz, rfl⟩ := by
+        simpa only [if_pos he, Finset.mem_biUnion, Finset.mem_attach, true_and,
+          Finset.mem_image] using hp
+      exact ⟨p, k, z, he, hz, rfl⟩
+    · simp [he] at hp
+  · rintro ⟨p, k, z, he, hz, rfl⟩
+    refine ⟨p, by cases p <;> simp, ?_⟩
+    simp only [if_pos he, Finset.mem_biUnion, Finset.mem_attach, true_and, Finset.mem_image]
+    exact ⟨k, z, hz, rfl⟩
+
+private theorem localSuccessors_sound {g h : G} (hg : PFreeBlocking g)
+    (hm : h ∈ localSuccessors cmp g hg) : LocalStep g h := by
+  rcases (mem_contextSteps cmp).mp hm with hm | ⟨p, k, z, hn, hz, rfl⟩
+  · exact rootSteps_sound cmp hm
+  · have hs := localSuccessors_sound (move_mem hg k.property) hz
+    have hk := mem_movesFinset.mp k.property
+    cases p
+    · simpa [replaceMove_left, Set.union_singleton] using LocalStep.contextLeft hn hk hs
+    · simpa [replaceMove_right, Set.union_singleton] using LocalStep.contextRight hn hk hs
+termination_by g
+decreasing_by exact .single (Form.IsOption.of_mem_moves (mem_movesFinset.mp k.property))
+
+omit [LawfulOfSets G] in
+private theorem mem_rootSteps {g h : G} {hg : PFreeBlocking g} :
+    h ∈ rootSteps cmp g hg ↔ (h ∈ zeroSteps cmp g hg ∨ h ∈ endSteps cmp g hg) ∨
+      ∃ (p : Player) (k : {k // k ∈ movesFinset p g}), h ∈ dominationSteps cmp p g hg k ∨
+        ∃ x : {x // x ∈ movesFinset (-p) k.val}, h ∈ reversalSteps cmp p g hg k x := by
+  simp only [rootSteps, Finset.mem_union, Finset.mem_biUnion, Finset.mem_attach, true_and]
+  constructor
+  · rintro (hh | ⟨p, _, k, hk⟩)
+    · exact Or.inl hh
+    · exact Or.inr ⟨p, k, hk⟩
+  · rintro (hh | ⟨p, k, hk⟩)
+    · exact Or.inl hh
+    · exact Or.inr ⟨p, by cases p <;> simp, k, hk⟩
+
+private theorem localSuccessors_complete {g h : G} (hs : LocalStep g h) (hg : PFreeBlocking g) :
+    h ∈ localSuccessors cmp g hg := by
+  induction hs with
+  | endNormalize p n he hv hn =>
+    exact (mem_contextSteps cmp).mpr (Or.inl ((mem_rootSteps cmp).mpr
+      (Or.inl (Or.inr ((mem_endSteps cmp).mpr ⟨p, n, he, hn, hv, rfl⟩)))))
+  | zero hv hn =>
+    exact (mem_contextSteps cmp).mpr (Or.inl ((mem_rootSteps cmp).mpr
+      (Or.inl (Or.inl ((mem_zeroSteps cmp).mpr ⟨rfl, hn, hv⟩)))))
+  | dominatedLeft he hk hl hn hv =>
+    refine (mem_contextSteps cmp).mpr (Or.inl ((mem_rootSteps cmp).mpr
+      (Or.inr ⟨.left, ⟨_, mem_movesFinset.mpr hk⟩, Or.inl ((mem_dominationSteps cmp).mpr ?_)⟩)))
+    exact ⟨(deleteMove_left _ _).symm, he, _, hl, hn, hv⟩
+  | dominatedRight he hk hl hn hv =>
+    refine (mem_contextSteps cmp).mpr (Or.inl ((mem_rootSteps cmp).mpr
+      (Or.inr ⟨.right, ⟨_, mem_movesFinset.mpr hk⟩, Or.inl ((mem_dominationSteps cmp).mpr ?_)⟩)))
+    exact ⟨(deleteMove_right _ _).symm, he, _, hl, hn, hv⟩
+  | bypassLeft ho hk hx he hv =>
+    refine (mem_contextSteps cmp).mpr (Or.inl ((mem_rootSteps cmp).mpr
+      (Or.inr ⟨.left, ⟨_, mem_movesFinset.mpr hk⟩, Or.inr
+        ⟨⟨_, mem_movesFinset.mpr hx⟩, (mem_reversalSteps cmp).mpr
+          ⟨hv, Or.inr (Or.inr ⟨he, ho, ?_⟩)⟩⟩⟩)))
+    simp [replaceMove_left]
+  | bypassRight ho hk hx he hv =>
+    refine (mem_contextSteps cmp).mpr (Or.inl ((mem_rootSteps cmp).mpr
+      (Or.inr ⟨.right, ⟨_, mem_movesFinset.mpr hk⟩, Or.inr
+        ⟨⟨_, mem_movesFinset.mpr hx⟩, (mem_reversalSteps cmp).mpr
+          ⟨hv, Or.inr (Or.inr ⟨he, ho, ?_⟩)⟩⟩⟩)))
+    simp [replaceMove_right]
+  | substituteLeft hk hx he hv hn =>
+    refine (mem_contextSteps cmp).mpr (Or.inl ((mem_rootSteps cmp).mpr
+      (Or.inr ⟨.left, ⟨_, mem_movesFinset.mpr hk⟩, Or.inr
+        ⟨⟨_, mem_movesFinset.mpr hx⟩, (mem_reversalSteps cmp).mpr
+          ⟨hv, Or.inl ⟨he, hn, ?_⟩⟩⟩⟩)))
+    simp [replaceMove_left, Set.union_singleton]
+  | substituteRight hk hx he hv hn =>
+    refine (mem_contextSteps cmp).mpr (Or.inl ((mem_rootSteps cmp).mpr
+      (Or.inr ⟨.right, ⟨_, mem_movesFinset.mpr hk⟩, Or.inr
+        ⟨⟨_, mem_movesFinset.mpr hx⟩, (mem_reversalSteps cmp).mpr
+          ⟨hv, Or.inl ⟨he, hn, ?_⟩⟩⟩⟩)))
+    simp [replaceMove_right, Set.union_singleton]
+  | deleteEndLeft hk hsub hx he hv hm hq =>
+    refine (mem_contextSteps cmp).mpr (Or.inl ((mem_rootSteps cmp).mpr
+      (Or.inr ⟨.left, ⟨_, mem_movesFinset.mpr hk⟩, Or.inr
+        ⟨⟨_, mem_movesFinset.mpr hx⟩, (mem_reversalSteps cmp).mpr
+          ⟨hv, Or.inr (Or.inl ⟨he, hsub, ?_⟩)⟩⟩⟩)))
+    rw [deleteMove_left]
+    exact ⟨hm, hq, rfl⟩
+  | deleteEndRight hk hsub hx he hv hm hq =>
+    refine (mem_contextSteps cmp).mpr (Or.inl ((mem_rootSteps cmp).mpr
+      (Or.inr ⟨.right, ⟨_, mem_movesFinset.mpr hk⟩, Or.inr
+        ⟨⟨_, mem_movesFinset.mpr hx⟩, (mem_reversalSteps cmp).mpr
+          ⟨hv, Or.inr (Or.inl ⟨he, hsub, ?_⟩)⟩⟩⟩)))
+    rw [deleteMove_right]
+    exact ⟨hm, hq, rfl⟩
+  | contextLeft ho hk hs ih =>
+    refine (mem_contextSteps cmp).mpr (Or.inr
+      ⟨.left, ⟨_, mem_movesFinset.mpr hk⟩, _, ho, ih (Hereditary.of_mem_moves hg hk), ?_⟩)
+    simp [replaceMove_left, Set.union_singleton]
+  | contextRight ho hk hs ih =>
+    refine (mem_contextSteps cmp).mpr (Or.inr
+      ⟨.right, ⟨_, mem_movesFinset.mpr hk⟩, _, ho, ih (Hereditary.of_mem_moves hg hk), ?_⟩)
+    simp [replaceMove_right, Set.union_singleton]
+
+theorem findStepWith_sound (choose : Finset G → Option G)
+    (hchoose : ∀ s h, choose s = some h → h ∈ s)
+    {g h : G} {hg : PFreeBlocking g} (hstep : findStepWith cmp choose g hg = some h) :
+    LocalStep g h :=
+  localSuccessors_sound cmp hg (hchoose _ _ hstep)
+
+theorem findStepWith_complete (choose : Finset G → Option G)
+    (hchoose : ∀ s, choose s = none → s = ∅)
+    {g : G} {hg : PFreeBlocking g} (hstep : findStepWith cmp choose g hg = none) :
+    LocalTerminal g := by
+  rw [LocalTerminal]
+  intro h hs
+  have hm := localSuccessors_complete cmp hs hg
+  rw [hchoose _ hstep] at hm
+  exact Finset.notMem_empty h hm
+
+theorem findStep_sound {g h : G} {hg : PFreeBlocking g}
+    (hs : findStep g hg = some h) : LocalStep g h :=
+  letI : LinearOrder G := LinearOrder.lift' code code_injective
+  findStepWith_sound (pfreeCompare) _ (fun _ _ ↦ Finset.mem_of_min) hs
+
+theorem findStep_complete {g : G} {hg : PFreeBlocking g}
+    (hs : findStep g hg = none) : LocalTerminal g :=
+  letI : LinearOrder G := LinearOrder.lift' code code_injective
+  findStepWith_complete (pfreeCompare) _ (fun _ ↦ Finset.min_eq_top.mp) hs
+
+end
+
+private theorem findStep_mem_and_lt [Nonempty (LawfulOfSets G)]
+    {g h : G} (hg : PFreeBlocking g) (hs : findStep g hg = some h) :
+    PFreeBlocking h ∧ finiteTreeSize h < finiteTreeSize g := by
+  obtain ⟨inst⟩ := ‹Nonempty (LawfulOfSets G)›
+  have hstep := findStep_sound hs
+  exact ⟨(hstep.sound hg).1, by simpa only [finiteTreeSize_eq] using hstep.treeSize_lt hg⟩
+
+/-- The canonical form, reached by repeating `findStep`. -/
+def normalizeFinite [Nonempty (LawfulOfSets G)] (g : G) (hg : PFreeBlocking g) : G :=
+  match hs : findStep g hg with
+  | none => g
+  | some h => normalizeFinite h (findStep_mem_and_lt hg hs).1
+termination_by finiteTreeSize g
+decreasing_by exact (findStep_mem_and_lt hg hs).2
+
+section
+
+variable [LawfulOfSets G]
+
+theorem normalizeFinite_spec (g : G) (hg : PFreeBlocking g) :
+    IsCanonical (normalizeFinite g hg) ∧ g =m PFreeBlocking normalizeFinite g hg := by
+  induction g, hg using normalizeFinite.induct with
+  | case1 g hg hs =>
+    unfold normalizeFinite
+    split
+    · exact ⟨isCanonical_of_terminal hg (findStep_complete ‹_›), MisereEQ.refl g⟩
+    · simp_all
+  | case2 g hg h hs ih =>
+    unfold normalizeFinite
+    split
+    · simp_all
+    · rename_i h' hs'
+      obtain rfl : h = h' := Option.some.inj (hs.symm.trans hs')
+      exact ⟨ih.1, ((findStep_sound hs').sound hg).2.trans ih.2⟩
+
+end
 
 end PFree
 

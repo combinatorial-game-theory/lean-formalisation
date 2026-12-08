@@ -17,6 +17,8 @@ public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Logic.Small.Defs
 public import Mathlib.Order.SetNotation
 public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Data.Finset.Sort
+public import Mathlib.Logic.Equiv.List
 import Mathlib.Data.Countable.Small
 import Mathlib.Data.Finset.Card
 
@@ -893,6 +895,15 @@ theorem rightMoves_ofSets (s t : Set G) {h : ∀ p, ValidSet (Player.cases s t p
     [Small.{u} s] [Small.{u} t] : moves .right !{s | t}'h = t :=
   moves_ofSets ..
 
+theorem exists_form_of_finite {s t : Set G} (hs : s.Finite)
+    (ht : t.Finite) : ∃ z : G, moves .left z = s ∧ moves .right z = t := by
+  have : Finite s := hs.to_subtype
+  have : Finite t := ht.to_subtype
+  exact ⟨!{s | t}'(by
+    rintro (_ | _)
+    · exact validSet_of_finite hs
+    · exact validSet_of_finite ht), by simp, by simp⟩
+
 @[simp]
 theorem ofSets_inj' {st₁ st₂ : Player → Set G} {h₁ : ∀ p, ValidSet (st₁ p)}
     {h₂ : ∀ p, ValidSet (st₂ p)}
@@ -1055,13 +1066,64 @@ instance (p : Player) (x : G) : Decidable (IsEnd p x) :=
   decidable_of_iff ((movesFinset p x).card = 0)
     (Finset.card_eq_zero.trans isEnd_iff_movesFinset_eq_empty.symm)
 
+/-- Decides a statement about all moves, with decidability allowed to depend on membership. -/
+def decideForallMoves (p : Player) (x : G) {P : G → Prop}
+    (d : ∀ y ∈ moves p x, Decidable (P y)) : Decidable (∀ y ∈ moves p x, P y) :=
+  @decidable_of_iff _ (∀ y ∈ movesFinset p x, P y) (by simp only [mem_movesFinset])
+    (Finset.decidableDforallFinset (p := fun y _ ↦ P y)
+      (_hp := fun y hy ↦ d y (mem_movesFinset.mp hy)))
+
+/-- Decides a statement about some move, with decidability allowed to depend on membership. -/
+def decideExistsMove (p : Player) (x : G) {P : G → Prop}
+    (d : ∀ y ∈ moves p x, Decidable (P y)) : Decidable (∃ y ∈ moves p x, P y) :=
+  letI := decideForallMoves p x (P := fun y ↦ ¬ P y) fun y hy ↦ @instDecidableNot _ (d y hy)
+  decidable_of_iff (¬ ∀ y ∈ moves p x, ¬ P y) (by push Not; rfl)
+
 instance decidableBallMoves (p : Player) (x : G) (P : G → Prop) [DecidablePred P] :
     Decidable (∀ y ∈ moves p x, P y) :=
-  decidable_of_iff (∀ y ∈ movesFinset p x, P y) (by simp)
+  decideForallMoves p x fun _ _ ↦ inferInstance
 
 instance decidableBexMoves (p : Player) (x : G) (P : G → Prop) [DecidablePred P] :
     Decidable (∃ y ∈ moves p x, P y) :=
-  decidable_of_iff (∃ y ∈ movesFinset p x, P y) (by simp)
+  decideExistsMove p x fun _ _ ↦ inferInstance
+
+instance [OrdinaryForm G] (p : Player) (x : G) : Decidable (IsEndLike p x) :=
+  decidable_of_iff (IsEnd p x) isEndLike_iff_isEnd.symm
+
+/-- A computable code of a form, injective on ordinary forms. -/
+def code (x : G) : ℕ :=
+  Encodable.encode
+    (((movesFinset .left x).attach.image fun y ↦ code y.1).sort (· ≤ ·),
+     ((movesFinset .right x).attach.image fun y ↦ code y.1).sort (· ≤ ·))
+termination_by x
+decreasing_by all_goals exact .single (IsOption.of_mem_moves (mem_movesFinset.mp y.2))
+
+private theorem code_mem_image_iff (p : Player) (x : G) (n : ℕ) :
+    n ∈ (movesFinset p x).attach.image (fun y ↦ code y.1) ↔ ∃ y ∈ moves p x, code y = n := by
+  simp
+
+theorem code_injective [OrdinaryForm G] : Function.Injective (code (G := G)) := by
+  intro x
+  refine Moves.instIsWellFoundedSubposition.wf.induction
+    (C := fun x ↦ ∀ ⦃y : G⦄, code x = code y → x = y) x ?_
+  intro x ih y he
+  rw [code, code] at he
+  have hp := Encodable.encode_injective he
+  have hs (p : Player) : ∀ n, (∃ a ∈ moves p x, code a = n) ↔ ∃ b ∈ moves p y, code b = n := by
+    intro n
+    rw [← code_mem_image_iff, ← code_mem_image_iff,
+      ← Finset.mem_sort (· ≤ ·), ← Finset.mem_sort (s := Finset.image _ _) (· ≤ ·)]
+    cases p
+    · rw [(Prod.mk.inj hp).1]
+    · rw [(Prod.mk.inj hp).2]
+  ext p a
+  constructor
+  · intro ha
+    obtain ⟨b, hb, hab⟩ := (hs p (code a)).1 ⟨a, ha, rfl⟩
+    rwa [ih a (.single (IsOption.of_mem_moves ha)) hab.symm]
+  · intro hb
+    obtain ⟨a, ha, hab⟩ := (hs p (code a)).2 ⟨a, hb, rfl⟩
+    rwa [← ih a (.single (IsOption.of_mem_moves ha)) hab]
 
 end FiniteMoves
 

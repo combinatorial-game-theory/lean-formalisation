@@ -608,4 +608,193 @@ theorem PFree.strong_iff_misereOutcome {p : Player}
 
 end
 
+section WaitingGame
+
+open DeadEnding
+
+variable [OfFinsets G] [DecidableEq G]
+
+/-- Waiting games are also called perfect murders. -/
+def waitingGame : ℕ → G
+  | 0 => 0
+  | n + 1 => ofFinsets ∅ {0, waitingGame n}
+
+@[simp]
+theorem waitingGame_zero : waitingGame 0 = (0 : G) := by
+  simp [waitingGame]
+
+@[simp]
+theorem leftMoves_waitingGame (n : ℕ) : moves .left (waitingGame n : G) = ∅ := by
+  cases n <;> simp [waitingGame, moves_zero]
+
+@[simp]
+theorem rightMoves_waitingGame_succ (n : ℕ) :
+    moves .right (waitingGame (n + 1) : G) = {0, waitingGame n} := by
+  simp [waitingGame]
+
+theorem isDeadEnd_left_waitingGame (n : ℕ) : IsDeadEnd .left (waitingGame n : G) := by
+  rw [isDeadEnd_def]
+  refine ⟨(isEnd_def _ _).mpr (leftMoves_waitingGame n), ?_⟩
+  cases n with
+  | zero => simp [moves_zero]
+  | succ n =>
+    simp only [Player.neg_left, rightMoves_waitingGame_succ, Set.mem_insert_iff,
+      Set.mem_singleton_iff]
+    rintro _ (rfl | rfl)
+    · exact isDeadEnd_zero
+    · exact isDeadEnd_left_waitingGame n
+
+theorem isDeadEnding_waitingGame (n : ℕ) : IsDeadEnding (waitingGame n : G) := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    unfold IsDeadEnding
+    refine ⟨fun p hp => ?_, fun p gp hgp => ?_⟩
+    · cases p
+      · exact isDeadEnd_left_waitingGame _
+      · simp [isEnd_def] at hp
+    · cases p
+      · simp at hgp
+      · simp only [rightMoves_waitingGame_succ, Set.mem_insert_iff,
+          Set.mem_singleton_iff] at hgp
+        rcases hgp with rfl | rfl
+        · exact isDeadEnding_zero
+        · exact isDeadEnding_waitingGame n
+
+theorem isShort_waitingGame (n : ℕ) : IsShort (waitingGame n : G) := by
+  cases n with
+  | zero => simp [IsShort.zero]
+  | succ n =>
+    rw [isShort_def]
+    intro p
+    cases p
+    · simp
+    · simp only [rightMoves_waitingGame_succ, Set.mem_insert_iff, Set.mem_singleton_iff]
+      refine ⟨(Set.finite_singleton _).insert _, ?_⟩
+      rintro _ (rfl | rfl)
+      · exact IsShort.zero
+      · exact isShort_waitingGame n
+
+theorem shortDeadEnding_waitingGame (n : ℕ) : ShortDeadEnding (waitingGame n : G) :=
+  ⟨isShort_waitingGame n, isDeadEnding_waitingGame n⟩
+
+private theorem not_winsGoingFirst_left_add_waitingGame {g x : G} {n : ℕ}
+    (hg : birthday g ≤ n) (hx : IsDeadEnd .left x)
+    (hB : ∀ gl ∈ moves .left g, ∀ m : ℕ, birthday gl ≤ m →
+      WinsGoingFirst .right (gl + x) → WinsGoingFirst .right (gl + waitingGame (m + 1)))
+    (h : ¬WinsGoingFirst .left (g + x)) :
+    ¬WinsGoingFirst .left (g + waitingGame n) := by
+  rw [not_winsGoingFirst_iff] at h ⊢
+  obtain ⟨h_end, h_moves⟩ := h
+  refine ⟨fun h' => h_end ?_, fun y hy => ?_⟩
+  · rw [IsEndLike.add_iff] at h' ⊢
+    exact ⟨h'.1, isEndLike_of_isEnd (isEnd_of_isDeadEnd hx)⟩
+  · rw [moves_add, leftMoves_waitingGame, Set.image_empty, Set.union_empty] at hy
+    obtain ⟨gl, hgl, rfl⟩ := hy
+    have hlt := (birthday_lt_of_mem_moves hgl).trans_le hg
+    cases n with
+    | zero => simp at hlt
+    | succ m =>
+      rw [Nat.cast_add_one, Order.lt_add_one_iff] at hlt
+      simpa using hB gl hgl m hlt (by simpa using h_moves _ (add_right_mem_moves_add hgl x))
+
+variable [OrdinaryForm G]
+
+private theorem winsGoingFirst_right_add_waitingGame {h x : G} {m : ℕ}
+    (hh : birthday h ≤ m) (hx : IsDeadEnd .left x) (hx0 : x ≠ 0)
+    (hw : WinsGoingFirst .right (h + x)) :
+    WinsGoingFirst .right (h + waitingGame (m + 1)) := by
+  rw [winsGoingFirst_iff] at hw
+  rcases hw with h_end | ⟨y, hy, h_not⟩
+  · rw [IsEndLike.add_iff, isEndLike_iff_isEnd (g := x)] at h_end
+    exact absurd (both_ends_eq_zero (isEnd_of_isDeadEnd hx) h_end.2) hx0
+  · apply winsGoingFirst_of_moves
+    rw [moves_add] at hy
+    rcases hy with ⟨hr, hhr, rfl⟩ | ⟨x', hx', rfl⟩
+    · refine ⟨hr + waitingGame (m + 1), add_right_mem_moves_add hhr _, ?_⟩
+      have hb : birthday hr ≤ ((m + 1 : ℕ) : NatOrdinal) :=
+        ((birthday_lt_of_mem_moves hhr).trans_le hh).le.trans
+          (Nat.cast_le.mpr (Nat.le_succ m))
+      simpa using not_winsGoingFirst_left_add_waitingGame hb hx
+        (fun gl hgl k hk hw' => winsGoingFirst_right_add_waitingGame hk hx hx0 hw')
+        (by simpa using h_not)
+    · have hx'd := isDeadEnd_of_mem_moves hx hx'
+      by_cases hx'0 : x' = 0
+      · subst hx'0
+        exact ⟨h + 0, add_left_mem_moves_add (by simp) h, h_not⟩
+      · refine ⟨h + waitingGame m, add_left_mem_moves_add (by simp) h, ?_⟩
+        simpa using not_winsGoingFirst_left_add_waitingGame hh hx'd
+          (fun gl hgl k hk hw' => winsGoingFirst_right_add_waitingGame hk hx'd hx'0 hw')
+          (by simpa using h_not)
+termination_by h
+decreasing_by form_wf
+
+/--
+For any form `g` born by day `n`, Left strength modulo a dead-ending universe containing the
+waiting game `Mₙ` is decided by the two outcomes `o_L(g)` and `o_L(g + Mₙ)`. This generalises
+[Larsson, Milley, Nowakowski, Renault, Santos (Theorem 3)][larsson:RecursiveComparisonTests:2022]
+beyond dead-ending `g`.
+-/
+theorem strong_left_iff_waitingGame {A : G → Prop} [DeadEnding A] [HasZero A] {g : G} {n : ℕ}
+    (hn : birthday g ≤ n) (hA : A (waitingGame n)) :
+    Strong A g .left ↔ WinsGoingFirst .left g ∧ WinsGoingFirst .left (g + waitingGame n) := by
+  constructor
+  · intro hs
+    refine ⟨?_, hs _ hA (isEndLike_of_isEnd (isEnd_of_isDeadEnd (isDeadEnd_left_waitingGame n)))⟩
+    simpa using hs 0 HasZero.has_zero (isEndLike_of_isEnd isEnd_zero)
+  · rintro ⟨h0, hM⟩ x hx hxe
+    rw [isEndLike_iff_isEnd] at hxe
+    have hxd := isDeadEnd_of_isDeadEnding (DeadEnding.isDeadEnding hx) hxe
+    by_cases hx0 : x = 0
+    · subst hx0
+      simpa using h0
+    · by_contra hw
+      exact not_winsGoingFirst_left_add_waitingGame hn hxd
+        (fun _ _ _ hk hw' => winsGoingFirst_right_add_waitingGame hk hxd hx0 hw') hw hM
+
+theorem strong_right_iff_waitingGame {A : G → Prop} [DeadEnding A] [HasZero A]
+    [ClosedUnderNeg A] {g : G} {n : ℕ} (hn : birthday g ≤ n) (hA : A (waitingGame n)) :
+    Strong A g .right ↔
+      WinsGoingFirst .right g ∧ WinsGoingFirst .right (g + -waitingGame n) := by
+  have h := (Strong.neg_iff (A := A) (p := .left) (g := g)).symm.trans
+    (strong_left_iff_waitingGame (by rwa [birthday_neg]) hA)
+  rw [Player.neg_left] at h
+  rw [h, winsGoingFirst_neg_iff,
+    show -g + waitingGame n = -(g + -waitingGame n) by rw [neg_add', neg_neg],
+    winsGoingFirst_neg_iff]
+  rfl
+
+theorem shortDeadEnding_strong_left_iff {g : G} {n : ℕ} (hn : birthday g ≤ n) :
+    Strong (ShortDeadEnding (G := G)) g .left ↔
+      WinsGoingFirst .left g ∧ WinsGoingFirst .left (g + waitingGame n) :=
+  strong_left_iff_waitingGame hn (shortDeadEnding_waitingGame n)
+
+theorem shortDeadEnding_strong_right_iff {g : G} {n : ℕ} (hn : birthday g ≤ n) :
+    Strong (ShortDeadEnding (G := G)) g .right ↔
+      WinsGoingFirst .right g ∧ WinsGoingFirst .right (g + -waitingGame n) :=
+  strong_right_iff_waitingGame hn (shortDeadEnding_waitingGame n)
+
+end WaitingGame
+
+section FiniteMoves
+
+variable [OrdinaryForm G] [OfFinsets G] [DecidableEq G] [FiniteMoves G]
+
+open DeadEnding in
+def decideShortDeadEndingStrong (g : G) (p : Player) :
+    Decidable (Strong ShortDeadEnding g p) := by
+  cases p
+  · refine decidable_of_iff
+      (WinsGoingFirst .left g ∧ WinsGoingFirst .left (g + waitingGame (finiteTreeSize g))) ?_
+    exact (shortDeadEnding_strong_left_iff (birthday_le_finiteTreeSize g)).symm
+  · refine decidable_of_iff
+      (WinsGoingFirst .right g ∧ WinsGoingFirst .right (g + -waitingGame (finiteTreeSize g))) ?_
+    exact (shortDeadEnding_strong_right_iff (birthday_le_finiteTreeSize g)).symm
+
+open DeadEnding in
+instance [Nonempty (LawfulOfSets G)] (g h : G) : Decidable (g ≥m ShortDeadEnding h) :=
+  Promain.decideShortUniverse (fun [_] ↦ inferInstance) decideShortDeadEndingStrong g h
+
+end FiniteMoves
+
 end Form

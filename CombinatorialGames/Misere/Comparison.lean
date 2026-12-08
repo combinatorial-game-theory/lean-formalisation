@@ -7,6 +7,7 @@ module
 
 public import CombinatorialGames.Misere.Ambient
 public import CombinatorialGames.Misere.Universe
+public import CombinatorialGames.Form.Short.TreeSize
 
 /-!
 # Comparison modulo a set
@@ -613,5 +614,74 @@ theorem of_subset {A B : G → Prop} (h_subset : ∀ g, B g → A g) {g h : G} {
       (Exists.imp fun _ => And.imp_right h_ge)
 
 end Maintenance
+
+/-!
+### Deciding comparison
+-/
+
+section FiniteMoves
+
+variable [FiniteMoves G]
+
+omit [LawfulOfSets G] in
+def Promain.decideTest [OrdinaryForm G] (g h : G)
+    (dR : ∀ gr ∈ moves .right g,
+      (∀ hr ∈ moves .right h, Decidable (gr ≥m A hr)) ×'
+      (∀ grl ∈ moves .left gr, Decidable (grl ≥m A h)))
+    (dL : ∀ hl ∈ moves .left h,
+      (∀ gl ∈ moves .left g, Decidable (gl ≥m A hl)) ×'
+      (∀ hlr ∈ moves .right hl, Decidable (g ≥m A hlr)))
+    (dsR : Decidable (Strong A h .right)) (dsL : Decidable (Strong A g .left)) :
+    Decidable (Promain.Test A g h) :=
+  let dm := decideMaintenance (A := A) g h dR dL
+  letI := dm .right
+  letI := dm .left
+  letI := decideProviso (A := A) g h .right dsR
+  letI := decideProviso (A := A) h g .left dsL
+  instDecidableAnd
+
+omit [LawfulOfSets G] in
+/-- Decides the maintenance–proviso test from decisions of strength and of comparisons between
+pairs of smaller total size. -/
+private def decideTestOfSmaller [OrdinaryForm G] (g h : G)
+    (d : ∀ x y : G, finiteTreeSize x + finiteTreeSize y < finiteTreeSize g + finiteTreeSize h →
+      Decidable (x ≥m A y))
+    (ds : ∀ x p, Decidable (Strong A x p)) : Decidable (Promain.Test A g h) :=
+  Promain.decideTest (A := A) g h
+    (fun gr hgr ↦ ⟨fun hr hhr ↦ d gr hr (by
+        have := finiteTreeSize_lt_of_mem_moves hgr
+        have := finiteTreeSize_lt_of_mem_moves hhr; omega),
+      fun grl hgrl ↦ d grl h (by
+        have := finiteTreeSize_lt_of_mem_moves hgr
+        have := finiteTreeSize_lt_of_mem_moves hgrl; omega)⟩)
+    (fun hl hhl ↦ ⟨fun gl hgl ↦ d gl hl (by
+        have := finiteTreeSize_lt_of_mem_moves hgl
+        have := finiteTreeSize_lt_of_mem_moves hhl; omega),
+      fun hlr hhlr ↦ d g hlr (by
+        have := finiteTreeSize_lt_of_mem_moves hhl
+        have := finiteTreeSize_lt_of_mem_moves hhlr; omega)⟩)
+    (ds h .right) (ds g .left)
+
+omit [LawfulOfSets G] in
+/-- Comparison modulo `A` is decidable on short forms when `A` is promain over them and strength
+modulo `A` is decidable. -/
+def Promain.decide [OrdinaryForm G] (hp : Promain IsShort A) (ds : ∀ x p, Decidable (Strong A x p))
+    (g h : G) : Decidable (g ≥m A h) :=
+  letI := decideTestOfSmaller g h (fun x y _ ↦ Promain.decide hp ds x y) ds
+  decidable_of_iff _ (hp (isShort_of_finiteMoves g) (isShort_of_finiteMoves h)).symm
+termination_by finiteTreeSize g + finiteTreeSize h
+
+omit [LawfulOfSets G] in
+def Promain.decideShortUniverse [OrdinaryForm G]
+    (hp : ∀ [LawfulOfSets G], ShortUniverse A) [Nonempty (LawfulOfSets G)]
+    (ds : ∀ x p, Decidable (Strong A x p)) (g h : G) : Decidable (g ≥m A h) :=
+  Promain.decide (by
+    obtain ⟨laws⟩ := ‹Nonempty (LawfulOfSets G)›
+    letI : LawfulOfSets G := laws
+    letI : ShortUniverse A := hp
+    exact @Promain.of_universe G _ laws IsShort A (instAmbientIsShort (G := G)) this.toUniverse)
+    ds g h
+
+end FiniteMoves
 
 end Form

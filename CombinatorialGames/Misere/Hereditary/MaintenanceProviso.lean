@@ -576,3 +576,52 @@ theorem misereEQ_bypassRight_of_reversible [OrdinaryForm G] [LawfulOfSets G] {A 
     using misereEQ_neg_iff.mpr he
 
 end Hereditary
+
+section FiniteMoves
+
+variable [FiniteMoves G] {A : G → Prop}
+
+/-- Decides the maintenance from decisions of the comparisons between followers it inspects. -/
+def decideMaintenance (g h : G)
+    (dR : ∀ gr ∈ moves .right g,
+      (∀ hr ∈ moves .right h, Decidable (gr ≥m A hr)) ×'
+      (∀ grl ∈ moves .left gr, Decidable (grl ≥m A h)))
+    (dL : ∀ hl ∈ moves .left h,
+      (∀ gl ∈ moves .left g, Decidable (gl ≥m A hl)) ×'
+      (∀ hlr ∈ moves .right hl, Decidable (g ≥m A hlr))) :
+    (p : Player) → Decidable (Maintenance A g h p)
+  | .right =>
+    decideForallMoves .right g fun gr hgr ↦
+      letI := decideExistsMove .right h (dR gr hgr).1
+      letI := decideExistsMove .left gr (dR gr hgr).2
+      instDecidableOr
+  | .left =>
+    decideForallMoves .left h fun hl hhl ↦
+      letI := decideExistsMove .left g (dL hl hhl).1
+      letI := decideExistsMove .right hl (dL hl hhl).2
+      instDecidableOr
+
+/-- Decides the proviso from a decision of strength. -/
+def decideProviso [OrdinaryForm G] (g h : G) (p : Player) (d : Decidable (Strong A h p)) :
+    Decidable (Proviso A g h p) :=
+  instDecidableForall
+
+def decideIsStrongTest [OrdinaryForm G] (p : Player) (g : G) : Decidable (IsStrongTest p g) := by
+  rw [isStrongTest_def]
+  simp only [exists_prop]
+  letI := decideExistsMove p g (P := fun gl ↦ MisereOutcome gl = Outcome.ofPlayer p ∧
+    IsStrongTest p gl ∧ ∀ glr ∈ moves (-p) gl, IsStrongTest p glr) fun gl hgl ↦ by
+    letI := decideIsStrongTest p gl
+    letI := decideForallMoves (-p) gl (P := IsStrongTest p) fun glr hglr ↦
+      decideIsStrongTest p glr
+    infer_instance
+  infer_instance
+termination_by g
+decreasing_by form_wf
+
+instance [OrdinaryForm G] (p : Player) (g : G) : Decidable (IsStrongTest p g) :=
+  decideIsStrongTest p g
+
+end FiniteMoves
+
+end Form
