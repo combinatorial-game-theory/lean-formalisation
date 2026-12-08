@@ -228,8 +228,8 @@ instance : ClosedUnderAdd (ShortBlocking (G := G)) where
     , blocking := IsBlocking.add h_g.blocking h_h.blocking
     }
 
-instance : ClosedUnderDicotic IsShort (ShortBlocking (G := G)) where
-  closed_dicotic B C _ _ hB hC hBnon hCnon hAmbient :=
+instance [LawfulOfSets G] : ClosedUnderDicotic IsShort (ShortBlocking (G := G)) where
+  closed_dicotic B C _ _ _ hB hC hBnon hCnon hAmbient :=
     { short := hAmbient
     , blocking := by
         unfold IsBlocking
@@ -242,7 +242,7 @@ instance : ClosedUnderDicotic IsShort (ShortBlocking (G := G)) where
           · exact (hC gp hgp).blocking
     }
 
-instance : ShortUniverse (ShortBlocking (G := G)) where
+instance [LawfulOfSets G] : ShortUniverse (ShortBlocking (G := G)) where
   zero_mem :=
   { short := IsShort.zero
   , blocking := isBlocking_zero

@@ -16,6 +16,7 @@ public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Logic.Small.Defs
 public import Mathlib.Order.SetNotation
+public import Mathlib.Data.Set.Finite.Basic
 
 universe u v
 
@@ -30,28 +31,90 @@ class Moves (G : Type v) where
   moves (p : Player) (x : G) : Set G
   isOption'_wf : WellFounded (Moves.IsOption' moves)
 
-class Form (G : Type (v + 1)) extends Moves G, OfSets G fun _ ↦ True, InvolutiveNeg G, AddCommSemigroup G where
+/--
+The option sets a form type can be built from. Every set of moves must be valid, and validity is
+closed under the operations used to build new forms. Ordinary forms accept every small set,
+computable finite forms accept only finite ones.
+-/
+class ValidSets (G : Type v) where
+  ValidSet : Set G → Prop
+
+export ValidSets (ValidSet)
+
+class Form (G : Type (v + 1)) extends Moves G, InvolutiveNeg G, AddCommSemigroup G,
+    Zero G, One G where
+  moves_zero' (p : Player) : moves p (0 : G) = ∅
+  leftMoves_one' : moves .left (1 : G) = {0}
+  rightMoves_one' : moves .right (1 : G) = ∅
+  neg_zero' : -(0 : G) = 0
   moves_neg' (p : Player) (x : G) : moves p (-x) = Set.neg.neg (moves (-p) x)
   moves_add' (p : Player) (x y : G) : moves p (x + y) = (· + y) '' moves p x ∪ (x + ·) '' moves p y
   moves_small' (p : Player) (x : G) : Small.{v} (moves p x)
-  moves_ofSets' (p : Player) (st : Player → Set G) [Small.{v} (st .left)] [Small.{v} (st .right)] : moves p !{st}= st p
-  add_zero' (x : G) : x + !{fun _ => ∅} = x
-  add_eq_zero_iff' (x y : G) : x + y = !{fun _ => ∅} ↔ x = !{fun _ => ∅} ∧ y = !{fun _ => ∅}
-  ofSets_inj'' {st₁ st₂ : Player → Set G}
-    [Small (st₁ .left)] [Small (st₁ .right)] [Small (st₂ .left)] [Small (st₂ .right)] :
-    !{st₁} = !{st₂} ↔ st₁ = st₂
-  neg_ofSets'' (s t : Set G) [Small s] [Small t] : -!{s | t} = !{-t | -s}
+  add_zero' (x : G) : x + 0 = x
+  add_eq_zero_iff' (x y : G) : x + y = 0 ↔ x = 0 ∧ y = 0
   neg_add' (x y : G) : -(x + y) = -x + -y
   smallElemMoves' (p : Player) (x : G) : Small.{v} (moves p x)
   IsEndLike (p : Player) (x : G) : Prop
-  ofSets_isEndLike_iff' (p : Player) (s t : Set G) [Small s] [Small t] : IsEndLike p !{s | t} ↔ moves p !{s | t} = ∅
-  ofSets_add_ofSets'' (s₁ t₁ s₂ t₂ : Set G) [Small s₁] [Small t₁] [Small s₂] [Small t₂] : !{s₁ | t₁} + !{s₂ | t₂} = !{(· + !{s₂ | t₂}) '' s₁ ∪ (!{s₁ | t₁} + ·) '' s₂ | (· + !{s₂ | t₂}) '' t₁ ∪ (!{s₁ | t₁} + ·) '' t₂}
   isEndLike_ofEnd' (p : Player) (x : G) (h1 : moves p x = ∅) : IsEndLike p x
   isEndLike_add_iff' (p : Player) (x y : G) : IsEndLike p (x + y) ↔ IsEndLike p x ∧ IsEndLike p y
   isEndLike_neg_iff_neg' (p : Player) (g : G) : IsEndLike p (-g) ↔ IsEndLike (-p) g
+  not_isEndLike_left_one' : ¬ IsEndLike .left (1 : G)
+
+/--
+Form types that can be built from arbitrary valid sets of options. This is separate from `Form`
+because computable form types such as `FiniteForm` can only implement it noncomputably.
+-/
+class LawfulOfSets (G : Type (v + 1)) [Form G] extends ValidSets G,
+    OfSets G (fun st ↦ ∀ p, ValidSets.ValidSet (st p)) where
+  validSet_moves' (p : Player) (x : G) : ValidSet (Moves.moves p x)
+  validSet_empty' : ValidSet (∅ : Set G)
+  validSet_singleton' (x : G) : ValidSet {x}
+  validSet_union' {s t : Set G} : ValidSet s → ValidSet t → ValidSet (s ∪ t)
+  validSet_image' {s : Set G} (f : G → G) : ValidSet s → ValidSet (f '' s)
+  validSet_of_subset' {s t : Set G} : s ⊆ t → ValidSet t → ValidSet s
+  moves_ofSets' (p : Player) (st : Player → Set G) (h : ∀ p, ValidSet (st p))
+    [Small.{v} (st .left)] [Small.{v} (st .right)] : Moves.moves p !{st}'h = st p
+  ofSets_inj'' {st₁ st₂ : Player → Set G} (h₁ : ∀ p, ValidSet (st₁ p)) (h₂ : ∀ p, ValidSet (st₂ p))
+    [Small (st₁ .left)] [Small (st₁ .right)] [Small (st₂ .left)] [Small (st₂ .right)] :
+    !{st₁}'h₁ = !{st₂}'h₂ ↔ st₁ = st₂
+  zero_def' : (0 : G) = !{(fun _ => ∅)}'(fun _ ↦ validSet_empty')
+  one_def' : (1 : G) = !{{0} | ∅}'(by
+    rintro (_ | _)
+    · exact validSet_singleton' 0
+    · exact validSet_empty')
+  neg_ofSets'' (s t : Set G) (h : ∀ p, ValidSet (Player.cases s t p)) [Small s] [Small t] :
+    -!{s | t}'h = !{-t | -s}'(by
+        rintro (_ | _)
+        · show ValidSet (-t)
+          rw [← Set.image_neg_eq_neg]
+          exact validSet_image' _ (h .right)
+        · show ValidSet (-s)
+          rw [← Set.image_neg_eq_neg]
+          exact validSet_image' _ (h .left))
+  ofSets_add_ofSets'' (s₁ t₁ s₂ t₂ : Set G) (h₁ : ∀ p, ValidSet (Player.cases s₁ t₁ p))
+    (h₂ : ∀ p, ValidSet (Player.cases s₂ t₂ p)) [Small s₁] [Small t₁] [Small s₂] [Small t₂] :
+    !{s₁ | t₁}'h₁ + !{s₂ | t₂}'h₂ =
+      !{(· + !{s₂ | t₂}'h₂) '' s₁ ∪ (!{s₁ | t₁}'h₁ + ·) '' s₂ |
+        (· + !{s₂ | t₂}'h₂) '' t₁ ∪ (!{s₁ | t₁}'h₁ + ·) '' t₂}'(by
+          rintro (_ | _)
+          · exact validSet_union' (validSet_image' _ (h₁ .left)) (validSet_image' _ (h₂ .left))
+          · exact validSet_union' (validSet_image' _ (h₁ .right)) (validSet_image' _ (h₂ .right)))
+  ofSets_isEndLike_iff' (p : Player) (s t : Set G) (h : ∀ p, ValidSet (Player.cases s t p))
+    [Small s] [Small t] : Form.IsEndLike p !{s | t}'h ↔ Moves.moves p !{s | t}'h = ∅
   ofSets_moves_of_not_isEndLike' (g : G)
-    [Small.{v} (moves .left g)] [Small.{v} (moves .right g)]
-    (h : ∀ p, ¬ IsEndLike p g) : !{fun p => moves p g} = g
+    [Small.{v} (Moves.moves .left g)] [Small.{v} (Moves.moves .right g)]
+    (h : ∀ p, ¬ Form.IsEndLike p g) : !{(fun p => Moves.moves p g)}'(validSet_moves' · g) = g
+
+/--
+Proofs about computable functions take `[Nonempty (LawfulOfSets G)]` instead of
+`[LawfulOfSets G]`: being a proposition, it is erased at runtime, so such functions stay computable
+on form types whose `LawfulOfSets` instance is noncomputable.
+-/
+instance (G : Type (v + 1)) [Form G] [h : LawfulOfSets G] : Nonempty (LawfulOfSets G) := ⟨h⟩
+
+/-- Form types whose option sets may be arbitrary small sets, e.g. not restricted to finite ones. -/
+class AllSetsValid (G : Type (v + 1)) [Form G] [LawfulOfSets G] : Prop where
+  validSet (s : Set G) : ValidSet s
 
 namespace Moves
 
@@ -165,42 +228,7 @@ theorem moves_add (p : Player) (x y : G) : moves p (x + y) = (· + y) '' moves p
 instance instSmallElemMoves (p : Player) (x : G) : Small.{u} (moves p x) := smallElemMoves' p x
 
 @[simp]
-theorem moves_ofSets (p : Player) (st : Player → Set G) [Small.{u} (st .left)] [Small.{u} (st .right)] : moves p !{st}= st p := moves_ofSets' p st
-
-@[simp]
-theorem isEnd_ofSets {p : Player} {st : Player → Set G}
-    [Small.{u} (st .left)] [Small.{u} (st .right)] : IsEnd p !{st} ↔ st p = ∅ := by
-  simp [isEnd_def]
-
-/-- Away from end-like positions, a form is determined by its sets of moves. -/
-theorem ofSets_moves_of_not_isEndLike {g : G} (h : ∀ p, ¬ IsEndLike p g) :
-    !{fun p => moves p g} = g :=
-  ofSets_moves_of_not_isEndLike' g h
-
-@[simp high]
-theorem leftMoves_ofSets (s t : Set G) [Small.{u} s] [Small.{u} t] : moves .left !{s | t} = s :=
-  moves_ofSets ..
-
-@[simp high]
-theorem rightMoves_ofSets (s t : Set G) [Small.{u} s] [Small.{u} t] : moves .right !{s | t} = t :=
-  moves_ofSets ..
-
-@[simp]
-theorem ofSets_inj' {st₁ st₂ : Player → Set G}
-    [Small (st₁ .left)] [Small (st₁ .right)] [Small (st₂ .left)] [Small (st₂ .right)] :
-    !{st₁} = !{st₂} ↔ st₁ = st₂ := ofSets_inj''
-
-theorem ofSets_inj {s₁ s₂ t₁ t₂ : Set G} [Small s₁] [Small s₂] [Small t₁] [Small t₂] :
-    !{s₁ | t₁} = !{s₂ | t₂} ↔ s₁ = s₂ ∧ t₁ = t₂ := by
-  simp
-
-instance : Zero G := ⟨!{fun _ ↦ ∅}⟩
-
-theorem zero_def : (0 : G) = !{fun _ ↦ ∅} := rfl
-
-@[simp]
-theorem moves_zero (p : Player) : moves p (0 : G) = ∅ := by
-  simp [zero_def]
+theorem moves_zero (p : Player) : moves p (0 : G) = ∅ := moves_zero' p
 
 @[simp]
 theorem isEnd_zero {p : Player} : IsEnd p (0 : G) := moves_zero p
@@ -214,28 +242,13 @@ def IsZeroLike (g : G) : Prop := ∀ p, IsEnd p g
 @[simp]
 theorem isZeroLike_zero : IsZeroLike (0 : G) := fun _ => isEnd_zero
 
-@[simp]
-theorem neg_ofSets (s t : Set G) [Small s] [Small t] : -!{s | t} = !{-t | -s} := neg_ofSets'' s t
-
-@[simp]
-theorem neg_ofSets_const (s : Set G) [Small s] :
-    -!{fun _ ↦ s} = !{fun _ ↦ -s} := by
-  rw [ofSets_eq_ofSets_cases, ofSets_eq_ofSets_cases]
-  simp
-  funext p
-  cases p <;> rfl
-
 instance : NegZeroClass G where
-  neg_zero := by simp only [zero_def, neg_ofSets_const, Set.neg_empty]
+  neg_zero := neg_zero'
 
 instance : Inhabited G := ⟨0⟩
 
-instance : One G := ⟨!{{0} | ∅}⟩
-
-theorem one_def : (1 : G) = !{{0} | ∅} := rfl
-
-@[simp] theorem leftMoves_one : moves .left (1 : G) = {0} := leftMoves_ofSets ..
-@[simp] theorem rightMoves_one : moves .right (1 : G) = ∅ := rightMoves_ofSets ..
+@[simp] theorem leftMoves_one : moves .left (1 : G) = {0} := leftMoves_one'
+@[simp] theorem rightMoves_one : moves .right (1 : G) = ∅ := rightMoves_one'
 
 @[simp]
 theorem moves_small (p : Player) (x : G) : Small.{u} (moves p x) :=
@@ -558,71 +571,34 @@ theorem natCast_isEnd_right (n : ℕ) : IsEnd .right (n : G) := by
                             Set.image_empty, rightMoves_one, Set.union_self]
 
 @[simp]
-theorem ofSets_isEndLike_iff {p : Player} {s t : Set G} [Small s] [Small t]
-    : IsEndLike p !{s | t} ↔ IsEnd p !{s | t} := ofSets_isEndLike_iff' p s t
-
-theorem ofSets_add_ofSets
-    (s₁ t₁ s₂ t₂ : Set G) [Small s₁] [Small t₁] [Small s₂] [Small t₂] :
-    !{s₁ | t₁} + !{s₂ | t₂} =
-      !{(· + !{s₂ | t₂}) '' s₁ ∪ (!{s₁ | t₁} + ·) '' s₂ |
-        (· + !{s₂ | t₂}) '' t₁ ∪ (!{s₁ | t₁} + ·) '' t₂} := ofSets_add_ofSets'' s₁ t₁ s₂ t₂
-
-theorem ofSets_add_ofSets' (st₁ st₂ : Player → Set G)
-    [Small (st₁ .left)] [Small (st₂ .left)] [Small (st₁ .right)] [Small (st₂ .right)] :
-    !{st₁} + !{st₂} =
-      !{fun p ↦ (· + !{st₂}) '' st₁ p ∪ (!{st₁} + ·) '' st₂ p} := by
-  rw [ofSets_eq_ofSets_cases, ofSets_eq_ofSets_cases st₂, ofSets_eq_ofSets_cases (fun _ ↦ _ ∪ _),
-    ofSets_add_ofSets]
-
-theorem natCast_add_one_ofSets {n : ℕ} : ((n + 1 : ℕ) : G) = !{{(n : G)} | ∅} := by
-  induction n with
-  | zero => simp [one_def]
-  | succ k ih =>
-    rw [Nat.cast_add, ih, Nat.cast_one, one_def, ofSets_add_ofSets]
-    simp only [Set.image_singleton, add_zero, Set.union_singleton, Set.image_empty, Set.union_self,
-               ofSets_inj', Player.cases_inj, and_true]
-    rw [<-one_def, <-Nat.cast_one, <-Nat.cast_add, ih]
-    simp only [Set.mem_singleton_iff, Set.insert_eq_of_mem]
+theorem not_isEndLike_left_one : ¬IsEndLike .left (1 : G) := not_isEndLike_left_one'
 
 @[simp]
 theorem natCast_isEndLike_iff {p : Player} {n : ℕ}
     : IsEndLike p (n : G) ↔ IsEnd p (n : G) := by
-  match n with
-  | 0 =>
-    rw [Nat.cast_zero]
-    nth_rw 1 [zero_def]
-    simp only [isEnd_zero, iff_true]
-    refine isEndLike_of_isEnd ?_
-    rw [<-zero_def]
-    exact isEnd_zero
-  | m + 1 =>
-    rw [natCast_add_one_ofSets]
-    simp
+  refine ⟨fun h ↦ ?_, isEndLike_of_isEnd⟩
+  cases p
+  · induction n with
+    | zero => simp
+    | succ k ih =>
+      rw [Nat.cast_succ, IsEndLike.add_iff] at h
+      exact absurd h.2 not_isEndLike_left_one
+  · exact rightMoves_natCast n
 
 @[simp]
 theorem one_isEndLike_right : IsEndLike .right (1 : G) := by
   rw [<-Nat.cast_one, natCast_isEndLike_iff, Nat.cast_one]
   exact one_isEnd_right
 
-@[simp]
-theorem not_isEndLike_left_one : ¬IsEndLike .left (1 : G) := by
-  rw [<-Nat.cast_one, natCast_isEndLike_iff, Nat.cast_one, one_def, isEnd_def]
-  simp only [moves_ofSets, Player.cases, Set.singleton_ne_empty, not_false_eq_true]
-
 theorem natCast_ext {k m : ℕ}
     (h_moves : ∀ p, ∀ gp, gp ∈ moves p (k : G) ↔ gp ∈ moves p (m : G)) : (k : G) = (m : G) := by
-  match k with
-  | 0 =>
-    match m with
-    | 0 => rfl
-    | y + 1 =>
-      simp [natCast_add_one_ofSets, zero_def] at h_moves
-  | x + 1 =>
-    match m with
-    | 0 => simp [natCast_add_one_ofSets, zero_def] at h_moves
-    | y + 1 =>
-      simp [natCast_add_one_ofSets] at h_moves
-      simpa [natCast_add_one_ofSets]
+  match k, m with
+  | 0, 0 => rfl
+  | 0, y + 1 => simpa using h_moves .left y
+  | x + 1, 0 => simpa using h_moves .left x
+  | x + 1, y + 1 =>
+    have h : (x : G) = y := by simpa using h_moves .left x
+    simp [h]
 
 @[simp]
 theorem isEnd_left_natCast_iff {n : ℕ} : IsEnd .left (n : G) ↔ n = 0 := by
@@ -645,7 +621,7 @@ theorem isEnd_left_intCast_iff {n : ℤ} : IsEnd Player.left (n : G) ↔ n ≤ 0
     | .negSucc n => exact Int.negSucc_le_zero n
   · match n with
     | .ofNat n => simpa using h1
-    | .negSucc n => simp [Form.intCast_negSucc, one_def, isEnd_def]
+    | .negSucc n => simp [Form.intCast_negSucc, isEnd_def]
 
 @[simp]
 theorem isEnd_right_intCast_iff {n : ℤ} : IsEnd Player.right (n : G) ↔ 0 ≤ n := by
@@ -765,5 +741,180 @@ theorem mem_rightMoves_natSub_add {a b : ℕ} {y g' : G} :
   · rintro (⟨ b', rfl, rfl⟩ | ⟨yr, hyr, rfl⟩) <;> simp [sub_eq_add_neg, moves_add, moves_neg]
     · exact Or.inl ⟨_, Or.inl rfl, rfl⟩
     · exact Or.inr ⟨yr, hyr, rfl⟩
+
+section LawfulOfSets
+
+open LawfulOfSets
+
+variable [LawfulOfSets G]
+
+theorem validSet_moves (p : Player) (x : G) : ValidSet (moves p x) := validSet_moves' p x
+
+theorem validSet_empty : ValidSet (∅ : Set G) := validSet_empty'
+
+theorem validSet_singleton (x : G) : ValidSet {x} := validSet_singleton' x
+
+theorem validSet_union {s t : Set G} (hs : ValidSet s) (ht : ValidSet t) : ValidSet (s ∪ t) :=
+  validSet_union' hs ht
+
+theorem validSet_image {s : Set G} (f : G → G) (hs : ValidSet s) : ValidSet (f '' s) :=
+  validSet_image' f hs
+
+theorem validSet_mono {s t : Set G} (hst : s ⊆ t) (ht : ValidSet t) : ValidSet s :=
+  validSet_of_subset' hst ht
+
+theorem validSet_insert (x : G) {s : Set G} (hs : ValidSet s) : ValidSet (insert x s) := by
+  rw [Set.insert_eq]; exact validSet_union (validSet_singleton x) hs
+
+theorem validSet_diff {s : Set G} (t : Set G) (hs : ValidSet s) : ValidSet (s \ t) :=
+  validSet_mono Set.diff_subset hs
+
+theorem validSet_inter_left {s : Set G} (t : Set G) (hs : ValidSet s) : ValidSet (s ∩ t) :=
+  validSet_mono Set.inter_subset_left hs
+
+theorem validSet_sep {s : Set G} (P : G → Prop) (hs : ValidSet s) : ValidSet {x ∈ s | P x} :=
+  validSet_mono (Set.sep_subset s P) hs
+
+theorem validSet_neg {s : Set G} (hs : ValidSet s) : ValidSet (-s) := by
+  rw [← Set.image_neg_eq_neg]; exact validSet_image _ hs
+
+theorem validSet_pair (x y : G) : ValidSet {x, y} :=
+  validSet_insert x (validSet_singleton y)
+
+theorem validSet_range_moves (p : Player) (x : G) (f : moves p x → G) :
+    ValidSet (Set.range f) := by
+  classical
+  have : Set.range f = (fun y ↦ if h : y ∈ moves p x then f ⟨y, h⟩ else y) '' moves p x := by
+    ext z
+    simp only [Set.mem_range, Set.mem_image]
+    constructor
+    · rintro ⟨⟨y, hy⟩, rfl⟩; exact ⟨y, hy, by simp [hy]⟩
+    · rintro ⟨y, hy, rfl⟩; exact ⟨⟨y, hy⟩, by simp [hy]⟩
+  rw [this]; exact validSet_image _ (validSet_moves p x)
+
+theorem validSet_ite (c : Prop) [Decidable c] {s t : Set G} (hs : ValidSet s) (ht : ValidSet t) :
+    ValidSet (if c then s else t) := by
+  split <;> assumption
+
+theorem validSet_of_finite {s : Set G} (hs : s.Finite) : ValidSet s := by
+  refine Set.Finite.induction_on (motive := fun s _ ↦ ValidSet s) s hs validSet_empty ?_
+  intro a s _ _ ih
+  exact validSet_insert a ih
+
+theorem validSet_left_of_cases {s t : Set G} (h : ∀ p, ValidSet (Player.cases s t p)) :
+    ValidSet s := h .left
+
+theorem validSet_right_of_cases {s t : Set G} (h : ∀ p, ValidSet (Player.cases s t p)) :
+    ValidSet t := h .right
+
+macro "valid_set" : tactic =>
+  `(tactic| first
+    | trivial
+    | assumption
+    | exact validSet_moves _ _
+    | exact validSet_empty
+    | exact validSet_singleton _
+    | (simp only [Player.cases]; done)
+    | solve_by_elim (maxDepth := 12) [validSet_moves, validSet_empty, validSet_singleton,
+        validSet_union, validSet_image, validSet_insert, validSet_diff, validSet_inter_left,
+        validSet_sep, validSet_neg, validSet_pair, validSet_range_moves, validSet_ite, validSet_left_of_cases,
+        validSet_right_of_cases, True.intro])
+
+macro_rules
+  | `(tactic| of_sets_tactic) =>
+    `(tactic| first
+      | exact fun _ ↦ AllSetsValid.validSet _
+      | (intro _; trivial)
+      | (intro p; cases p <;> simp only [Player.cases] <;> valid_set)
+      | valid_set)
+
+@[simp]
+theorem moves_ofSets (p : Player) (st : Player → Set G) {h : ∀ p, ValidSet (st p)}
+    [Small.{u} (st .left)] [Small.{u} (st .right)] : moves p !{st}'h = st p :=
+  moves_ofSets' p st h
+
+@[simp]
+theorem isEnd_ofSets {p : Player} {st : Player → Set G} {h : ∀ p, ValidSet (st p)}
+    [Small.{u} (st .left)] [Small.{u} (st .right)] : IsEnd p !{st}'h ↔ st p = ∅ := by
+  simp [isEnd_def]
+
+/-- Away from end-like positions, a form is determined by its sets of moves. -/
+theorem ofSets_moves_of_not_isEndLike {g : G} (h : ∀ p, ¬ IsEndLike p g) :
+    !{fun p => moves p g}'(validSet_moves · g) = g :=
+  ofSets_moves_of_not_isEndLike' g h
+
+theorem ofSets_leftMoves_rightMoves_of_not_isEndLike {g : G} (h : ∀ p, ¬ IsEndLike p g) :
+    !{moves .left g | moves .right g} = g := by
+  conv_rhs => rw [← ofSets_moves_of_not_isEndLike h, ofSets_eq_ofSets_cases]
+
+@[simp high]
+theorem leftMoves_ofSets (s t : Set G) {h : ∀ p, ValidSet (Player.cases s t p)}
+    [Small.{u} s] [Small.{u} t] : moves .left !{s | t}'h = s :=
+  moves_ofSets ..
+
+@[simp high]
+theorem rightMoves_ofSets (s t : Set G) {h : ∀ p, ValidSet (Player.cases s t p)}
+    [Small.{u} s] [Small.{u} t] : moves .right !{s | t}'h = t :=
+  moves_ofSets ..
+
+@[simp]
+theorem ofSets_inj' {st₁ st₂ : Player → Set G} {h₁ : ∀ p, ValidSet (st₁ p)}
+    {h₂ : ∀ p, ValidSet (st₂ p)}
+    [Small (st₁ .left)] [Small (st₁ .right)] [Small (st₂ .left)] [Small (st₂ .right)] :
+    !{st₁}'h₁ = !{st₂}'h₂ ↔ st₁ = st₂ := ofSets_inj'' h₁ h₂
+
+theorem ofSets_inj {s₁ s₂ t₁ t₂ : Set G} {h₁ : ∀ p, ValidSet (Player.cases s₁ t₁ p)}
+    {h₂ : ∀ p, ValidSet (Player.cases s₂ t₂ p)} [Small s₁] [Small s₂] [Small t₁] [Small t₂] :
+    !{s₁ | t₁}'h₁ = !{s₂ | t₂}'h₂ ↔ s₁ = s₂ ∧ t₁ = t₂ := by
+  simp
+
+theorem zero_def : (0 : G) = !{fun _ ↦ ∅} := zero_def'
+
+theorem one_def : (1 : G) = !{{0} | ∅} := one_def'
+
+@[simp]
+theorem neg_ofSets (s t : Set G) {h : ∀ p, ValidSet (Player.cases s t p)} [Small s] [Small t] :
+    -!{s | t}'h = !{-t | -s} := neg_ofSets'' s t h
+
+@[simp]
+theorem neg_ofSets_const (s : Set G) {h : ∀ p, ValidSet ((fun _ ↦ s) p)} [Small s] :
+    -!{fun _ ↦ s}'h = !{fun _ ↦ -s}'(fun _ ↦ validSet_neg (h .left)) := by
+  rw [ofSets_eq_ofSets_cases, ofSets_eq_ofSets_cases]
+  simp
+  funext p
+  cases p <;> rfl
+
+@[simp]
+theorem ofSets_isEndLike_iff {p : Player} {s t : Set G} {h : ∀ p, ValidSet (Player.cases s t p)}
+    [Small s] [Small t] : IsEndLike p !{s | t}'h ↔ IsEnd p !{s | t}'h :=
+  ofSets_isEndLike_iff' p s t h
+
+theorem ofSets_add_ofSets (s₁ t₁ s₂ t₂ : Set G) {h₁ : ∀ p, ValidSet (Player.cases s₁ t₁ p)}
+    {h₂ : ∀ p, ValidSet (Player.cases s₂ t₂ p)} [Small s₁] [Small t₁] [Small s₂] [Small t₂] :
+    !{s₁ | t₁}'h₁ + !{s₂ | t₂}'h₂ =
+      !{(· + !{s₂ | t₂}'h₂) '' s₁ ∪ (!{s₁ | t₁}'h₁ + ·) '' s₂ |
+        (· + !{s₂ | t₂}'h₂) '' t₁ ∪ (!{s₁ | t₁}'h₁ + ·) '' t₂} :=
+  ofSets_add_ofSets'' s₁ t₁ s₂ t₂ h₁ h₂
+
+theorem ofSets_add_ofSets' (st₁ st₂ : Player → Set G) {h₁ : ∀ p, ValidSet (st₁ p)}
+    {h₂ : ∀ p, ValidSet (st₂ p)}
+    [Small (st₁ .left)] [Small (st₂ .left)] [Small (st₁ .right)] [Small (st₂ .right)] :
+    !{st₁}'h₁ + !{st₂}'h₂ =
+      !{fun p ↦ (· + !{st₂}'h₂) '' st₁ p ∪ (!{st₁}'h₁ + ·) '' st₂ p}'(fun p ↦
+        validSet_union (validSet_image _ (h₁ p)) (validSet_image _ (h₂ p))) := by
+  rw [ofSets_eq_ofSets_cases, ofSets_eq_ofSets_cases st₂, ofSets_eq_ofSets_cases (fun _ ↦ _ ∪ _),
+    ofSets_add_ofSets]
+
+theorem natCast_add_one_ofSets {n : ℕ} : ((n + 1 : ℕ) : G) = !{{(n : G)} | ∅} := by
+  induction n with
+  | zero => simp [one_def]
+  | succ k ih =>
+    conv_lhs => rw [Nat.cast_add, ih, Nat.cast_one, one_def, ofSets_add_ofSets]
+    simp only [Set.image_singleton, add_zero, Set.union_singleton, Set.image_empty, Set.union_self,
+               ofSets_inj', Player.cases_inj, and_true]
+    rw [<-ih, <-one_def, <-Nat.cast_one, <-Nat.cast_add]
+    simp only [Set.mem_singleton_iff, Set.insert_eq_of_mem]
+
+end LawfulOfSets
 
 end Form

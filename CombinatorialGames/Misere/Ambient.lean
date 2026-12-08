@@ -10,7 +10,7 @@ public import CombinatorialGames.Misere.Separation
 
 universe u
 
-variable {G : Type (u + 1)} [Form G]
+variable {G : Type (u + 1)} [Form G] [LawfulOfSets G]
 
 open Form
 open Classical
@@ -60,6 +60,7 @@ private lemma rightSeparatorLeftSet_short {r h : G} (h_root_short : IsShort r) (
   · exact h_root_short
   · exact Adjoint.short_rootedAdjoint h_root_short (IsShort.of_mem_moves hh hr.prop)
 
+omit [LawfulOfSets G] in
 private lemma downlinkZero_finite (r : G) (p : Player) (g h : G) :
     (Separation.downlinkZero r p g h).Finite := by
   unfold Separation.downlinkZero

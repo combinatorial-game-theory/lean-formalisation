@@ -16,15 +16,15 @@ open Form
 
 public section
 
-class ClosedUnderDicotic (IsAmbient : G → Prop) (A : G → Prop) where
-  closed_dicotic (B C : Set G) [Small B] [Small C]
+class ClosedUnderDicotic [LawfulOfSets G] (IsAmbient : G → Prop) (A : G → Prop) where
+  closed_dicotic (B C : Set G) {hv : ∀ p, ValidSet (Player.cases B C p)} [Small B] [Small C]
       (hB : ∀ b ∈ B, A b) (hC : ∀ c ∈ C, A c) :
-    B.Nonempty → C.Nonempty → IsAmbient (!{B | C} : G) → A (!{B | C} : G)
+    B.Nonempty → C.Nonempty → IsAmbient (!{B | C}'hv : G) → A (!{B | C}'hv : G)
 
-abbrev ClosedUnderLongDicotic (A : G → Prop) :=
+abbrev ClosedUnderLongDicotic [LawfulOfSets G] (A : G → Prop) :=
   ClosedUnderDicotic IsLong A
 
-abbrev ClosedUnderShortDicotic (A : G → Prop) :=
+abbrev ClosedUnderShortDicotic [LawfulOfSets G] (A : G → Prop) :=
   ClosedUnderDicotic IsShort A
 
 instance : ClosedUnderAdd (IsShort (G := G)) where
@@ -33,8 +33,8 @@ instance : ClosedUnderAdd (IsShort (G := G)) where
 instance : Hereditary (IsShort (G := G)) where
   has_option := IsShort.isOption
 
-instance : ClosedUnderDicotic (IsShort (G := G)) (IsShort (G := G)) where
-  closed_dicotic _ _ _ _ _ _ _ _ hShort := hShort
+instance [LawfulOfSets G] : ClosedUnderDicotic (IsShort (G := G)) (IsShort (G := G)) where
+  closed_dicotic _ _ _ _ _ _ _ _ _ hShort := hShort
 
 namespace Form.ClosedUnderAdd
 
@@ -210,6 +210,8 @@ end Form
 
 namespace ClosedUnderDicotic
 
+variable [LawfulOfSets G]
+
 theorem bypass_mem {IsAmbient A : GameForm → Prop} [Hereditary A]
     [ClosedUnderDicotic IsAmbient A] {p : Player} {g k x h : GameForm} (hg : A g)
     (hk : k ∈ moves p g) (hx : x ∈ moves (-p) k)
@@ -238,7 +240,7 @@ theorem bypass_mem {IsAmbient A : GameForm → Prop} [Hereditary A]
 theorem sInf_closed (IsAmbient : G → Prop) {S : Set (G → Prop)}
     (hS : ∀ A ∈ S, ClosedUnderDicotic IsAmbient A) :
     ClosedUnderDicotic IsAmbient (sInf S) where
-  closed_dicotic B C _ _ hB hC hBne hCne hAmbient := by
+  closed_dicotic B C _ _ _ hB hC hBne hCne hAmbient := by
     simp only [sInf_apply, iInf_Prop_eq] at hB hC ⊢
     intro P
     haveI : ClosedUnderDicotic IsAmbient (fun x => P.1 x) := hS P P.2
@@ -273,10 +275,11 @@ instance closure_closed (IsAmbient : G → Prop) (A : G → Prop) :
   simpa only [ClosureOperator.ofCompletePred_isClosed] using
     (closureOperator IsAmbient).isClosed_closure A
 
-theorem dicotic_mem_closure {IsAmbient A : G → Prop} (B C : Set G) [Small B] [Small C]
+theorem dicotic_mem_closure {IsAmbient A : G → Prop} (B C : Set G)
+    {hv : ∀ p, ValidSet (Player.cases B C p)} [Small B] [Small C]
     (hB : ∀ b ∈ B, closure IsAmbient A b) (hC : ∀ c ∈ C, closure IsAmbient A c)
-    (hBne : B.Nonempty) (hCne : C.Nonempty) (hAmbient : IsAmbient (!{B | C} : G)) :
-    closure IsAmbient A (!{B | C} : G) :=
+    (hBne : B.Nonempty) (hCne : C.Nonempty) (hAmbient : IsAmbient (!{B | C}'hv : G)) :
+    closure IsAmbient A (!{B | C}'hv : G) :=
   ClosedUnderDicotic.closed_dicotic B C hB hC hBne hCne hAmbient
 
 theorem closure_min {IsAmbient A B : G → Prop} (hAB : A ≤ B)

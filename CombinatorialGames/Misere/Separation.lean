@@ -27,7 +27,7 @@ a universe (which may or may not be `Short`).
 
 universe u
 
-variable {G : Type (u + 1)} [Form G]
+variable {G : Type (u + 1)} [Form G] [LawfulOfSets G]
 
 open Form
 open Form.Misere.Adjoint
@@ -50,6 +50,7 @@ the sets were short universes.
   ∃ t, A t ∧ ¬WinsGoingFirst .left (g + t) ∧
     ¬WinsGoingFirst .right (h + t)
 
+omit [LawfulOfSets G] in
 private theorem downlinked_neg_of {A : G → Prop} [ClosedUnderNeg A] {g h : G}
     (H : Downlinked A (-h) (-g)) : Downlinked A g h := by
   obtain ⟨t, h_t_mem, h_ht_win_left, h_gt_win_right⟩ := H
@@ -65,6 +66,7 @@ private theorem downlinked_neg_of {A : G → Prop} [ClosedUnderNeg A] {g h : G}
     rw [heq, winsGoingFirst_neg_iff] at h_ht_win_right
     simpa using h_ht_win_right
 
+omit [LawfulOfSets G] in
 protected theorem Downlinked.neg_iff {A : G → Prop} [ClosedUnderNeg A] {g h : G} :
     Downlinked A (-h) (-g) ↔ Downlinked A g h := by
   constructor
@@ -73,6 +75,7 @@ protected theorem Downlinked.neg_iff {A : G → Prop} [ClosedUnderNeg A] {g h : 
     rw [←neg_neg g, ←neg_neg h] at h1
     exact downlinked_neg_of h1
 
+omit [LawfulOfSets G] in
 theorem downlinked_of_downlinked_misereEQ_left {A : G → Prop}
     {g h k : G} (h_eq : g =m A k) (h_down : Downlinked A g h) :
     Downlinked A k h := by
@@ -81,6 +84,7 @@ theorem downlinked_of_downlinked_misereEQ_left {A : G → Prop}
   refine ⟨t, h_t_mem, ?_, h_right⟩
   rwa [<-misereOutcome_eq_winsGoingFirst_iff (h_eq t h_t_mem)]
 
+omit [LawfulOfSets G] in
 theorem downlinked_of_downlinked_misereEQ_right {A : G → Prop}
     {g h k : G} (h_eq : h =m A k) (h_down : Downlinked A g h) :
     Downlinked A g k := by
@@ -119,6 +123,7 @@ $\operatorname{o_R}(H+X)=\mathscr{L}$. (See `AreSeparating`.)
 abbrev AreRightSeparating (A : G → Prop) (g h : G) : Prop :=
   AreSeparating A .right g h
 
+omit [LawfulOfSets G] in
 /--
 We have `g ≥ h` modulo `A` exactly when `g` and `h` are neither Left- nor
 Right-separating.
@@ -179,6 +184,7 @@ theorem misereGE_iff_not_separating {A : G → Prop} {g h : G} :
           rw [hh] at h_out
           cases h_out
 
+omit [LawfulOfSets G] in
 /--
 Negation of `misereGE_iff_not_separating`.
 -/
@@ -375,6 +381,10 @@ abbrev downlinkLeftSet (r g h : G) (y : moves .right h → G) : Set G :=
 abbrev downlinkRightSet (r g h : G) (x : moves .left g → G) : Set G :=
   downlinkOptions r .right h g x
 
+theorem validSet_downlinkOptions (r : G) (p : Player) (g h : G) (z : moves (-p) h → G) :
+    ValidSet (downlinkOptions r p g h z) := by
+  unfold downlinkOptions downlinkZero; valid_set
+
 lemma downlinkOptions_nonempty
     (r : G) (p : Player) (g h : G) (z : moves (-p) h → G) :
     (downlinkOptions r p g h z).Nonempty := by
@@ -419,7 +429,8 @@ options of $G$ and $H$ respectively.)
 noncomputable abbrev downlinkWitness
     (r g h : G) (x : moves .left g → G) (y : moves .right h → G)
     [Small (downlinkLeftSet r g h y)] [Small (downlinkRightSet r g h x)] : G :=
-  !{downlinkLeftSet r g h y | downlinkRightSet r g h x}
+  !{downlinkLeftSet r g h y | downlinkRightSet r g h x}'(by
+    rintro (_ | _) <;> exact validSet_downlinkOptions ..)
 
 lemma downlinked_of_downlinkWitness_mem
     {A IsAmbient : G → Prop} [Hereditary IsAmbient] {r g h : G}
@@ -483,6 +494,7 @@ lemma downlinked_of_downlinkWitness_mem
         have hwin : WinsGoingFirst .left (h + r) := h_isRoot hh hz.left
         simpa [htr_zero] using hwin
 
+omit [LawfulOfSets G] in
 /--
 If $G$ and $H$ are `AreRightSeparating`, then $\overline{H}$ and $\overline{G}$
 must be `AreLeftSeparating`.
@@ -501,6 +513,7 @@ lemma leftSeparating_neg_of_rightSeparating {A : G → Prop} [ClosedUnderNeg A]
       (winsGoingFirst_neg_iff (g + y) .left).mpr hgy
     simpa [neg_add_rev, add_comm] using h_win
 
+omit [LawfulOfSets G] in
 /--
 If $\overline{H}$ and $\overline{G}$ are `AreRightSeparating`, then $G$ and $H$
 must be `AreLeftSeparating`.

@@ -139,7 +139,7 @@ theorem waitingGame_succ_ne_zero (n : ℕ) : waitingGame (n + 1) ≠ 0 := by
   exact absurd (h ▸ Set.mem_insert (0 : GameForm) _) (Set.notMem_empty _)
 
 private theorem lde_promain : Promain (IsShort (G := GameForm)) ShortDeadEnding :=
-  @Promain.of_universe GameForm (inferInstance : Form GameForm) IsShort ShortDeadEnding
+  @Promain.of_universe GameForm (inferInstance : Form GameForm) inferInstance IsShort ShortDeadEnding
     instAmbientIsShort inferInstance
 
 /--

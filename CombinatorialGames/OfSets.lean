@@ -24,20 +24,26 @@ class OfSets (α : Type (u + 1)) (Valid : outParam ((Player → Set α) → Prop
 export OfSets (ofSets)
 
 @[inherit_doc OfSets.ofSets]
-macro "!{" st:term "}'" h:term:max : term => `(OfSets.ofSets $st $h)
+macro:max "!{" st:term "}'" h:term:max : term => `(OfSets.ofSets $st $h)
 
 @[inherit_doc OfSets.ofSets]
-macro "!{" s:term " | " t:term "}'" h:term:max : term => `(!{Player.cases $s $t}'$h)
+macro:max "!{" s:term " | " t:term "}'" h:term:max : term => `(!{Player.cases $s $t}'$h)
 
-macro "of_sets_tactic" : tactic =>
-  `(tactic| first
-    | done
-    | trivial
-    | assumption
-    | aesop
-    | fail "failed to prove sets are valid, try to use `!{st}'h` notation instead, \
-where `h` is a proof that sets are valid"
-   )
+/--
+Proves that option sets are valid. Form types with nontrivial validity extend it with
+`macro_rules | `(tactic| of_sets_tactic) => ...`.
+-/
+syntax "of_sets_tactic" : tactic
+
+macro_rules
+  | `(tactic| of_sets_tactic) =>
+    `(tactic| first
+      | done
+      | trivial
+      | assumption
+      | aesop
+      | fail "failed to prove sets are valid, try to use `!{st}'h` notation instead, \
+where `h` is a proof that sets are valid")
 
 @[inherit_doc OfSets.ofSets]
 macro:max "!{" st:term "}" : term => `(!{$st}'(by of_sets_tactic))

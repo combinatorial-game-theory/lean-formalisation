@@ -1228,8 +1228,8 @@ theorem exists_leftMove_misereGE_zero_of_misereOutcome_add_neg_one_L
     apply PFree.misereOutcome_of_not_winsGoingFirst (Hereditary.of_mem_moves h_g h_gl_mem).isPFree
     exact h_not_win_gl
 
-private theorem intSlashOne_misereOutcome_R {a : ℤ} (h0 : 0 ≤ a) :
-    MisereOutcome (!{{(a : GameForm)} | {1}}) = .R := by
+private theorem intSlashOne_misereOutcome_R {a : ℤ} {h : ∀ p, ValidSet (Player.cases {(a : GameForm)} {1} p)}
+    (h0 : 0 ≤ a) : MisereOutcome (!{{(a : GameForm)} | {1}}'h) = .R := by
   rw [misereOutcome_R_iff_winsGoingFirst]
   apply And.intro
   · refine winsGoingFirst_of_moves ⟨1, ?_⟩

@@ -10,7 +10,7 @@ public import CombinatorialGames.Form.Misere.Outcome
 
 universe u
 
-variable {G : Type (u + 1)} [Form G]
+variable {G : Type (u + 1)} [Form G] [LawfulOfSets G]
 
 open Form
 open Form.Misere.Outcome
@@ -28,12 +28,14 @@ adjoint behave like the standard adjoint in
 abbrev IsRoot (A : G → Prop) (r : G) : Prop :=
   ∀ ⦃p : Player⦄ ⦃d : G⦄, A d → IsEnd p d → WinsGoingFirst p (d + r)
 
+omit [LawfulOfSets G] in
 /--
 Every zero-like form is a root for every set of forms.
 -/
 theorem isRoot_of_isZeroLike (A : G → Prop) {r : G} (hr : IsZeroLike r) : IsRoot A r :=
   fun _ _ _ hd => winsGoingFirst_of_isEnd (IsEnd.add_iff.mpr ⟨hd, hr _⟩)
 
+omit [LawfulOfSets G] in
 /--
 `0` is a root for every set of forms: adding `0` to an end yields an end.
 -/

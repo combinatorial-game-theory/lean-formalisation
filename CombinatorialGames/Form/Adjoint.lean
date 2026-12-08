@@ -13,6 +13,10 @@ public section
 
 namespace Form
 
+section
+
+variable {G : Type (u + 1)} [Form G] [LawfulOfSets G]
+
 open Classical in
 /--
 $\def\form<#1>[#2]{\left\{#1 \mid #2\right\}}\def\adjr#1{\operatorname{adj}_r\left(#1\right)}$
@@ -36,7 +40,7 @@ $$
 Taking `r = 0` recovers the standard `adjoint`.
 -/
 @[expose]
-noncomputable def rootedAdjoint {G : Type (u + 1)} [Form G] (r g : G) : G :=
+noncomputable def rootedAdjoint (r g : G) : G :=
   have := moves_small.{u} .left g
   have := moves_small.{u} .right g
   if IsEnd .left g ∧ IsEnd .right g then !{{r} | {r}}
@@ -73,7 +77,7 @@ impartial _mate_ due to [Conway (p. 147)][conway:NumbersAndGames:2001].
 It is the special case of `rootedAdjoint` with root `0`.
 -/
 @[expose]
-noncomputable def adjoint {G : Type (u + 1)} [Form G] (g : G) : G :=
+noncomputable def adjoint {G : Type (u + 1)} [Form G] [LawfulOfSets G] (g : G) : G :=
   rootedAdjoint 0 g
 
 @[inherit_doc adjoint]
@@ -86,7 +90,7 @@ open Classical in
 The defining equation of `adjoint`, for when things like `unfold adjoint` (now
 just `rootedAdjoint 0`) won't expose the cases.
 -/
-theorem adjoint_def {G : Type (u + 1)} [Form G] (g : G) :
+theorem adjoint_def {G : Type (u + 1)} [Form G] [LawfulOfSets G] (g : G) :
     g° = if IsEnd .left g ∧ IsEnd .right g then !{{0} | {0}}
       else if IsEnd .left g then !{Set.range fun gr : moves .right g => (gr : G)° | {0}}
       else if IsEnd .right g then !{{0} | Set.range fun gl : moves .left g => (gl : G)°}
@@ -95,9 +99,11 @@ theorem adjoint_def {G : Type (u + 1)} [Form G] (g : G) :
   rw [adjoint, rootedAdjoint]
   rfl
 
+end
+
 namespace Adjoint
 
-variable {G : Type (u + 1)} [Form G]
+variable {G : Type (u + 1)} [Form G] [LawfulOfSets G]
 
 theorem rootedAdjoint_zero (r : G) : rootedAdjoint r (0 : G) = !{{r} | {r}} := by
   unfold rootedAdjoint

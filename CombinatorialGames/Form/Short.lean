@@ -135,10 +135,10 @@ protected theorem zero : IsShort (0 : G) := by
 instance : HasZero IsShort (G := G) where
   has_zero := IsShort.zero
 
-protected theorem ofSets {s t : Set G} [Small s] [Small t]
+protected theorem ofSets [LawfulOfSets G] {s t : Set G} {h : ∀ p, ValidSet (Player.cases s t p)} [Small s] [Small t]
     (hs_fin : s.Finite) (hs_short : ∀ g ∈ s, IsShort g)
     (ht_fin : t.Finite) (ht_short : ∀ g ∈ t, IsShort g) :
-    IsShort !{s | t} := by
+    IsShort !{s | t}'h := by
   rw [isShort_def]
   intro p
   cases p
@@ -146,7 +146,7 @@ protected theorem ofSets {s t : Set G} [Small s] [Small t]
   · exact ⟨by simpa using ht_fin, by simpa using ht_short⟩
 
 @[simp]
-protected theorem star : IsShort (!{{0} | {0}} : G) := by
+protected theorem star [LawfulOfSets G] : IsShort (!{{0} | {0}} : G) := by
   apply IsShort.ofSets
   · exact Set.finite_singleton 0
   · intro g hg
@@ -161,10 +161,10 @@ protected theorem star : IsShort (!{{0} | {0}} : G) := by
 
 @[simp]
 protected theorem one : IsShort (1 : G) := by
-  rw [one_def, isShort_def]
-  simp only [moves_ofSets, Player.cases, Player.forall, Set.finite_singleton, Set.mem_singleton_iff,
-             forall_eq, IsShort.zero, and_self, Set.finite_empty, Set.mem_empty_iff_false,
-             IsEmpty.forall_iff, implies_true]
+  rw [isShort_def]
+  simp only [Player.forall, leftMoves_one, rightMoves_one, Set.finite_singleton,
+             Set.mem_singleton_iff, forall_eq, IsShort.zero, and_self, Set.finite_empty,
+             Set.mem_empty_iff_false, IsEmpty.forall_iff, implies_true]
 
 protected theorem sub {x y : GameForm} (hx : IsShort x) (hy : IsShort y) : IsShort (x - y) :=
   IsShort.add hx (IsShort.neg hy)

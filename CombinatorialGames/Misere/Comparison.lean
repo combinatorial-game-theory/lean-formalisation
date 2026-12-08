@@ -39,7 +39,7 @@ states that every nonempty, hereditary, dicotically closed set is promain.
 
 universe u
 
-variable {G : Type (u + 1)} [Form G]
+variable {G : Type (u + 1)} [Form G] [LawfulOfSets G]
 
 open Form
 open Form.Misere.Outcome
@@ -86,16 +86,20 @@ comparison.
 
 variable {IsAmbient A : G → Prop}
 
+omit [LawfulOfSets G] in
 theorem Promain.necessary (hp : Promain IsAmbient A) : Promain.Necessary IsAmbient A := by
   intro g h hg hh; exact (hp hg hh).mp
 
+omit [LawfulOfSets G] in
 theorem Promain.sufficient (hp : Promain IsAmbient A) : Promain.Sufficient IsAmbient A := by
   intro g h hg hh; exact (hp hg hh).mpr
 
+omit [LawfulOfSets G] in
 theorem Promain.mk (hn : Promain.Necessary IsAmbient A) (hs : Promain.Sufficient IsAmbient A) :
     Promain IsAmbient A := by
   intro g h hg hh; exact ⟨hn hg hh, hs hg hh⟩
 
+omit [LawfulOfSets G] in
 theorem Promain.iff_necessary_and_sufficient :
     Promain IsAmbient A ↔ Promain.Necessary IsAmbient A ∧ Promain.Sufficient IsAmbient A :=
   ⟨fun hp => ⟨hp.necessary, hp.sufficient⟩, fun ⟨hn, hs⟩ => Promain.mk hn hs⟩
@@ -273,7 +277,7 @@ private theorem downlinkWitness_mem (h_root : A r) (h_sub : A ≤ IsAmbient)
     A (downlinkWitness r g h x y) := by
   let L : Set G := downlinkLeftSet r g h y
   let R : Set G := downlinkRightSet r g h x
-  change A !{L | R}
+  change A (!{L | R}'(by rintro (_ | _) <;> exact validSet_downlinkOptions ..))
   apply ClosedUnderDicotic.closed_dicotic (IsAmbient := IsAmbient)
   · exact downlinkOptions_mem h_root h_sub (p := .left) hg hyA
   · exact downlinkOptions_mem h_root h_sub (p := .right) hh hxA
@@ -410,6 +414,7 @@ section
 
 variable [Downlinking IsAmbient A]
 
+omit [LawfulOfSets G] in
 private lemma not_misereGE_of_right_left_outcomes
     {g h t : G} (hge : g ≥m A h) (ht : A t) (p : Player)
     (hgt : MiserePlayerOutcome (g + t) p = .right)
@@ -418,6 +423,7 @@ private lemma not_misereGE_of_right_left_outcomes
   rw [hgt, hht] at h_cmp
   exact Player.left_le_right h_cmp
 
+omit [LawfulOfSets G] in
 /--
 Comparison forbids downlinking to options: if `g ≥m A h`, then `g` is not
 downlinked to any Left option of `h`.
@@ -439,6 +445,7 @@ theorem not_downlinked_left_option_of_misereGE
     miserePlayerOutcome_of_leftMoves (add_right_mem_moves_add hhl t) hhlt_out
   exact not_misereGE_of_right_left_outcomes hge ht .left hgt_out hht
 
+omit [LawfulOfSets G] in
 /--
 Comparison forbids downlinking to options: if `g ≥m A h`, then no Right option
 of `g` is downlinked to `h`.
@@ -460,6 +467,7 @@ theorem not_downlinked_right_option_of_misereGE
     simp [hht]
   exact not_misereGE_of_right_left_outcomes hge ht .right hgt hht_out
 
+omit [LawfulOfSets G] in
 private lemma maintenance_of_misereGE_downlinking
     {g h : G} (p : Player)
     (hg : IsAmbient g) (hh : IsAmbient h) (hge : g ≥m A h) :
@@ -486,6 +494,7 @@ private lemma maintenance_of_misereGE_downlinking
         exact h_not (Or.inl h_exists)
     exact not_downlinked_right_option_of_misereGE hge hgr h_downlinked
 
+omit [LawfulOfSets G] in
 /--
 If `A` is downlinking, then comparison forces the maintenance–proviso test;
 i.e. `Test` is *necessary* for comparison.
@@ -529,6 +538,7 @@ end
 ### Sufficiency
 -/
 
+omit [LawfulOfSets G] in
 /--
 If `A` is hereditary, then the maintenance–proviso test (`Test`) is sufficient
 for comparison.
@@ -541,6 +551,7 @@ theorem Promain.Sufficient.of_hereditary [Hereditary A] : Promain.Sufficient IsA
 ### Comparison
 -/
 
+omit [LawfulOfSets G] in
 /--
 If `A` is downlinking and hereditary, comparison modulo `A` is characterised by
 the maintenance–proviso test.
@@ -588,6 +599,7 @@ theorem Promain.of_universe [Ambient IsAmbient] [Universe IsAmbient A] :
 
 namespace Maintenance
 
+omit [LawfulOfSets G] in
 /--
 If `B` is a subset of `A`, then any pair of games passing the `A`-maintenance
 necessarily also passes the `B`-maintenance.

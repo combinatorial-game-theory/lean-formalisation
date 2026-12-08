@@ -13,7 +13,7 @@ public import Mathlib.Order.Directed
 
 universe u
 
-variable {G : Type (u + 1)} [Form G]
+variable {G : Type (u + 1)} [Form G] [LawfulOfSets G]
 
 open Form
 
@@ -32,7 +32,7 @@ instance : LongUniverse (IsLong : G → Prop) where
   has_add _ _ _ _ := isLong _
   has_option _ _ := isLong _
   neg_of _ := isLong _
-  closed_dicotic _ _ _ _ _ _ _ _ _ := isLong _
+  closed_dicotic _ _ _ _ _ _ _ _ _ _ := isLong _
   zero_mem := isLong _
   isAmbient_of_mem _ := isLong _
 
@@ -42,7 +42,7 @@ instance : ShortUniverse (IsShort (G := G)) where
 
 namespace Universe
 
-omit [Form G] in
+omit [Form G] [LawfulOfSets G] in
 private theorem sInf_mem_of_forall_mem {IsAmbient : G → Prop} {S : Set (Set.Iic IsAmbient)}
     {g : G} (hAmbient : IsAmbient g) (hS : ∀ A ∈ S, A.1 g) :
     ((sInf S : Set.Iic IsAmbient) : G → Prop) g := by
@@ -52,7 +52,7 @@ private theorem sInf_mem_of_forall_mem {IsAmbient : G → Prop} {S : Set (Set.Ii
   rintro ⟨_, A, hAS, hA⟩
   exact hA ▸ hS A hAS
 
-omit [Form G] in
+omit [Form G] [LawfulOfSets G] in
 private theorem mem_of_sInf_mem {IsAmbient : G → Prop} {S : Set (Set.Iic IsAmbient)}
     {A : Set.Iic IsAmbient} (hAS : A ∈ S) {g : G}
     (hg : ((sInf S : Set.Iic IsAmbient) : G → Prop) g) : A.1 g := by
@@ -84,7 +84,7 @@ theorem sInf_closed (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
     intro U hUS
     haveI : Universe IsAmbient (U : G → Prop) := hS U hUS
     exact ClosedUnderNeg.neg_of (mem_of_sInf_mem hUS hg)
-  closed_dicotic B C _ _ hB hC hBne hCne hAmbient := by
+  closed_dicotic B C _ _ _ hB hC hBne hCne hAmbient := by
     refine sInf_mem_of_forall_mem hAmbient ?_
     intro U hUS
     haveI : Universe IsAmbient (U : G → Prop) := hS U hUS
@@ -174,7 +174,7 @@ theorem iInter {ι : Sort*} (IsAmbient A : ι → G → Prop)
     Hereditary.has_option (hg i) h
   neg_of hg i :=
     ClosedUnderNeg.neg_of (hg i)
-  closed_dicotic B C _ _ hB hC hBne hCne hAmbient i :=
+  closed_dicotic B C _ _ _ hB hC hBne hCne hAmbient i :=
     ClosedUnderDicotic.closed_dicotic B C
       (fun b hb => hB b hb i) (fun c hc => hC c hc i) hBne hCne (hAmbient i)
   zero_mem i :=
@@ -198,10 +198,10 @@ theorem iUnion_of_directed {ι : Sort*} [Nonempty ι] (IsAmbient A : ι → G �
     (h_directed : Directed
       (r := fun P Q : (G → Prop) × (G → Prop) => P.1 ≤ Q.1 ∧ P.2 ≤ Q.2)
       (fun i => (A i, IsAmbient i)))
-    (h_options : ∀ (B C : Set G) [Small B] [Small C],
+    (h_options : ∀ (B C : Set G) (hv : ∀ p, ValidSet (Player.cases B C p)) [Small B] [Small C],
       (∀ b ∈ B, ∃ i, A i b) → (∀ c ∈ C, ∃ i, A i c) →
-      B.Nonempty → C.Nonempty → (∃ i, IsAmbient i (!{B | C} : G)) →
-      ∃ i, (∀ b ∈ B, A i b) ∧ (∀ c ∈ C, A i c) ∧ IsAmbient i (!{B | C} : G)) :
+      B.Nonempty → C.Nonempty → (∃ i, IsAmbient i (!{B | C}'hv : G)) →
+      ∃ i, (∀ b ∈ B, A i b) ∧ (∀ c ∈ C, A i c) ∧ IsAmbient i (!{B | C}'hv : G)) :
     Universe (fun g => ∃ i, IsAmbient i g) (fun g => ∃ i, A i g) where
   has_add g h hg hh := by
     obtain ⟨i, hi⟩ := hg
@@ -214,8 +214,8 @@ theorem iUnion_of_directed {ι : Sort*} [Nonempty ι] (IsAmbient A : ι → G �
   neg_of hg := by
     obtain ⟨i, hi⟩ := hg
     exact ⟨i, ClosedUnderNeg.neg_of hi⟩
-  closed_dicotic B C _ _ hB hC hBne hCne hAmbient := by
-    obtain ⟨i, hBi, hCi, hAmbienti⟩ := h_options B C hB hC hBne hCne hAmbient
+  closed_dicotic B C hv _ _ hB hC hBne hCne hAmbient := by
+    obtain ⟨i, hBi, hCi, hAmbienti⟩ := h_options B C hv hB hC hBne hCne hAmbient
     exact ⟨i, ClosedUnderDicotic.closed_dicotic B C hBi hCi hBne hCne hAmbienti⟩
   zero_mem := by
     obtain ⟨i⟩ := ‹Nonempty ι›
@@ -231,9 +231,9 @@ has the same ambient space.
 theorem iUnion_of_directed_of_fixed_ambient {ι : Sort*} [Nonempty ι]
     (IsAmbient : G → Prop) (A : ι → G → Prop) [∀ i, Universe IsAmbient (A i)]
     (h_directed : Directed (r := (· ≤ ·)) A)
-    (h_options : ∀ (B C : Set G) [Small B] [Small C],
+    (h_options : ∀ (B C : Set G) (hv : ∀ p, ValidSet (Player.cases B C p)) [Small B] [Small C],
       (∀ b ∈ B, ∃ i, A i b) → (∀ c ∈ C, ∃ i, A i c) →
-      B.Nonempty → C.Nonempty → IsAmbient (!{B | C} : G) →
+      B.Nonempty → C.Nonempty → IsAmbient (!{B | C}'hv : G) →
       ∃ i, (∀ b ∈ B, A i b) ∧ (∀ c ∈ C, A i c)) :
     Universe IsAmbient (fun g => ∃ i, A i g) where
   has_add g h hg hh := by
@@ -247,8 +247,8 @@ theorem iUnion_of_directed_of_fixed_ambient {ι : Sort*} [Nonempty ι]
   neg_of hg := by
     obtain ⟨i, hi⟩ := hg
     exact ⟨i, ClosedUnderNeg.neg_of hi⟩
-  closed_dicotic B C _ _ hB hC hBne hCne hAmbient := by
-    obtain ⟨i, hBi, hCi⟩ := h_options B C hB hC hBne hCne hAmbient
+  closed_dicotic B C hv _ _ hB hC hBne hCne hAmbient := by
+    obtain ⟨i, hBi, hCi⟩ := h_options B C hv hB hC hBne hCne hAmbient
     exact ⟨i, ClosedUnderDicotic.closed_dicotic B C hBi hCi hBne hCne hAmbient⟩
   zero_mem := by
     obtain ⟨i⟩ := ‹Nonempty ι›
@@ -257,7 +257,7 @@ theorem iUnion_of_directed_of_fixed_ambient {ι : Sort*} [Nonempty ι]
     obtain ⟨i, hi⟩ := hg
     exact Universe.isAmbient_of_mem hi
 
-omit [Form G] in
+omit [Form G] [LawfulOfSets G] in
 private theorem exists_directed_upper_of_finite {ι : Sort*} [Nonempty ι] (A : ι → G → Prop)
     (h_directed : Directed (r := (· ≤ ·)) A)
     {S : Set G} (hS : S.Finite) (h_mem : ∀ g ∈ S, ∃ i, A i g) :
@@ -318,7 +318,7 @@ theorem iUnion_of_directed {ι : Sort*} [Nonempty ι] (A : ι → G → Prop)
     ShortUniverse (fun g => ∃ i, A i g) where
   toUniverse :=
     Universe.iUnion_of_directed_of_fixed_ambient IsShort A h_directed
-      (fun B C _ _ hB hC _ _ hShort => by
+      (fun B C _ _ _ hB hC _ _ hShort => by
         have hBfin : B.Finite := by
           simpa [Form.moves_ofSets] using IsShort.finite_moves Player.left hShort
         have hCfin : C.Finite := by

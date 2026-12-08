@@ -90,20 +90,46 @@ theorem moveRecOn_eq {motive : α → Sort*} (x)
   rw [moveRecOn, IsWellFounded.fix_eq]
   rfl
 
-variable {G : Type (u + 1)} [Form G]
+/--
+The form type `G` can be built from the options of `g`: this holds for every graph when `G`
+accepts all small option sets, and for graphs with finitely many options in every form type.
+-/
+class ValidFor (g : GameGraph.{v} α) (G : Type (u + 1)) [Form G] [LawfulOfSets G] : Prop where
+  validSet_image (p : Player) (a : α) (f : α → G) : ValidSet (f '' g.moves p a)
+
+instance {G : Type (u + 1)} [Form G] [LawfulOfSets G] [AllSetsValid G] : g.ValidFor G :=
+  ⟨fun _ _ _ ↦ AllSetsValid.validSet _⟩
+
+omit Hl Hr [g.IsWellFounded] in
+theorem ValidFor.of_finite {G : Type (u + 1)} [Form G] [LawfulOfSets G] (h : ∀ p a, (g.moves p a).Finite) :
+    g.ValidFor G :=
+  ⟨fun p a f ↦ validSet_of_finite ((h p a).image f)⟩
+
+variable {G : Type (u + 1)} [Form G] [LawfulOfSets G] [g.ValidFor G]
 
 /--
 Turns a state of a `GameGraph` into a `Form`.
 -/
 def toForm (a : α) : G :=
-  g.moveRecOn a fun x IH ↦ !{fun p ↦ .range fun b : g.moves p x ↦ IH p b b.2}
+  g.moveRecOn a fun x IH ↦ !{fun p ↦ .range fun b : g.moves p x ↦ IH p b b.2}'(by
+    classical
+    intro p
+    show ValidSet (Set.range fun b : g.moves p x ↦ IH p b b.2)
+    have : (Set.range fun b : g.moves p x ↦ IH p b b.2) =
+        (fun b ↦ if h : b ∈ g.moves p x then IH p b h else 0) '' g.moves p x := by
+      ext y
+      simp only [Set.mem_range, Set.mem_image, Subtype.exists]
+      exact ⟨fun ⟨b, hb, e⟩ ↦ ⟨b, hb, by simp [hb, e]⟩, fun ⟨b, hb, e⟩ ↦ ⟨b, hb, by simpa [hb] using e⟩⟩
+    rw [this]
+    exact ValidFor.validSet_image p x _)
 
 theorem toForm_def' (a : α) :
-    g.toForm a = (!{fun p ↦ g.toForm '' g.moves p a} : G) := by
+    g.toForm a = (!{fun p ↦ g.toForm '' g.moves p a}'(fun p ↦ ValidFor.validSet_image p a _) : G) := by
   rw [toForm, moveRecOn_eq]; simp only [toForm, image_eq_range]
 
 theorem toForm_def (a : α) :
-    g.toForm a = (!{g.toForm '' g.moves .left a | g.toForm '' g.moves .right a} : G):= by
+    g.toForm a = (!{g.toForm '' g.moves .left a | g.toForm '' g.moves .right a}'(by
+      rintro (_ | _) <;> exact ValidFor.validSet_image _ a _) : G):= by
   rw [toForm_def', ofSets_eq_ofSets_cases]
 
 @[simp]

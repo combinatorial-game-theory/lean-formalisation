@@ -63,7 +63,9 @@ namespace GameForm
 /--
 Construct a `GameForm` from its Left and Right options.
 -/
-instance : OfSets GameForm fun _ ↦ True where
+instance : ValidSets GameForm := ⟨fun _ ↦ True⟩
+
+instance : OfSets GameForm fun st ↦ ∀ p, ValidSets.ValidSet (st p) where
   ofSets (st : Player → Set GameForm) _ := QPF.Fix.mk ⟨st, fun
     | .left => (inferInstance : Small.{u} (st .left))
     | .right => (inferInstance : Small.{u} (st .right))⟩
@@ -99,17 +101,20 @@ scoped notation:max x:max "ᴿ" => moves Player.right x
 
 instance instSmallElemMoves (p : Player) (x : GameForm.{u}) : Small.{u} (moves p x) := x.dest.2 p
 
-private theorem moves_ofSets (p) (st : Player → Set GameForm) [Small.{u} (st .left)] [Small.{u} (st .right)] :
-    moves p !{st} = st p := by
+private theorem moves_ofSets (p) (st : Player → Set GameForm) {h : ∀ p, ValidSet (st p)}
+    [Small.{u} (st .left)] [Small.{u} (st .right)] :
+    moves p !{st}'h = st p := by
   dsimp [ofSets]; ext; simp only [moves, moves', QPF.Fix.dest_mk]
 
 @[simp]
 theorem ofSets_moves (x : GameForm) : !{fun p => moves p x} = x := x.mk_dest
 
-private theorem leftMoves_ofSets (s t : Set GameForm) [Small.{u} s] [Small.{u} t] : !{s | t}ᴸ = s :=
+private theorem leftMoves_ofSets (s t : Set GameForm) {h : ∀ p, ValidSet (Player.cases s t p)}
+    [Small.{u} s] [Small.{u} t] : (!{s | t}'h)ᴸ = s :=
   moves_ofSets ..
 
-private theorem rightMoves_ofSets (s t : Set GameForm) [Small.{u} s] [Small.{u} t] : !{s | t}ᴿ = t :=
+private theorem rightMoves_ofSets (s t : Set GameForm) {h : ∀ p, ValidSet (Player.cases s t p)}
+    [Small.{u} s] [Small.{u} t] : (!{s | t}'h)ᴿ = t :=
   moves_ofSets ..
 
 @[simp]
@@ -126,13 +131,15 @@ theorem ext {x y : GameForm.{u}} (h : ∀ p, moves p x = moves p y) :
   rw [← ofSets_moves x, ← ofSets_moves y]
   simp_rw [funext h]
 
-private theorem ofSets_inj' {st₁ st₂ : Player → Set GameForm}
+private theorem ofSets_inj' {st₁ st₂ : Player → Set GameForm} {h₁ : ∀ p, ValidSet (st₁ p)}
+    {h₂ : ∀ p, ValidSet (st₂ p)}
     [Small (st₁ .left)] [Small (st₁ .right)] [Small (st₂ .left)] [Small (st₂ .right)] :
-    !{st₁} = !{st₂} ↔ st₁ = st₂ := by
+    !{st₁}'h₁ = !{st₂}'h₂ ↔ st₁ = st₂ := by
   simp_rw [GameForm.ext_iff, moves_ofSets, funext_iff]
 
-theorem ofSets_inj {s₁ s₂ t₁ t₂ : Set GameForm} [Small s₁] [Small s₂] [Small t₁] [Small t₂] :
-    !{s₁ | t₁} = !{s₂ | t₂} ↔ s₁ = s₂ ∧ t₁ = t₂ := by
+theorem ofSets_inj {s₁ s₂ t₁ t₂ : Set GameForm} {h₁ : ∀ p, ValidSet (Player.cases s₁ t₁ p)}
+    {h₂ : ∀ p, ValidSet (Player.cases s₂ t₂ p)} [Small s₁] [Small s₂] [Small t₁] [Small t₂] :
+    !{s₁ | t₁}'h₁ = !{s₂ | t₂}'h₂ ↔ s₁ = s₂ ∧ t₁ = t₂ := by
   simp only [ofSets_inj', Player.cases_inj]
 
 instance (x : GameForm.{u}) : Small.{u} {y // IsOption y x} :=
@@ -214,8 +221,8 @@ though it is *not* necessarily an additive inverse.
 instance : Neg GameForm where
   neg := neg'
 
-private theorem neg_ofSets'' (s t : Set GameForm) [Small s] [Small t] :
-    -!{s | t} = !{Neg.neg '' t | Neg.neg '' s} := by
+private theorem neg_ofSets'' (s t : Set GameForm) {h : ∀ p, ValidSet (Player.cases s t p)} [Small s] [Small t] :
+    -!{s | t}'h = !{Neg.neg '' t | Neg.neg '' s} := by
   change neg' _ = _
   rw [neg']
   simp [Neg.neg, Set.ext_iff, moves_ofSets, ofSets_inj']
@@ -225,20 +232,24 @@ instance : InvolutiveNeg GameForm where
     refine ofSetsRecOn x ?_
     aesop (add simp [neg_ofSets'', ofSets_inj'])
 
-private theorem neg_ofSets (s t : Set GameForm) [Small s] [Small t] : -!{s | t} = !{-t | -s} := by
-  simp_rw [neg_ofSets'', Set.image_neg_eq_neg]
+private theorem neg_ofSets (s t : Set GameForm) {h : ∀ p, ValidSet (Player.cases s t p)} [Small s] [Small t] :
+    -!{s | t}'h = !{-t | -s} := by
+  simp only [neg_ofSets'', ofSets_inj', Set.image_neg_eq_neg]
 
-theorem neg_ofSets' (st : Player → Set GameForm) [Small (st .left)] [Small (st .right)] :
-    -!{st} = !{fun p ↦ -st (-p)} := by
+theorem neg_ofSets' (st : Player → Set GameForm) {h : ∀ p, ValidSet (st p)}
+    [Small (st .left)] [Small (st .right)] :
+    -!{st}'h = !{fun p ↦ -st (-p)} := by
   rw [ofSets_eq_ofSets_cases, ofSets_eq_ofSets_cases fun _ ↦ -_, neg_ofSets]
   rfl
 
-private theorem neg_ofSets_const (s : Set GameForm) [Small s] :
-    -!{fun _ ↦ s} = !{fun _ ↦ -s} := by
-  simp only [neg_ofSets']
+private theorem neg_ofSets_const (s : Set GameForm) {h : ∀ p, ValidSet ((fun _ ↦ s) p)} [Small s] :
+    -!{fun _ ↦ s}'h = !{fun _ ↦ -s} := by
+  simp only [neg_ofSets', ofSets_inj']
 
 theorem neg_eq (x : GameForm) : -x = !{-xᴿ | -xᴸ} := by
-  rw [← neg_ofSets, ofSets_leftMoves_rightMoves]
+  conv_lhs => rw [← ofSets_leftMoves_rightMoves x]
+  rw [neg_ofSets]
+  rfl
 
 theorem neg_eq' (x : GameForm) : -x = !{fun p ↦ -moves (-p) x} := by
   rw [neg_eq, ofSets_eq_ofSets_cases (fun _ ↦ -_)]; rfl
@@ -350,7 +361,22 @@ instance : AddCommSemigroup GameForm where
   add_assoc := private add_assoc'
   add_comm := private add_comm'
 
+instance : Zero GameForm := ⟨!{fun _ ↦ ∅}⟩
+
+instance : One GameForm := ⟨!{{0} | ∅}⟩
+
+private theorem moves_zero_aux (p : Player) : moves p (0 : GameForm) = ∅ := by
+  change moves p (!{fun x ↦ ∅} : GameForm) = ∅
+  cases p <;> simp [moves_ofSets]
+
 instance : Form GameForm where
+  moves_zero' := private moves_zero_aux
+  leftMoves_one' := private moves_ofSets .left _
+  rightMoves_one' := private moves_ofSets .right _
+  neg_zero' := by
+    change -!{(fun _ ↦ ∅ : Player → Set GameForm)} = !{fun _ ↦ ∅}
+    rw [ofSets_eq_ofSets_cases, neg_ofSets]
+    simp only [Set.neg_empty]
   moves_neg' := private moves_neg'
   moves_add' := private moves_add'
   moves_small' := instSmallElemMoves
@@ -363,14 +389,16 @@ instance : Form GameForm where
     · intro h1
       simp only [moves_neg', Player.neg_left, Player.neg_right, Set.neg_eq_empty] at h1 ⊢
       exact h1
-  moves_ofSets' := private moves_ofSets
+  not_isEndLike_left_one' := by
+    change ¬ moves .left !{{(0 : GameForm)} | ∅} = ∅
+    rw [moves_ofSets .left]
+    exact Set.singleton_ne_empty _
   add_zero' x := by
     refine moveRecOn x ?_
     intro y h1
     simp only [Player.forall] at h1
     ext p z
-    have moves_zero' : moves p (!{fun x ↦ ∅} : GameForm) = ∅ := by cases p <;> simp [moves_ofSets]
-    rw [moves_add', moves_zero', Set.image_empty, Set.union_empty, Set.mem_image]
+    rw [moves_add', moves_zero_aux, Set.image_empty, Set.union_empty, Set.mem_image]
     cases p
     all_goals
     · apply Iff.intro
@@ -381,14 +409,28 @@ instance : Form GameForm where
         use z, a
         simp_all only
   add_eq_zero_iff' x y := by
+    change _ = !{fun _ ↦ ∅} ↔ _ = !{fun _ ↦ ∅} ∧ _ = !{fun _ ↦ ∅}
     constructor <;> simp_all [GameForm.ext_iff, moves_add', moves_ofSets]
-  ofSets_inj'' := private ofSets_inj'
-  neg_ofSets'' := private neg_ofSets
   neg_add' := private neg_add'
   smallElemMoves' := instSmallElemMoves
-  ofSets_isEndLike_iff' p s t _ _ := Eq.congr_right rfl
-  ofSets_add_ofSets'' := ofSets_add_ofSets
+
+instance : LawfulOfSets GameForm where
+  zero_def' := rfl
+  one_def' := rfl
+  validSet_moves' _ _ := trivial
+  validSet_empty' := trivial
+  validSet_singleton' _ := trivial
+  validSet_union' _ _ := trivial
+  validSet_image' _ _ := trivial
+  validSet_of_subset' _ _ := trivial
+  moves_ofSets' p st _ := private moves_ofSets p st
+  ofSets_inj'' _ _ := private ofSets_inj'
+  neg_ofSets'' s t _ := private neg_ofSets s t
+  ofSets_isEndLike_iff' _ _ _ _ _ _ := Eq.congr_right rfl
+  ofSets_add_ofSets'' s₁ t₁ s₂ t₂ _ _ := ofSets_add_ofSets s₁ t₁ s₂ t₂
   ofSets_moves_of_not_isEndLike' := @fun g _ _ _ => ofSets_moves g
+
+instance : AllSetsValid GameForm := ⟨fun _ ↦ trivial⟩
 
 @[simp]
 theorem isEndLike_iff_isEnd {g : GameForm} {p : Player} : IsEndLike p g ↔ IsEnd p g := by
@@ -400,9 +442,9 @@ theorem leftEnd_rightEnd_eq_zero {g : GameForm} (h1 : IsEnd .left g) (h2 : IsEnd
   rw [zero_def]
   ext p
   cases p
-  · simp only [moves_ofSets, Set.mem_empty_iff_false, iff_false] at ⊢ h1
+  · simp only [Form.moves_ofSets, Set.mem_empty_iff_false, iff_false] at ⊢ h1
     simp only [h1, Set.mem_empty_iff_false, not_false_eq_true]
-  · simp only [moves_ofSets] at ⊢ h2
+  · simp only [Form.moves_ofSets] at ⊢ h2
     rw [h2]
 
 theorem both_ends_eq_zero {g : GameForm} {p : Player} (h1 : IsEnd p g) (h2 : IsEnd (-p) g) :

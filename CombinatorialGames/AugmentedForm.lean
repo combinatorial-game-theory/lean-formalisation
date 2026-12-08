@@ -110,11 +110,14 @@ def ofSetsWithTombs (st : Player → Set AugmentedForm) (tomb : Player → Prop)
     | .left => (inferInstance : Small.{u} (st .left))
     | .right => (inferInstance : Small.{u} (st .right))⟩, tomb⟩
 
-instance : OfSets AugmentedForm fun _ ↦ True where
+instance : ValidSets AugmentedForm := ⟨fun _ ↦ True⟩
+
+instance : OfSets AugmentedForm fun st ↦ ∀ p, ValidSets.ValidSet (st p) where
   ofSets st _ := ofSetsWithTombs st (fun _ => False)
 
-private theorem moves_ofSets' (p) (st : Player → Set AugmentedForm) [Small.{u} (st .left)] [Small.{u} (st .right)] :
-    moves p !{st} = st p := by
+private theorem moves_ofSets' (p) (st : Player → Set AugmentedForm) {h : ∀ p, ValidSet (st p)}
+    [Small.{u} (st .left)] [Small.{u} (st .right)] :
+    moves p !{st}'h = st p := by
   dsimp [ofSets, ofSetsWithTombs, moves]; rw [moves', QPF.Fix.dest_mk]
 
 @[simp]
@@ -125,8 +128,9 @@ theorem moves_ofSetsWithTombs (p) (st : Player → Set AugmentedForm) (tomb : Pl
 
 @[simp]
 theorem hasTombstone_ofSets
-    (st : Player → Set AugmentedForm) [Small.{u} (st .left)] [Small.{u} (st .right)]
-    (p : Player): ¬!{st}.hasTombstone p := by
+    (st : Player → Set AugmentedForm) {h : ∀ p, ValidSet (st p)}
+    [Small.{u} (st .left)] [Small.{u} (st .right)]
+    (p : Player): ¬(!{st}'h).hasTombstone p := by
   dsimp [ofSets, ofSetsWithTombs]
   rw [hasTombstone, QPF.Fix.dest_mk]
   cases p <;> simp only [not_false_eq_true]
@@ -601,7 +605,36 @@ private lemma add_zero' (x : AugmentedForm) : x + !{fun _ ↦ ∅} = x := by
   · aesop (add simp [moves_ofSets'])
   · exact hasTombstone_add_zero' x _
 
+instance : Zero AugmentedForm := ⟨!{fun _ ↦ ∅}⟩
+
+instance : One AugmentedForm := ⟨!{{0} | ∅}⟩
+
+private lemma neg_ofSets_aux (s t : Set AugmentedForm) {h : ∀ p, ValidSet (Player.cases s t p)}
+    [Small s] [Small t] : -!{s | t}'h = !{-t | -s} := by
+    simp [neg_eq']
+    ext p x
+    · cases p
+      all_goals
+      · simp [moves_ofSets']
+        apply Iff.intro
+        · intro ⟨y, h1, h2⟩
+          rwa [<-h2, <-neg'_eq, neg_neg]
+        · intro h1
+          use -x, h1
+          rw [<-neg'_eq, neg_neg]
+    · simp
+
+private lemma moves_zero_aux (p : Player) : moves p (0 : AugmentedForm) = ∅ :=
+  moves_ofSets' p _
+
 noncomputable instance : Form AugmentedForm where
+  moves_zero' := private moves_zero_aux
+  leftMoves_one' := private moves_ofSets' .left _
+  rightMoves_one' := private moves_ofSets' .right _
+  neg_zero' := by
+    change -!{(fun _ ↦ ∅ : Player → Set AugmentedForm)} = !{fun _ ↦ ∅}
+    rw [ofSets_eq_ofSets_cases, neg_ofSets_aux]
+    simp only [Set.neg_empty]
   moves_neg' := by
     intro p x
     simp only [neg_eq']
@@ -624,47 +657,50 @@ noncomputable instance : Form AugmentedForm where
     · intro h1
       simp only [moves_neg', Player.neg_left, Player.neg_right, Set.neg_eq_empty, isEnd_def] at h1 ⊢
       exact h1
-  moves_ofSets' := private moves_ofSets'
+  not_isEndLike_left_one' := by
+    change ¬ ((!{{(0 : AugmentedForm)} | ∅} : AugmentedForm).hasTombstone .left ∨
+      IsEnd .left (!{{(0 : AugmentedForm)} | ∅} : AugmentedForm))
+    rw [isEnd_def, moves_ofSets' .left]
+    simp only [hasTombstone_ofSets, false_or]
+    exact Set.singleton_ne_empty _
   add_zero' := private add_zero'
   add_eq_zero_iff' _ _ := private add_eq_zero_iff
+  neg_add' := private neg_add'
+  smallElemMoves' := instSmallElemMoves
+
+noncomputable instance : LawfulOfSets AugmentedForm where
+  zero_def' := rfl
+  one_def' := rfl
+  validSet_moves' _ _ := trivial
+  validSet_empty' := trivial
+  validSet_singleton' _ := trivial
+  validSet_union' _ _ := trivial
+  validSet_image' _ _ := trivial
+  validSet_of_subset' _ _ := trivial
+  moves_ofSets' p st _ := private moves_ofSets' p st
   ofSets_inj'' := by
-    intro st1 st2 _ _ _ _
+    intro st1 st2 _ _ _ _ _ _
     apply Iff.intro <;> intro h1
     · exact ofSetsWithTombs_eq h1
     · simp [h1]
-  neg_ofSets'' s t _ _ := by
-    simp [neg_eq']
-    ext p x
-    · cases p
-      all_goals
-      · simp [moves_ofSets']
-        apply Iff.intro
-        · intro ⟨y, h1, h2⟩
-          rwa [<-h2, <-neg'_eq, neg_neg]
-        · intro h1
-          use -x, h1
-          rw [<-neg'_eq, neg_neg]
-    · simp
-  neg_add' := private neg_add'
-  smallElemMoves' := instSmallElemMoves
-  ofSets_isEndLike_iff' p s t _ _ := by
-    apply Iff.intro <;> intro h1
-    · simp at h1
-      rwa [isEnd_def] at h1
-    · rw [isEnd_def]
-      exact Or.inr h1
-  ofSets_add_ofSets'' s1 t1 s2 t2 _ _ _ _ := by
+  neg_ofSets'' s t _ _ _ := private neg_ofSets_aux s t
+  ofSets_isEndLike_iff' p s t _ _ _ := by
+    change _ ∨ IsEnd _ _ ↔ _
+    simp only [hasTombstone_ofSets, false_or, isEnd_def]
+  ofSets_add_ofSets'' s1 t1 s2 t2 _ _ _ _ _ _ := by
     dsimp [ofSets]
     rw [add_eq']
     ext p x
     · simp only [moves_ofSetsWithTombs]
       aesop
     · simp
-  ofSets_moves_of_not_isEndLike' := @fun g _ _ hg => by
+  ofSets_moves_of_not_isEndLike' g _ _ hg := by
     ext p
     · simp [moves_ofSets']
     · simp only [hasTombstone_ofSets, false_iff]
       exact fun h => hg p (Or.inl h)
+
+instance : AllSetsValid AugmentedForm := ⟨fun _ ↦ trivial⟩
 
 lemma IsEndLike_iff {g : AugmentedForm} {p : Player} :
     IsEndLike p g ↔ (g.hasTombstone p ∨ (Form.IsEnd p g)) := by rfl

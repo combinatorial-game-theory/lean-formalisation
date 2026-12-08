@@ -9,7 +9,7 @@ public import CombinatorialGames.Misere.Universe
 
 universe u
 
-variable {G : Type (u + 1)} [Form G]
+variable {G : Type (u + 1)} [Form G] [LawfulOfSets G]
 
 open Form
 
@@ -33,12 +33,14 @@ closure (`closureChain_eq_universeClosure`).
 -/
 
 -- Conjugating an option gives an option of the conjugate.
+omit [LawfulOfSets G] in
 private theorem neg_isOption_of_isOption {g g' : G} (h : Moves.IsOption g' g) :
     Moves.IsOption (-g') (-g) := by
   rw [Moves.IsOption.iff_mem_union] at h ⊢
   simpa [moves_neg, Set.mem_neg, Set.union_comm] using h
 
 -- Conjugating a subposition gives a subposition of the conjugate.
+omit [LawfulOfSets G] in
 private theorem neg_subposition_of_subposition {g h : G} (hsub : Subposition h g) :
     Subposition (-h) (-g) := by
   induction hsub with
@@ -48,6 +50,7 @@ private theorem neg_subposition_of_subposition {g h : G} (hsub : Subposition h g
       exact Relation.TransGen.tail ih (neg_isOption_of_isOption hopt)
 
 -- An option of a sum comes from an option of one summand.
+omit [LawfulOfSets G] in
 private theorem isOption_add_cases {g h x : G} (hx : Moves.IsOption x (g + h)) :
     (∃ g', Moves.IsOption g' g ∧ x = g' + h) ∨
       (∃ h', Moves.IsOption h' h ∧ x = g + h') := by
@@ -96,6 +99,7 @@ instance closedUnderNegClosure_hereditary {A : G → Prop} [Hereditary A] :
       exact ClosedUnderNeg.mem_closure_of_mem (Hereditary.has_option hg h')
     exact ClosedUnderNeg.closure_min hAB g hg g' h
 
+omit [LawfulOfSets G] in
 /--
 Conjugate closure commutes with hereditary closure.
 -/
@@ -159,7 +163,7 @@ instance closedUnderDicoticClosure_hereditary {IsAmbient A : G → Prop} [Heredi
       ClosedUnderDicotic.closure IsAmbient A g ∧
         ∀ g', Moves.IsOption g' g → ClosedUnderDicotic.closure IsAmbient A g'
     haveI : ClosedUnderDicotic IsAmbient B' := {
-      closed_dicotic B C _ _ hB hC hBne hCne hAmbient := by
+      closed_dicotic B C _ _ _ hB hC hBne hCne hAmbient := by
         constructor
         · exact ClosedUnderDicotic.dicotic_mem_closure B C
             (fun b hb => (hB b hb).1) (fun c hc => (hC c hc).1) hBne hCne hAmbient
@@ -187,8 +191,8 @@ instance closedUnderDicoticClosure_closedUnderNeg {IsAmbient A : G → Prop}
   neg_of {g} hg := by
     let B' : G → Prop := fun g => ClosedUnderDicotic.closure IsAmbient A (-g)
     haveI : ClosedUnderDicotic IsAmbient B' := {
-      closed_dicotic B C _ _ hB hC hBne hCne hAmbient := by
-        change ClosedUnderDicotic.closure IsAmbient A (-!{B | C})
+      closed_dicotic B C hv _ _ hB hC hBne hCne hAmbient := by
+        change ClosedUnderDicotic.closure IsAmbient A (-!{B | C}'hv)
         rw [neg_ofSets]
         refine ClosedUnderDicotic.dicotic_mem_closure (-C) (-B) ?_ ?_ ?_ ?_ ?_
         · intro c hc
@@ -221,7 +225,7 @@ private theorem closedUnderDicoticClosure_le_ambient {IsAmbient A : G → Prop}
     (hA : A ≤ IsAmbient) :
     ClosedUnderDicotic.closure IsAmbient A ≤ IsAmbient := by
   haveI : ClosedUnderDicotic IsAmbient IsAmbient := {
-    closed_dicotic _ _ _ _ _ _ _ _ hAmbient := hAmbient
+    closed_dicotic _ _ _ _ _ _ _ _ _ hAmbient := hAmbient
   }
   exact ClosedUnderDicotic.closure_min hA
 
@@ -233,7 +237,7 @@ private theorem mem_of_mem_closedUnderDicoticClosure_of_isEndLike {IsAmbient A :
   let B' : G → Prop := fun g =>
     ClosedUnderDicotic.closure IsAmbient A g ∧ (IsEndLike p g → A g)
   haveI : ClosedUnderDicotic IsAmbient B' := {
-    closed_dicotic B C _ _ hB hC hBne hCne hAmbient := by
+    closed_dicotic B C _ _ _ hB hC hBne hCne hAmbient := by
       constructor
       · exact ClosedUnderDicotic.dicotic_mem_closure B C
           (fun b hb => (hB b hb).1) (fun c hc => (hC c hc).1) hBne hCne hAmbient
@@ -254,6 +258,7 @@ private theorem mem_of_mem_closedUnderDicoticClosure_of_isEndLike {IsAmbient A :
   exact (ClosedUnderDicotic.closure_min hAB g hg).2 hEnd
 
 -- A position that is not end-like has at least one move.
+omit [LawfulOfSets G] in
 private theorem moves_nonempty_of_not_isEndLike {g : G} {p : Player}
     (hg : ¬ IsEndLike p g) : (moves p g).Nonempty :=
   not_isEnd_exists_move (mt isEndLike_of_isEnd hg)
@@ -282,9 +287,8 @@ private theorem closedUnderDicoticClosure_add_mem {IsAmbient A : G → Prop}
       rcases not_and_or.mp hgh with hgA | hhA
       · exact not_isEndLike_of_mem_closedUnderDicoticClosure_of_not_mem hg hgA p hEnd.1
       · exact not_isEndLike_of_mem_closedUnderDicoticClosure_of_not_mem hh hhA p hEnd.2
-    have hEq : !{moves .left (g + h) | moves .right (g + h)} = g + h := by
-      rw [← ofSets_eq_ofSets_cases (fun p => moves p (g + h))]
-      exact ofSets_moves_of_not_isEndLike hNo
+    have hEq : !{moves .left (g + h) | moves .right (g + h)} = g + h :=
+      ofSets_leftMoves_rightMoves_of_not_isEndLike hNo
     -- Rebuild `g + h` from its moves and check the dicotic closure conditions.
     rw [← hEq]
     refine ClosedUnderDicotic.dicotic_mem_closure
@@ -415,6 +419,7 @@ The `p` end-like part of a set of games.
 def endLikePart (p : Player) (A : G → Prop) : G → Prop :=
   fun g => A g ∧ IsEndLike p g
 
+omit [LawfulOfSets G] in
 theorem endLikePart_le (p : Player) (A : G → Prop) : endLikePart p A ≤ A :=
   fun _ hg => hg.1
 
@@ -446,6 +451,7 @@ section EndLikeSeed
 variable {p : Player} {A : G → Prop}
 
 -- A `p` end-like element of the conjugate closure of a seed lies in the seed.
+omit [LawfulOfSets G] in
 private theorem mem_of_mem_closedUnderNegClosure_of_isEndLike [EndLikeClosed p A] {g : G}
     (hg : ClosedUnderNeg.closure A g) (hEnd : IsEndLike p g) : A g := by
   let C : G → Prop := fun g => A g ∨ A (-g)
@@ -464,6 +470,7 @@ private theorem mem_of_mem_closedUnderNegClosure_of_isEndLike [EndLikeClosed p A
 
 -- Relevant end-like subpositions of the conjugate closure of a seed lie in the
 -- seed.
+omit [LawfulOfSets G] in
 private theorem subposition_mem_of_mem_closedUnderNegClosure [EndLikeClosed p A] {g : G}
     (hg : ClosedUnderNeg.closure A g) :
     (∀ h, Subposition h g → IsEndLike p h → A h) ∧
@@ -498,6 +505,7 @@ private theorem subposition_mem_of_mem_closedUnderNegClosure [EndLikeClosed p A]
 
 -- A `p` end-like element of the hereditary conjugate closure of a seed lies in
 -- the seed.
+omit [LawfulOfSets G] in
 private theorem mem_of_mem_hereditaryClosure_of_isEndLike [EndLikeClosed p A] {g : G}
     (hg : Hereditary.closure (ClosedUnderNeg.closure A) g) (hEnd : IsEndLike p g) : A g := by
   let D : G → Prop := fun g =>
@@ -523,6 +531,7 @@ private theorem mem_of_mem_hereditaryClosure_of_isEndLike [EndLikeClosed p A] {g
 
 -- A `p` end-like element of the additive hereditary conjugate closure of a
 -- seed lies in the seed.
+omit [LawfulOfSets G] in
 private theorem mem_of_mem_closedUnderSumClosure_of_isEndLike [EndLikeSeed p A] {g : G}
     (hg : ClosedUnderAdd.closure (Hereditary.closure (ClosedUnderNeg.closure A)) g)
     (hEnd : IsEndLike p g) : A g := by
@@ -646,20 +655,20 @@ theorem universeClosure_endLikePart_eq_of_universe {p : Player} {IsAmbient A : G
 /--
 The type of `p` seeds contained in an ambient set.
 -/
-def AmbientEndLikeSeed (G : Type (u + 1)) [Form G] (IsAmbient : G → Prop)
+def AmbientEndLikeSeed (G : Type (u + 1)) [Form G] [LawfulOfSets G] (IsAmbient : G → Prop)
     (p : Player) :=
   {A : G → Prop // EndLikeSeed p A ∧ A ≤ IsAmbient}
 
 /--
 The type of universes with a fixed ambient set.
 -/
-def AmbientUniverse (G : Type (u + 1)) [Form G] (IsAmbient : G → Prop) :=
+def AmbientUniverse (G : Type (u + 1)) [Form G] [LawfulOfSets G] (IsAmbient : G → Prop) :=
   {A : G → Prop // Universe IsAmbient A}
 
 /--
 Sending a bounded `p` seed to its universe closure.
 -/
-noncomputable def endLikeSeedToUniverse (G : Type (u + 1)) [Form G]
+noncomputable def endLikeSeedToUniverse (G : Type (u + 1)) [Form G] [LawfulOfSets G]
     (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient] (p : Player) :
     AmbientEndLikeSeed G IsAmbient p → AmbientUniverse G IsAmbient :=
   fun A => ⟨Universe.closure IsAmbient A.1 A.2.2,
@@ -668,7 +677,7 @@ noncomputable def endLikeSeedToUniverse (G : Type (u + 1)) [Form G]
 /--
 Sending a universe to its `p` end-like part.
 -/
-noncomputable def universeToEndLikeSeed (G : Type (u + 1)) [Form G]
+noncomputable def universeToEndLikeSeed (G : Type (u + 1)) [Form G] [LawfulOfSets G]
     (IsAmbient : G → Prop) (p : Player) :
     AmbientUniverse G IsAmbient → AmbientEndLikeSeed G IsAmbient p :=
   fun A =>

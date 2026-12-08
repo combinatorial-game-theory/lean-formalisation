@@ -1060,7 +1060,7 @@ theorem IsCanonical.mem_pfreeSubset {U : GameForm.{u} → Prop} [ShortUniverse U
     · obtain ⟨n, rfl⟩ := hc.end_integer .right hR
       exact HasInt.has_int n
     have hmem := ClosedUnderDicotic.closed_dicotic (IsAmbient := IsShort) (A := U)
-      (moves .left g) (moves .right g)
+      (moves .left g) (moves .right g) (hv := fun _ ↦ AllSetsValid.validSet _)
       (fun b hb ↦ (ih .left b hb).mem) (fun b hb ↦ (ih .right b hb).mem)
       (not_isEnd_exists_move hL) (not_isEnd_exists_move hR)
     rw [GameForm.ofSets_leftMoves_rightMoves] at hmem

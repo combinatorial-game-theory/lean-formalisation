@@ -240,7 +240,7 @@ instance : Hereditary (ShortDeadEnding (G := G)) where
   , dead_ending := isDeadEnding_of_isOption h1.dead_ending h2
   }
 
-instance : ShortUniverse (ShortDeadEnding (G := G)) where
+instance [LawfulOfSets G] : ShortUniverse (ShortDeadEnding (G := G)) where
   zero_mem :=
   { short := by
       rw [isShort_def]
@@ -258,7 +258,7 @@ instance : ShortUniverse (ShortDeadEnding (G := G)) where
     { short := ClosedUnderNeg.neg_iff.mpr h.short
     , dead_ending := ClosedUnderNeg.neg_iff.mpr h.dead_ending
     }
-  closed_dicotic B C _ _ hB hC hBnon hCnon hAmbient :=
+  closed_dicotic B C _ _ _ hB hC hBnon hCnon hAmbient :=
     { short := hAmbient
     , dead_ending := by
         unfold IsDeadEnding

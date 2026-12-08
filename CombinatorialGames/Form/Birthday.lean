@@ -129,15 +129,15 @@ theorem birthday_add_lt_right {g h' h : G} (hlt : birthday h' < birthday h) :
   gcongr
 
 @[simp]
-theorem birthday_ofSets (s t : Set G) [Small.{u} s] [Small.{u} t] :
-    birthday !{s | t} = max (sSup (succ ∘ birthday '' s)) (sSup (succ ∘ birthday '' t)) := by
+theorem birthday_ofSets [LawfulOfSets G] (s t : Set G) {h : ∀ p, ValidSet (Player.cases s t p)}
+    [Small.{u} s] [Small.{u} t] : birthday !{s | t}'h = max (sSup (succ ∘ birthday '' s)) (sSup (succ ∘ birthday '' t)) := by
   rw [birthday_eq_max]
   rw [leftMoves_ofSets, rightMoves_ofSets]
   simp only [iSup, succ_eq_add_one, Function.comp_apply, image_eq_range]
 
 @[simp]
-theorem birthday_ofSets_const (s : Set G) [Small.{u} s] :
-    birthday !{fun _ ↦ s} = sSup (succ ∘ birthday '' s) := by
+theorem birthday_ofSets_const [LawfulOfSets G] (s : Set G) {h : ∀ p, ValidSet ((fun _ ↦ s) p)} [Small.{u} s] :
+    birthday !{fun _ ↦ s}'h = sSup (succ ∘ birthday '' s) := by
   rw [ofSets_eq_ofSets_cases, birthday_ofSets]
   exact max_eq_left le_rfl
 
@@ -147,7 +147,10 @@ theorem birthday_zero : birthday (0 : G) = 0 := by
   simp [iSup_eq_zero_iff]
 
 @[simp]
-theorem birthday_one : birthday (1 : G) = 1 := by simp [one_def]
+theorem birthday_one : birthday (1 : G) = 1 := by
+  apply le_antisymm
+  · rw [birthday_le_iff]; simp
+  · rw [Order.one_le_iff_pos, lt_birthday_iff]; simp
 
 @[simp]
 theorem birthday_natCast (n : ℕ) : birthday (n : G) = n := by
