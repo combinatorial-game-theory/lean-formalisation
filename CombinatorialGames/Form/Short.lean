@@ -39,6 +39,13 @@ theorem isShort_def {x : G}
 
 alias ⟨_, IsShort.mk⟩ := isShort_def
 
+theorem isShort_of_finiteMoves [FiniteMoves G] (x : G) : IsShort x := by
+  refine Moves.instIsWellFoundedSubposition.wf.induction x ?_
+  intro g ih
+  refine IsShort.mk fun p ↦ ⟨?_, fun y hy ↦ ih y (.single (IsOption.of_mem_moves hy))⟩
+  rw [← coe_movesFinset]
+  exact Finset.finite_toSet _
+
 namespace IsShort
 
 theorem finite_moves (p : Player) {x : G} (hx : IsShort x) : (Moves.moves p x).Finite :=

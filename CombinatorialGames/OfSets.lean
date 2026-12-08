@@ -7,6 +7,7 @@ module
 
 public import CombinatorialGames.Player
 public import Mathlib.Logic.Small.Defs
+public import Mathlib.Data.Finset.Defs
 
 public section
 
@@ -49,7 +50,29 @@ where `h` is a proof that sets are valid")
 macro:max "!{" st:term "}" : term => `(!{$st}'(by of_sets_tactic))
 
 @[inherit_doc OfSets.ofSets]
-macro:max "!{" s:term " | " t:term "}" : term => `(!{$s | $t}'(by of_sets_tactic))
+syntax:max "!{" term " | " term "}" : term
+
+open Lean Elab Term Meta in
+@[term_elab «term!{_|_}»]
+meta def elabOfSetsCases : TermElab := fun stx expected? => do
+  let `(!{$s | $t}) := stx | throwUnsupportedSyntax
+  let ofSets : TermElabM Expr := do elabTerm (← `(!{$s | $t}'(by of_sets_tactic))) expected?
+  let some expected := expected? | do tryPostpone; ofSets
+  let expected ← instantiateMVars expected
+  if expected.getAppFn.isMVar then tryPostpone
+  unless (← getEnv).contains `OfFinsets.ofFinsets do return ← ofSets
+  let saved ← saveState
+  try
+    let form ← synthInstance (← mkAppM `Form #[expected])
+    discard <| synthInstance (← mkAppOptM `OfFinsets #[some expected, some form])
+    withoutErrToSorry do
+      let ctor := mkIdent `OfFinsets.ofFinsets
+      let e ← elabTerm (← `($ctor ($s : Finset _) ($t : Finset _))) expected
+      synthesizeSyntheticMVarsNoPostponing
+      return e
+  catch _ =>
+    saved.restore
+    ofSets
 
 recommended_spelling "ofSets" for "!{st}'h" in [ofSets, «term!{_}'_»]
 recommended_spelling "ofSets" for "!{s | t}'h" in [ofSets, «term!{_|_}'_»]

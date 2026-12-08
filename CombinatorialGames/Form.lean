@@ -17,6 +17,8 @@ public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Logic.Small.Defs
 public import Mathlib.Order.SetNotation
 public import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Data.Countable.Small
+import Mathlib.Data.Finset.Card
 
 universe u v
 
@@ -120,6 +122,35 @@ class AllSetsValid (G : Type (v + 1)) [Form G] [LawfulOfSets G] : Prop where
 class OrdinaryForm (G : Type (v + 1)) [Form G] : Prop where
   isEndLike_iff_isEnd' (p : Player) (x : G) : Form.IsEndLike p x ↔ Moves.moves p x = ∅
   ext' (x y : G) : (∀ p, Moves.moves p x = Moves.moves p y) → x = y
+
+/--
+Form types with a computable constructor from finite option sets. For these types `!{s | t}`
+elaborates to `ofFinsets s t` whenever `s` and `t` elaborate as finsets.
+-/
+class OfFinsets (G : Type (v + 1)) [Form G] where
+  ofFinsets : Finset G → Finset G → G
+  moves_ofFinsets' (p : Player) (s t : Finset G) :
+    Moves.moves p (ofFinsets s t) = ↑(Player.cases s t p)
+  ofFinsets_isEndLike_iff' (p : Player) (s t : Finset G) :
+    Form.IsEndLike p (ofFinsets s t) ↔ Moves.moves p (ofFinsets s t) = ∅
+export OfFinsets (ofFinsets)
+
+open Lean PrettyPrinter Delaborator SubExpr in
+@[app_delab OfFinsets.ofFinsets]
+meta def delabOfFinsets : Delab := do
+  guard <| (← getExpr).isAppOfArity' ``OfFinsets.ofFinsets 5
+  let s ← withNaryArg 3 delab
+  let t ← withNaryArg 4 delab
+  `(!{$s | $t})
+
+/--
+Form types whose option sets are computable finsets. Every form of such a type is short; this is
+the data-carrying counterpart of `IsShort`, which as a proposition is erased at runtime.
+-/
+class FiniteMoves (G : Type (v + 1)) [Form G] where
+  movesFinset : Player → G → Finset G
+  coe_movesFinset' (p : Player) (x : G) : ↑(movesFinset p x) = Moves.moves p x
+export FiniteMoves (movesFinset)
 
 namespace Moves
 
@@ -970,5 +1001,68 @@ theorem ofSets_leftMoves_rightMoves [LawfulOfSets G] (g : G)
   cases p <;> rw [moves_ofSets]
 
 end OrdinaryForm
+
+section OfFinsets
+
+variable [OfFinsets G]
+
+@[simp]
+theorem moves_ofFinsets (p : Player) (s t : Finset G) :
+    moves p (ofFinsets s t) = ↑(Player.cases s t p) :=
+  OfFinsets.moves_ofFinsets' p s t
+
+@[simp]
+theorem leftMoves_ofFinsets (s t : Finset G) : moves .left (ofFinsets s t) = ↑s :=
+  moves_ofFinsets .left s t
+
+@[simp]
+theorem rightMoves_ofFinsets (s t : Finset G) : moves .right (ofFinsets s t) = ↑t :=
+  moves_ofFinsets .right s t
+
+theorem ofFinsets_isEndLike_iff (p : Player) (s t : Finset G) :
+    IsEndLike p (ofFinsets s t) ↔ IsEnd p (ofFinsets s t) :=
+  OfFinsets.ofFinsets_isEndLike_iff' p s t
+
+theorem ofFinsets_eq_ofSets [OrdinaryForm G] [LawfulOfSets G] (s t : Finset G) :
+    ofFinsets s t = @OfSets.ofSets G _ _ (Player.cases (s : Set G) ↑t)
+      (by rintro (_ | _) <;> exact validSet_of_finite (Finset.finite_toSet _))
+      (by change Small.{u} (s : Set G); letI := (Finset.finite_toSet s).to_subtype; infer_instance)
+      (by change Small.{u} (t : Set G); letI := (Finset.finite_toSet t).to_subtype; infer_instance) := by
+  apply Form.ext
+  intro p
+  rw [moves_ofFinsets, moves_ofSets]
+  cases p <;> rfl
+
+end OfFinsets
+
+section FiniteMoves
+
+variable [FiniteMoves G]
+
+@[simp]
+theorem coe_movesFinset (p : Player) (x : G) : (movesFinset p x : Set G) = moves p x :=
+  FiniteMoves.coe_movesFinset' p x
+
+@[simp]
+theorem mem_movesFinset {p : Player} {x y : G} : y ∈ movesFinset p x ↔ y ∈ moves p x := by
+  rw [← Finset.mem_coe, coe_movesFinset]
+
+theorem isEnd_iff_movesFinset_eq_empty {p : Player} {x : G} :
+    IsEnd p x ↔ movesFinset p x = ∅ := by
+  rw [isEnd_def, ← coe_movesFinset, Finset.coe_eq_empty]
+
+instance (p : Player) (x : G) : Decidable (IsEnd p x) :=
+  decidable_of_iff ((movesFinset p x).card = 0)
+    (Finset.card_eq_zero.trans isEnd_iff_movesFinset_eq_empty.symm)
+
+instance decidableBallMoves (p : Player) (x : G) (P : G → Prop) [DecidablePred P] :
+    Decidable (∀ y ∈ moves p x, P y) :=
+  decidable_of_iff (∀ y ∈ movesFinset p x, P y) (by simp)
+
+instance decidableBexMoves (p : Player) (x : G) (P : G → Prop) [DecidablePred P] :
+    Decidable (∃ y ∈ moves p x, P y) :=
+  decidable_of_iff (∃ y ∈ movesFinset p x, P y) (by simp)
+
+end FiniteMoves
 
 end Form
