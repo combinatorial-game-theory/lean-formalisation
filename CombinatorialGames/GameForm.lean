@@ -79,7 +79,7 @@ private def moves' (p : Player) (x : GameForm.{u}) : Set GameForm.{u} := x.dest.
 @[no_expose]
 instance : Moves GameForm where
   moves := moves'
-  isOption'_wf := by
+  wellFounded_isOption := by
     refine ⟨fun x ↦ ?_⟩
     apply QPF.Fix.ind
     unfold Moves.IsOption' moves'
@@ -371,30 +371,30 @@ private theorem moves_zero_aux (p : Player) : moves p (0 : GameForm) = ∅ := by
   cases p <;> simp [moves_ofSets]
 
 instance : Form GameForm where
-  moves_zero' := private moves_zero_aux
-  leftMoves_one' := private moves_ofSets .left _
-  rightMoves_one' := private moves_ofSets .right _
-  neg_zero' := by
+  moves_zero := private moves_zero_aux
+  leftMoves_one := private moves_ofSets .left _
+  rightMoves_one := private moves_ofSets .right _
+  neg_zero := by
     change -!{(fun _ ↦ ∅ : Player → Set GameForm)} = !{fun _ ↦ ∅}
     rw [ofSets_eq_ofSets_cases, neg_ofSets]
     simp only [Set.neg_empty]
-  moves_neg' := private moves_neg'
-  moves_add' := private moves_add'
-  moves_small' := instSmallElemMoves
+  moves_neg := private moves_neg'
+  moves_add := private moves_add'
+  moves_small := instSmallElemMoves
   IsEndLike p x := moves p x = ∅
-  isEndLike_ofEnd' _ _ h1 := h1
-  isEndLike_add_iff' p x y := by simp [moves_add']
-  isEndLike_neg_iff_neg' p g := by
+  isEndLike_ofEnd _ _ h1 := h1
+  isEndLike_add_iff {p x y} := by simp [moves_add']
+  isEndLike_neg_iff_neg {p g} := by
     constructor <;> cases p
     all_goals
     · intro h1
       simp only [moves_neg', Player.neg_left, Player.neg_right, Set.neg_eq_empty] at h1 ⊢
       exact h1
-  not_isEndLike_left_one' := by
+  not_isEndLike_left_one := by
     change ¬ moves .left !{{(0 : GameForm)} | ∅} = ∅
     rw [moves_ofSets .left]
     exact Set.singleton_ne_empty _
-  add_zero' x := by
+  add_zero x := by
     refine moveRecOn x ?_
     intro y h1
     simp only [Player.forall] at h1
@@ -409,33 +409,33 @@ instance : Form GameForm where
       · intro a
         use z, a
         simp_all only
-  add_eq_zero_iff' x y := by
+  add_eq_zero_iff {x y} := by
     change _ = !{fun _ ↦ ∅} ↔ _ = !{fun _ ↦ ∅} ∧ _ = !{fun _ ↦ ∅}
     constructor <;> simp_all [GameForm.ext_iff, moves_add', moves_ofSets]
-  neg_add' := private neg_add'
-  smallElemMoves' := instSmallElemMoves
+  neg_add := private neg_add'
+  smallElemMoves := instSmallElemMoves
 
 instance : LawfulOfSets GameForm where
-  zero_def' := rfl
-  one_def' := rfl
-  validSet_moves' _ _ := trivial
-  validSet_empty' := trivial
-  validSet_singleton' _ := trivial
-  validSet_union' _ _ := trivial
-  validSet_image' _ _ := trivial
-  validSet_of_subset' _ _ := trivial
-  moves_ofSets' p st _ := private moves_ofSets p st
-  ofSets_inj'' _ _ := private ofSets_inj'
-  neg_ofSets'' s t _ := private neg_ofSets s t
-  ofSets_isEndLike_iff' _ _ _ _ _ _ := Eq.congr_right rfl
-  ofSets_add_ofSets'' s₁ t₁ s₂ t₂ _ _ := ofSets_add_ofSets s₁ t₁ s₂ t₂
-  ofSets_moves_of_not_isEndLike' := @fun g _ _ _ => ofSets_moves g
+  zero_def := rfl
+  one_def := rfl
+  validSet_moves _ _ := trivial
+  validSet_empty := trivial
+  validSet_singleton _ := trivial
+  validSet_union _ _ := trivial
+  validSet_image _ _ := trivial
+  validSet_of_subset _ _ := trivial
+  moves_ofSets p st _ := private moves_ofSets p st
+  ofSets_inj _ _ := private ofSets_inj'
+  neg_ofSets s t _ := private neg_ofSets s t
+  ofSets_isEndLike_iff _ _ _ _ _ _ := Eq.congr_right rfl
+  ofSets_add_ofSets s₁ t₁ s₂ t₂ _ _ := ofSets_add_ofSets s₁ t₁ s₂ t₂
+  ofSets_moves_of_not_isEndLike := @fun g _ _ _ => ofSets_moves g
 
 instance : AllSetsValid GameForm := ⟨fun _ ↦ trivial⟩
 
 instance : OrdinaryForm GameForm where
-  isEndLike_iff_isEnd' _ _ := Iff.rfl
-  ext' _ _ := ext
+  isEndLike_iff_isEnd _ _ := Iff.rfl
+  ext _ _ := ext
 
 namespace FinsetConstruction
 
@@ -445,10 +445,10 @@ scoped instance : OfFinsets GameForm.{u} where
       (fun _ ↦ trivial)
       (by change Small.{u} (s : Set GameForm); letI := (Finset.finite_toSet s).to_subtype; exact Countable.toSmall _)
       (by change Small.{u} (t : Set GameForm); letI := (Finset.finite_toSet t).to_subtype; exact Countable.toSmall _)
-  moves_ofFinsets' p s t := by
+  moves_ofFinsets p s t := by
     rw [Form.moves_ofSets]
     cases p <;> rfl
-  ofFinsets_isEndLike_iff' _ _ _ := Iff.rfl
+  ofFinsets_isEndLike_iff _ _ _ := Iff.rfl
 
 end FinsetConstruction
 

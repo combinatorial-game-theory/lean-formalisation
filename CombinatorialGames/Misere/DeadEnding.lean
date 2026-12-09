@@ -760,7 +760,7 @@ theorem strong_right_iff_waitingGame {A : G → Prop} [DeadEnding A] [HasZero A]
     (strong_left_iff_waitingGame (by rwa [birthday_neg]) hA)
   rw [Player.neg_left] at h
   rw [h, winsGoingFirst_neg_iff,
-    show -g + waitingGame n = -(g + -waitingGame n) by rw [neg_add', neg_neg],
+    show -g + waitingGame n = -(g + -waitingGame n) by rw [Form.neg_add, neg_neg],
     winsGoingFirst_neg_iff]
   rfl
 

@@ -145,7 +145,7 @@ instance closedUnderSumClosure_closedUnderNeg {A : G → Prop} [ClosedUnderNeg A
     haveI : ClosedUnderAdd B := {
       has_add g h hg hh := by
         change ClosedUnderAdd.closure A (-(g + h))
-        rw [neg_add']
+        rw [Form.neg_add]
         exact ClosedUnderAdd.add_mem_closure hg hh
     }
     have hAB : A ≤ B := by

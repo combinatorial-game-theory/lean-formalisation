@@ -200,7 +200,7 @@ theorem toFormFinset_eq_toForm [∀ a, Small.{u} (g.moves .left a)]
     (a : α) : g.toFormFinset a = (g.toForm a : G) := by
   induction a using g.moveRecOn with
   | ind x IH =>
-    refine OrdinaryForm.ext' _ _ fun p ↦ ?_
+    refine OrdinaryForm.ext _ _ fun p ↦ ?_
     rw [moves_toFormFinset, moves_toForm]
     exact Set.image_congr fun b hb ↦ IH p b hb
 

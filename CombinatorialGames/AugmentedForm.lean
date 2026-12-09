@@ -84,7 +84,7 @@ private def moves' (p : Player) (x : AugmentedForm.{u}) : Set AugmentedForm.{u} 
 
 @[no_expose] instance : Moves AugmentedForm where
   moves := moves'
-  isOption'_wf := by
+  wellFounded_isOption := by
     refine ⟨fun x ↦ ?_⟩
     apply QPF.Fix.ind
     unfold Moves.IsOption' moves'
@@ -628,73 +628,73 @@ private lemma moves_zero_aux (p : Player) : moves p (0 : AugmentedForm) = ∅ :=
   moves_ofSets' p _
 
 noncomputable instance : Form AugmentedForm where
-  moves_zero' := private moves_zero_aux
-  leftMoves_one' := private moves_ofSets' .left _
-  rightMoves_one' := private moves_ofSets' .right _
-  neg_zero' := by
+  moves_zero := private moves_zero_aux
+  leftMoves_one := private moves_ofSets' .left _
+  rightMoves_one := private moves_ofSets' .right _
+  neg_zero := by
     change -!{(fun _ ↦ ∅ : Player → Set AugmentedForm)} = !{fun _ ↦ ∅}
     rw [ofSets_eq_ofSets_cases, neg_ofSets_aux]
     simp only [Set.neg_empty]
-  moves_neg' := by
+  moves_neg := by
     intro p x
     simp only [neg_eq']
     simp only [←neg'_eq, ←Set.neg_range, Subtype.range_coe_subtype, Set.setOf_mem_eq,
                moves_ofSetsWithTombs]
-  moves_add' := private moves_add'
-  moves_small' := instSmallElemMoves
+  moves_add := private moves_add'
+  moves_small := instSmallElemMoves
   IsEndLike p g := g.hasTombstone p ∨ (Form.IsEnd p g)
-  isEndLike_ofEnd' _ _ h1 := by
+  isEndLike_ofEnd _ _ h1 := by
     rw [<-isEnd_def] at h1
     exact Or.inr h1
-  isEndLike_add_iff' p x y := by
+  isEndLike_add_iff {p x y} := by
     simp only [EndLike, hasTombstone_add', isEnd_def, moves_add',
                Set.union_empty_iff, Set.image_eq_empty]
     tauto
-  isEndLike_neg_iff_neg' p g := by
+  isEndLike_neg_iff_neg {p g} := by
     apply or_congr (hasTombstone_neg' g p)
     constructor <;> cases p
     all_goals
     · intro h1
       simp only [moves_neg', Player.neg_left, Player.neg_right, Set.neg_eq_empty, isEnd_def] at h1 ⊢
       exact h1
-  not_isEndLike_left_one' := by
+  not_isEndLike_left_one := by
     change ¬ ((!{{(0 : AugmentedForm)} | ∅} : AugmentedForm).hasTombstone .left ∨
       IsEnd .left (!{{(0 : AugmentedForm)} | ∅} : AugmentedForm))
     rw [isEnd_def, moves_ofSets' .left]
     simp only [hasTombstone_ofSets, false_or]
     exact Set.singleton_ne_empty _
-  add_zero' := private add_zero'
-  add_eq_zero_iff' _ _ := private add_eq_zero_iff
-  neg_add' := private neg_add'
-  smallElemMoves' := instSmallElemMoves
+  add_zero := private add_zero'
+  add_eq_zero_iff := private add_eq_zero_iff
+  neg_add := private neg_add'
+  smallElemMoves := instSmallElemMoves
 
 noncomputable instance : LawfulOfSets AugmentedForm where
-  zero_def' := rfl
-  one_def' := rfl
-  validSet_moves' _ _ := trivial
-  validSet_empty' := trivial
-  validSet_singleton' _ := trivial
-  validSet_union' _ _ := trivial
-  validSet_image' _ _ := trivial
-  validSet_of_subset' _ _ := trivial
-  moves_ofSets' p st _ := private moves_ofSets' p st
-  ofSets_inj'' := by
+  zero_def := rfl
+  one_def := rfl
+  validSet_moves _ _ := trivial
+  validSet_empty := trivial
+  validSet_singleton _ := trivial
+  validSet_union _ _ := trivial
+  validSet_image _ _ := trivial
+  validSet_of_subset _ _ := trivial
+  moves_ofSets p st _ := private moves_ofSets' p st
+  ofSets_inj := by
     intro st1 st2 _ _ _ _ _ _
     apply Iff.intro <;> intro h1
     · exact ofSetsWithTombs_eq h1
     · simp [h1]
-  neg_ofSets'' s t _ _ _ := private neg_ofSets_aux s t
-  ofSets_isEndLike_iff' p s t _ _ _ := by
+  neg_ofSets s t _ _ _ := private neg_ofSets_aux s t
+  ofSets_isEndLike_iff p s t _ _ _ := by
     change _ ∨ IsEnd _ _ ↔ _
     simp only [hasTombstone_ofSets, false_or, isEnd_def]
-  ofSets_add_ofSets'' s1 t1 s2 t2 _ _ _ _ _ _ := by
+  ofSets_add_ofSets s1 t1 s2 t2 _ _ _ _ _ _ := by
     dsimp [ofSets]
     rw [add_eq']
     ext p x
     · simp only [moves_ofSetsWithTombs]
       aesop
     · simp
-  ofSets_moves_of_not_isEndLike' g _ _ hg := by
+  ofSets_moves_of_not_isEndLike g _ _ hg := by
     ext p
     · simp [moves_ofSets']
     · simp only [hasTombstone_ofSets, false_iff]

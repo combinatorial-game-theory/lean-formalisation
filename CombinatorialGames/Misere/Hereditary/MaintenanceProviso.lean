@@ -80,7 +80,7 @@ private theorem strong_neg_imp {A : G → Prop} [ClosedUnderNeg A] {p : Player} 
     Strong A g (-p) := by
   intro x hx h_endLike
   simp only [← winsGoingFirst_neg_iff, neg_add_rev]
-  have := h_strong (-x) (ClosedUnderNeg.neg_of hx) ((isEndLike_neg_iff_neg' p x).mpr h_endLike)
+  have := h_strong (-x) (ClosedUnderNeg.neg_of hx) (IsEndLike.neg_iff_neg.mpr h_endLike)
   rwa [add_comm]
 
 protected theorem Strong.neg_iff {A : G → Prop} [ClosedUnderNeg A] {p : Player} {g : G} :

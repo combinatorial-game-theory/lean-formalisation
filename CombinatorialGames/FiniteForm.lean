@@ -272,7 +272,7 @@ theorem toGameForm_image_movesFinset (p : Player) (x : FiniteForm.{u}) :
 
 instance : Moves FiniteForm.{u} where
   moves p x := ↑(movesFinset p x)
-  isOption'_wf := by
+  wellFounded_isOption := by
     refine Subrelation.wf (r := InvImage IsOption toGameForm) ?_
       (InvImage.wf _ Moves.isOption_wf)
     rintro x y ⟨_, ⟨p, rfl⟩, hx⟩
@@ -372,15 +372,15 @@ theorem ofSets_ext {x : FiniteForm.{u}} {st : Player → Set FiniteForm.{u}}
   ext fun p ↦ by rw [hx, moves_ofSets]
 
 instance : Form FiniteForm.{u} where
-  moves_zero' := moves_zero
-  leftMoves_one' := moves_one_left
-  rightMoves_one' := moves_one_right
-  neg_zero' := ext fun p ↦ by rw [moves_neg, moves_zero, moves_zero, Set.neg_empty]
-  moves_neg' := moves_neg
-  moves_add' := moves_add
-  moves_small' _ _ := inferInstance
-  add_zero' x := toGameForm_injective (by rw [toGameForm_add, toGameForm_zero, add_zero])
-  add_eq_zero_iff' x y := by
+  moves_zero := moves_zero
+  leftMoves_one := moves_one_left
+  rightMoves_one := moves_one_right
+  neg_zero := ext fun p ↦ by rw [moves_neg, moves_zero, moves_zero, Set.neg_empty]
+  moves_neg := moves_neg
+  moves_add := moves_add
+  moves_small _ _ := inferInstance
+  add_zero x := toGameForm_injective (by rw [toGameForm_add, toGameForm_zero, add_zero])
+  add_eq_zero_iff {x y} := by
     constructor
     · intro h
       have hm p := congrArg (moves p) h
@@ -388,47 +388,47 @@ instance : Form FiniteForm.{u} where
       exact ⟨ext fun p ↦ by rw [(hm p).1, moves_zero], ext fun p ↦ by rw [(hm p).2, moves_zero]⟩
     · rintro ⟨rfl, rfl⟩
       exact ext fun p ↦ by rw [moves_add, moves_zero]; simp
-  neg_add' x y := toGameForm_injective (by simp only [toGameForm_add, toGameForm_neg, neg_add])
-  smallElemMoves' _ _ := inferInstance
+  neg_add x y := toGameForm_injective (by simp only [toGameForm_add, toGameForm_neg, neg_add])
+  smallElemMoves _ _ := inferInstance
   IsEndLike p x := moves p x = ∅
-  isEndLike_ofEnd' _ _ h := h
-  isEndLike_add_iff' p x y := by
+  isEndLike_ofEnd _ _ h := h
+  isEndLike_add_iff {p x y} := by
     simp only [moves_add, Set.union_empty_iff, Set.image_eq_empty]
-  isEndLike_neg_iff_neg' p x := by
+  isEndLike_neg_iff_neg {p x} := by
     simp only [moves_neg, Set.neg_eq_empty]
-  not_isEndLike_left_one' := by
+  not_isEndLike_left_one := by
     rw [moves_one_left]
     exact Set.singleton_ne_empty _
 
 noncomputable instance : LawfulOfSets FiniteForm.{u} where
-  validSet_moves' := finite_moves
-  validSet_empty' := Set.finite_empty
-  validSet_singleton' := Set.finite_singleton
-  validSet_union' := Set.Finite.union
-  validSet_image' f hs := hs.image f
-  validSet_of_subset' h ht := ht.subset h
-  zero_def' := ofSets_ext moves_zero
-  one_def' := ofSets_ext fun p ↦ by cases p <;> simp
-  moves_ofSets' := moves_ofSets
-  ofSets_inj'' h₁ h₂ _ _ _ _ := by
+  validSet_moves := finite_moves
+  validSet_empty := Set.finite_empty
+  validSet_singleton := Set.finite_singleton
+  validSet_union := Set.Finite.union
+  validSet_image f hs := hs.image f
+  validSet_of_subset h ht := ht.subset h
+  zero_def := ofSets_ext moves_zero
+  one_def := ofSets_ext fun p ↦ by cases p <;> simp
+  moves_ofSets := moves_ofSets
+  ofSets_inj h₁ h₂ _ _ _ _ := by
     constructor
     · intro he
       funext p
       rw [← moves_ofSets p _ h₁, he, moves_ofSets p _ h₂]
     · rintro rfl
       rfl
-  neg_ofSets'' s t h _ _ := ext fun p ↦ by
+  neg_ofSets s t h _ _ := ext fun p ↦ by
     rw [moves_neg, moves_ofSets, moves_ofSets]
     cases p <;> rfl
-  ofSets_isEndLike_iff' _ _ _ _ _ _ := Iff.rfl
-  ofSets_add_ofSets'' s₁ t₁ s₂ t₂ h₁ h₂ _ _ _ _ := ext fun p ↦ by
+  ofSets_isEndLike_iff _ _ _ _ _ _ := Iff.rfl
+  ofSets_add_ofSets s₁ t₁ s₂ t₂ h₁ h₂ _ _ _ _ := ext fun p ↦ by
     rw [moves_add, moves_ofSets, moves_ofSets, moves_ofSets]
     cases p <;> rfl
-  ofSets_moves_of_not_isEndLike' x _ _ _ := (ofSets_ext fun _ ↦ rfl).symm
+  ofSets_moves_of_not_isEndLike x _ _ _ := (ofSets_ext fun _ ↦ rfl).symm
 
 instance : OrdinaryForm FiniteForm.{u} where
-  isEndLike_iff_isEnd' _ _ := Iff.rfl
-  ext' _ _ := ext
+  isEndLike_iff_isEnd _ _ := Iff.rfl
+  ext _ _ := ext
 
 def Tree.cons (p : Player) (a : Tree.{u}) : Tree.{u} → Tree.{u}
   | .mk l r => p.cases (.mk (a :: l) r) (.mk l (a :: r))
@@ -481,13 +481,13 @@ theorem ofFinsets'_eq (s t : Finset FiniteForm.{u}) :
 
 instance : OfFinsets FiniteForm.{u} where
   ofFinsets := ofFinsets'
-  moves_ofFinsets' p s t := by
+  moves_ofFinsets p s t := by
     cases p <;> simp [ofFinsets', moves_foldr]
-  ofFinsets_isEndLike_iff' _ _ _ := Iff.rfl
+  ofFinsets_isEndLike_iff _ _ _ := Iff.rfl
 
 instance : FiniteMoves FiniteForm.{u} where
   movesFinset := movesFinset
-  coe_movesFinset' _ _ := rfl
+  coe_movesFinset _ _ := rfl
 
 @[simp] theorem ofFinsets_eq (s t : Finset FiniteForm.{u}) :
     ofFinsets s t = !{(s : Set _) | ↑t}'(by rintro (_ | _) <;> exact Finset.finite_toSet _) :=
