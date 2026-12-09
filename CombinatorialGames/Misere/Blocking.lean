@@ -311,6 +311,10 @@ instance : Blocking (IsBlocking (G := G)) where
 instance : Blocking (ShortBlocking (G := G)) where
   isBlocking h := h.blocking
 
+instance [LawfulOfSets G] : Blocking (ShortUniverse.closureOne (G := G)) where
+  isBlocking {g} h :=
+    ((ShortUniverse.closureOne_le (A := ShortBlocking)).mpr ⟨IsShort.one, isBlocking_one⟩ g h).blocking
+
 instance instBlockingOfDeadEnding (A : G → Prop) [DeadEnding A] : Blocking A where
   isBlocking hA := isBlocking_of_isDeadEnding (DeadEnding.isDeadEnding hA)
 

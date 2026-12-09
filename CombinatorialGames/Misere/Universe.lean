@@ -309,6 +309,34 @@ theorem closure_le {A B : G → Prop} (hA : A ≤ IsShort) [ShortUniverse B] :
     closure A hA ≤ B ↔ A ≤ B :=
   Universe.closure_le (IsShort (G := G)) hA
 
+noncomputable def closureOne : G → Prop :=
+  closure (fun g ↦ g = 1) (fun _ hg ↦ hg.symm ▸ IsShort.one)
+
+instance : ShortUniverse (closureOne (G := G)) :=
+  closure_universe _
+
+theorem one_mem_closureOne : closureOne (1 : G) :=
+  Universe.mem_closure_of_mem IsShort (A := fun g : G ↦ g = 1) _ rfl
+
+instance : HasInt (closureOne (G := G)) := by
+  have : HasNat (closureOne (G := G)) := ⟨fun n ↦ by
+    induction n with
+    | zero => simpa only [Nat.cast_zero] using (Universe.zero_mem IsShort : closureOne (0 : G))
+    | succ n ih =>
+      rw [Nat.cast_succ]
+      exact ClosedUnderAdd.has_add _ _ ih one_mem_closureOne⟩
+  exact HasInt.of_hasNat
+
+theorem closureOne_le {A : G → Prop} [ShortUniverse A] :
+    closureOne ≤ A ↔ A 1 := by
+  unfold closureOne
+  rw [closure_le]
+  exact ⟨fun h ↦ h _ rfl, fun h _ hg ↦ hg.symm ▸ h⟩
+
+theorem closureOne_le_of_hasInt {A : G → Prop} [ShortUniverse A] [HasInt A] :
+    closureOne ≤ A :=
+  closureOne_le.mpr HasNat.one
+
 /--
 The union of a nonempty directed family of short universes is a short universe.
 -/

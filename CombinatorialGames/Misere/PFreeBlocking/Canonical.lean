@@ -1125,6 +1125,12 @@ theorem exists_pfreeDeadEnding_misereEQ {g : G} (h_g : PFreeBlocking g) :
   obtain ⟨h, hh, he⟩ := exists_isCanonical h_g
   exact ⟨h, hh.mem_pfreeDeadEnding, he⟩
 
+theorem exists_pfreeUniversalClosure_one_misereEQ {g : G} (hg : PFreeBlocking g) :
+    ∃ h : G, IsCanonical h ∧ PFreeSubset ShortUniverse.closureOne h ∧
+      g =m PFreeBlocking h := by
+  obtain ⟨h, hc, he⟩ := exists_isCanonical hg
+  exact ⟨h, hc, hc.mem_pfreeSubset, he⟩
+
 noncomputable def pfreeBlocking_equiv_pfreeDeadEnding :
     MisereQuotient (PFreeBlocking (G := G)) ≃ MisereQuotient (PFreeDeadEnding (G := G)) := by
   let f : MisereQuotient (PFreeDeadEnding (G := G)) → MisereQuotient PFreeBlocking :=
