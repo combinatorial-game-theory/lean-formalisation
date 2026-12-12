@@ -192,5 +192,5 @@ theorem Short.misereEQ_zero_iff_eq_zero {g : GameForm} (h_g : IsShort g) :
 Transfinite generalisaton of [Siegel, "Combinatorial Game Theory" (Proposition
 6.7 on p. 270)][siegel:CombinatorialGameTheory:2013].
 -/
-theorem Long.misereeq_zero_iff_eq_zero {g : GameForm} :
+theorem Long.misereEQ_zero_iff_eq_zero {g : GameForm} :
     (g =m IsLong 0 ↔ g = 0) := EqZeroIdentical.misereEQ_zero_iff_eq_zero (isLong _)
