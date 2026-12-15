@@ -9,6 +9,7 @@ public import CombinatorialGames.Misere.Comparison
 public import CombinatorialGames.Misere.Hereditary.MaintenanceProviso
 public import CombinatorialGames.Misere.LiftIncomparable
 public import CombinatorialGames.Misere.NonInvertible
+public import CombinatorialGames.Misere.Stripped
 public import CombinatorialGames.Misere.Universe
 public import CombinatorialGames.Tactic.DocAlias
 
@@ -48,13 +49,24 @@ doc_alias cor_universes := Promain.of_universe
 
 doc_alias prop_ordinary_reduced := Long.misereEQ_zero_iff_eq_zero
 
--- TODO: def_stripping
+@[inherit_doc AugmentedForm.Stripped]
+noncomputable alias def_stripping := AugmentedForm.Stripped
 
--- TODO: prop_stripping_basic
+doc_alias prop_stripping_basic_1 := AugmentedForm.stripped_stripped
+doc_alias prop_stripping_basic_2 := AugmentedForm.stripped_neg
+doc_alias prop_stripping_basic_3 := AugmentedForm.stripped_add
+doc_alias prop_stripping_basic_4 := AugmentedForm.misereOutcome_stripped_add_stripped
+doc_alias prop_stripping_basic_4_right := AugmentedForm.misereOutcome_add_stripped
 
--- TODO: prop_stripping_invariance
+doc_alias prop_stripping_invariance_1 := AugmentedForm.misereGE_strippedImage_iff
+doc_alias prop_stripping_invariance_2 := AugmentedForm.maintenance_strippedImage_iff
+doc_alias prop_stripping_invariance_3 := AugmentedForm.proviso_strippedImage_iff
 
--- TODO: prop_stripping_quotient
+doc_alias prop_stripping_quotient_1_long := AugmentedForm.instLongUniverseStrippedImage
+doc_alias prop_stripping_quotient_1_short := AugmentedForm.instShortUniverseStrippedImage
+@[inherit_doc AugmentedForm.strippedQuotientIso]
+noncomputable alias prop_stripping_quotient_2 := AugmentedForm.strippedQuotientIso
+doc_alias prop_stripping_quotient_2_zero := AugmentedForm.quotient_mk_eq_zero_of_stripped_eq_zero
 
 -- TODO: prop_adjoin_zero
 

@@ -46,6 +46,7 @@ public import CombinatorialGames.Misere.Quotients
 public import CombinatorialGames.Misere.Separation
 public import CombinatorialGames.Misere.ShortIncomparable
 public import CombinatorialGames.Misere.Stride
+public import CombinatorialGames.Misere.Stripped
 public import CombinatorialGames.Misere.TippingPoints
 public import CombinatorialGames.Misere.Universe
 public import CombinatorialGames.OfSets
