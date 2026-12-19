@@ -412,7 +412,6 @@ instance : Form GameForm where
     change _ = !{fun _ ↦ ∅} ↔ _ = !{fun _ ↦ ∅} ∧ _ = !{fun _ ↦ ∅}
     constructor <;> simp_all [GameForm.ext_iff, moves_add', moves_ofSets]
   neg_add := private neg_add'
-  smallElemMoves := instSmallElemMoves
 
 instance : LawfulOfSets GameForm where
   zero_def := rfl

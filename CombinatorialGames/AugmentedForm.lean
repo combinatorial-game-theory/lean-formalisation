@@ -672,7 +672,6 @@ noncomputable instance : Form AugmentedForm where
   add_zero := private add_zero'
   add_eq_zero_iff := private add_eq_zero_iff
   neg_add := private neg_add'
-  smallElemMoves := instSmallElemMoves
 
 noncomputable instance : LawfulOfSets AugmentedForm where
   zero_def := rfl

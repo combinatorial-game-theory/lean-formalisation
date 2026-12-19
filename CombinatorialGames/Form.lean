@@ -56,7 +56,6 @@ class Form (G : Type (v + 1)) extends Moves G, InvolutiveNeg G, AddCommSemigroup
   protected add_zero (x : G) : x + 0 = x
   add_eq_zero_iff {x y : G} : x + y = 0 ↔ x = 0 ∧ y = 0
   protected neg_add (x y : G) : -(x + y) = -x + -y
-  smallElemMoves (p : Player) (x : G) : Small.{v} (moves p x)
   IsEndLike (p : Player) (x : G) : Prop
   isEndLike_ofEnd (p : Player) (x : G) (h1 : moves p x = ∅) : IsEndLike p x
   isEndLike_add_iff {p : Player} {x y : G} : IsEndLike p (x + y) ↔ IsEndLike p x ∧ IsEndLike p y
@@ -261,7 +260,7 @@ protected alias IsEndLike.add_iff := isEndLike_add_iff
 
 protected alias IsEndLike.neg_iff_neg := isEndLike_neg_iff_neg
 
-instance instSmallElemMoves (p : Player) (x : G) : Small.{u} (moves p x) := Form.smallElemMoves p x
+instance instSmallElemMoves (p : Player) (x : G) : Small.{u} (moves p x) := Form.moves_small p x
 
 @[simp]
 theorem isEnd_zero {p : Player} : IsEnd p (0 : G) := moves_zero p

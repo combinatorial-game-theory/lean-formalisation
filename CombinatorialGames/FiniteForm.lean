@@ -390,7 +390,6 @@ instance : Form FiniteForm.{u} where
     · rintro ⟨rfl, rfl⟩
       exact ext fun p ↦ by rw [moves_add, moves_zero]; simp
   neg_add x y := toGameForm_injective (by simp only [toGameForm_add, toGameForm_neg, neg_add])
-  smallElemMoves _ _ := inferInstance
   IsEndLike p x := moves p x = ∅
   isEndLike_ofEnd _ _ h := h
   isEndLike_add_iff {p x y} := by
