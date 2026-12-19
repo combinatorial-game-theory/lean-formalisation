@@ -50,7 +50,6 @@ class Form (G : Type (v + 1)) extends Moves G, InvolutiveNeg G, AddCommSemigroup
   moves_zero (p : Player) : moves p (0 : G) = ∅
   leftMoves_one : moves .left (1 : G) = {0}
   rightMoves_one : moves .right (1 : G) = ∅
-  protected neg_zero : -(0 : G) = 0
   moves_neg (p : Player) (x : G) : moves p (-x) = Set.neg.neg (moves (-p) x)
   moves_add (p : Player) (x y : G) : moves p (x + y) = (· + y) '' moves p x ∪ (x + ·) '' moves p y
   moves_small (p : Player) (x : G) : Small.{v} (moves p x)
@@ -277,7 +276,9 @@ def IsZeroLike (g : G) : Prop := ∀ p, IsEnd p g
 theorem isZeroLike_zero : IsZeroLike (0 : G) := fun _ => isEnd_zero
 
 instance : NegZeroClass G where
-  neg_zero := Form.neg_zero
+  neg_zero := by
+    conv_rhs => rw [← neg_neg (0 : G), ← Form.add_zero (-0 : G), Form.neg_add, neg_neg,
+      add_comm, Form.add_zero]
 
 instance : Inhabited G := ⟨0⟩
 

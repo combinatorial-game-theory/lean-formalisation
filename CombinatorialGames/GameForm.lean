@@ -377,10 +377,6 @@ instance : Form GameForm where
   moves_zero := private moves_zero_aux
   leftMoves_one := private moves_ofSets .left _
   rightMoves_one := private moves_ofSets .right _
-  neg_zero := by
-    change -!{(fun _ ↦ ∅ : Player → Set GameForm)} = !{fun _ ↦ ∅}
-    rw [ofSets_eq_ofSets_cases, neg_ofSets]
-    simp only [Set.neg_empty]
   moves_neg := private moves_neg'
   moves_add := private moves_add'
   moves_small := instSmallElemMoves

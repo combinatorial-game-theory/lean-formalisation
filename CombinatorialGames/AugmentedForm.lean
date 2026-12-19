@@ -641,10 +641,6 @@ noncomputable instance : Form AugmentedForm where
   moves_zero := private moves_zero_aux
   leftMoves_one := private moves_ofSets' .left _
   rightMoves_one := private moves_ofSets' .right _
-  neg_zero := by
-    change -!{(fun _ ↦ ∅ : Player → Set AugmentedForm)} = !{fun _ ↦ ∅}
-    rw [ofSets_eq_ofSets_cases, neg_ofSets_aux]
-    simp only [Set.neg_empty]
   moves_neg := by
     intro p x
     simp only [neg_eq']

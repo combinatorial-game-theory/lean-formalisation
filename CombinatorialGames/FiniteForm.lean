@@ -377,7 +377,6 @@ instance : Form FiniteForm.{u} where
   moves_zero := moves_zero
   leftMoves_one := moves_one_left
   rightMoves_one := moves_one_right
-  neg_zero := ext fun p ↦ by rw [moves_neg, moves_zero, moves_zero, Set.neg_empty]
   moves_neg := moves_neg
   moves_add := moves_add
   moves_small _ _ := inferInstance
