@@ -390,6 +390,9 @@ lemma isOption_iff_mem_moves {x y : G} : IsOption x y ↔ ∃ p, x ∈ moves p y
 
 @[simp] theorem not_isOption_zero (g : G) : ¬IsOption g 0 := by simp [IsOption, Moves.IsOption']
 
+theorem isOption_zero_one : IsOption (0 : G) 1 :=
+  IsOption.of_mem_moves (p := .left) (by simp)
+
 private theorem isOption_zero_neg.aux  {g : G} (h_isOption : IsOption 0 (-g)) : IsOption 0 g := by
   simp only [isOption_iff_mem_union, Player.le_left, moves_neg, Player.neg_left, Player.right_le,
              Player.le_right_eq, Player.neg_right, Player.le_left_eq, Set.mem_union, Set.mem_neg,

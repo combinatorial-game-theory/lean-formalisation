@@ -248,13 +248,13 @@ instance : ClosedUnderNeg (ShortDeadEnding (G := G)) where
     }
 
 instance [LawfulOfSets G] : ShortUniverse (ShortDeadEnding (G := G)) where
-  zero_mem :=
+  nonempty := ⟨0,
   { short := by
       rw [isShort_def]
       intro p
       simp
   , dead_ending := isDeadEnding_zero
-  }
+  }⟩
   isAmbient_of_mem h := h.short
   has_add _ _ h_g h_h :=
     { short := IsShort.add h_g.short h_h.short

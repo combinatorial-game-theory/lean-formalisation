@@ -204,7 +204,8 @@ theorem g_h_incomparable {A : AugmentedForm.{u + 1} → Prop} (h_Ag : A g) :
 /--
 $G$ is in any universe $\mathcal{U}$ in $u + 1$.
 -/
-theorem g_mem_longUniverse (U : AugmentedForm.{u + 1} → Prop) [LongUniverse U] :
+theorem g_mem_longUniverse (U : AugmentedForm.{u + 1} → Prop) [LongUniverse U]
+    [HasZero U] :
      U g := by
   have h_ambient : Ambient (IsLong : AugmentedForm.{u + 1} → Prop) := inferInstance
   have h_mem : ∀ b ∈ adjointsOfSmall.{u}, U b := by
@@ -212,7 +213,7 @@ theorem g_mem_longUniverse (U : AugmentedForm.{u + 1} → Prop) [LongUniverse U]
     simp only [liftSucc_adjoint]
     exact Form.rootedAdjoint_mem_of_isAmbient
       (IsAmbient := IsLong) (A := U) (r := 0)
-      (Universe.zero_mem IsLong) (fun _ _ => isLong _) (isLong _)
+      HasZero.has_zero (fun _ _ => isLong _) (isLong _)
   have h_notempty : (adjointsOfSmall.{u}).Nonempty := ⟨_, liftAdjoint_mem_adjointsOfSmall 0⟩
   show U !{adjointsOfSmall | adjointsOfSmall}
   exact ClosedUnderDicotic.closed_dicotic (IsAmbient := IsLong)
@@ -221,7 +222,8 @@ theorem g_mem_longUniverse (U : AugmentedForm.{u + 1} → Prop) [LongUniverse U]
 /--
 $G$ and $H$ are incomparable modulo any universe $\mathcal{U}$ in $u + 1$.
 -/
-theorem g_h_incomparable_longUniverse (U : AugmentedForm.{u + 1} → Prop) [LongUniverse U] :
+theorem g_h_incomparable_longUniverse (U : AugmentedForm.{u + 1} → Prop) [LongUniverse U]
+    [HasZero U] :
     ¬(g ≥m U h) ∧ ¬ (h ≥m U g) :=
   g_h_incomparable (g_mem_longUniverse U)
 

@@ -158,6 +158,15 @@ protected theorem ofSets [LawfulOfSets G] {s t : Set G} {h : ∀ p, ValidSet (Pl
   · exact ⟨by simpa using hs_fin, by simpa using hs_short⟩
   · exact ⟨by simpa using ht_fin, by simpa using ht_short⟩
 
+theorem ofSets_range [LawfulOfSets G] [AllSetsValid G] (s t : Set G) [Small.{u} s] [Small.{u} t]
+    (f : s → G) (k : t → G) (hf : ∀ b, IsShort (f b)) (hk : ∀ c, IsShort (k c))
+    (hs : IsShort (!{s | t} : G)) : IsShort (!{Set.range f | Set.range k} : G) := by
+  have := (IsShort.finite_moves .left hs).to_subtype
+  have := (IsShort.finite_moves .right hs).to_subtype
+  simp only [moves_ofSets, Player.cases] at *
+  exact IsShort.ofSets (Set.finite_range _) (by rintro _ ⟨b, rfl⟩; exact hf b)
+    (Set.finite_range _) (by rintro _ ⟨c, rfl⟩; exact hk c)
+
 @[simp]
 protected theorem star [LawfulOfSets G] : IsShort (!{{0} | {0}} : G) := by
   apply IsShort.ofSets

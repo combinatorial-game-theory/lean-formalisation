@@ -578,7 +578,7 @@ Every universe is separating.
 -/
 instance instSeparatingUniverse [Ambient IsAmbient] [Universe IsAmbient A] :
     Separating IsAmbient A :=
-  .of_dicotic_of_nonempty ⟨0, Universe.zero_mem IsAmbient⟩
+  .of_dicotic_of_nonempty (Universe.nonempty IsAmbient)
     (fun _ ha => Universe.isAmbient_of_mem ha)
 
 /--
@@ -586,7 +586,7 @@ Every universe is downlinking.
 -/
 instance instDownlinkingUniverse [Ambient IsAmbient] [Universe IsAmbient A] :
     Downlinking IsAmbient A :=
-  .of_dicotic_of_nonempty ⟨0, Universe.zero_mem IsAmbient⟩
+  .of_dicotic_of_nonempty (Universe.nonempty IsAmbient)
     (fun _ ha => Universe.isAmbient_of_mem ha)
 
 /--

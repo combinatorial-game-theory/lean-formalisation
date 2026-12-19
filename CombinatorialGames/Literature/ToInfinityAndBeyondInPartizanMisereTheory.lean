@@ -7,7 +7,7 @@ module
 
 public import CombinatorialGames.Misere.Comparison
 public import CombinatorialGames.Misere.LiftIncomparable
-public import CombinatorialGames.Misere.NonInvertible
+public import CombinatorialGames.Misere.NonInvertible -- shake: keep
 public import CombinatorialGames.Misere.Stripped
 
 import CombinatorialGames.Tactic.DocAlias
@@ -68,7 +68,11 @@ doc_alias prop_stripping_quotient_1_short := AugmentedForm.instShortUniverseStri
 doc_alias prop_stripping_quotient_2 := AugmentedForm.strippedQuotientIso
 doc_alias prop_stripping_quotient_2_zero := AugmentedForm.quotient_mk_eq_zero_of_stripped_eq_zero
 
--- TODO: prop_adjoin_zero
+doc_alias prop_adjoin_zero_least := Universe.adjoinZero_le
+doc_alias prop_adjoin_zero_long_strip := AugmentedForm.strippedImage_adjoinZero_long
+doc_alias prop_adjoin_zero_long_ge := AugmentedForm.misereGE_adjoinZero_long_iff
+doc_alias prop_adjoin_zero_short_strip := AugmentedForm.strippedImage_adjoinZero_short
+doc_alias prop_adjoin_zero_short_ge := AugmentedForm.misereGE_adjoinZero_short_iff
 
 doc_alias thm_short_cannot_see_long_1 := AugmentedForm.g_misereEQ_h_lift
 doc_alias thm_short_cannot_see_long_2 := AugmentedForm.g_h_incomparable

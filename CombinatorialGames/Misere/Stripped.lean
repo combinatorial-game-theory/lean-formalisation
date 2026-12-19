@@ -6,8 +6,6 @@ public import CombinatorialGames.Misere.Quotients
 public import CombinatorialGames.Misere.Universe
 public import Mathlib.Algebra.Order.Hom.Monoid
 
-import Mathlib.Data.Set.Finite.Range
-
 open Form Form.Misere.Outcome
 
 universe u
@@ -244,27 +242,149 @@ private theorem strippedImage_closed_dicotic (I : AugmentedForm.{u} → Prop)
 instance [LongUniverse A] : LongUniverse (StrippedImage A) where
   toClosedUnderDicotic := strippedImage_closed_dicotic IsLong (by intros; trivial)
     (fun _ _ ↦ trivial)
-  zero_mem := ⟨0, Universe.zero_mem IsLong (A := A), stripped_zero⟩
   isAmbient_of_mem _ := trivial
+  nonempty := let ⟨g, hg⟩ := Universe.nonempty IsLong (A := A)
+    ⟨Stripped g, g, hg, rfl⟩
 
 instance [ShortUniverse A] : ShortUniverse (StrippedImage A) where
-  toClosedUnderDicotic := strippedImage_closed_dicotic IsShort (by
-    intro B C _ _ f k hf hk hs
-    have hB : B.Finite := by simpa [moves_ofSets] using IsShort.finite_moves .left hs
-    have hC : C.Finite := by simpa [moves_ofSets] using IsShort.finite_moves .right hs
-    have := hB.to_subtype
-    have := hC.to_subtype
-    exact IsShort.ofSets (Set.finite_range _) (by rintro _ ⟨b, rfl⟩; exact hf b)
-      (Set.finite_range _) (by rintro _ ⟨c, rfl⟩; exact hk c))
+  toClosedUnderDicotic := strippedImage_closed_dicotic IsShort IsShort.ofSets_range
     (fun _ hx ↦ Universe.isAmbient_of_mem hx)
-  zero_mem := ⟨0, Universe.zero_mem IsShort (A := A), stripped_zero⟩
   isAmbient_of_mem := by
     rintro _ ⟨x, hx, rfl⟩
     exact isShort_stripped (Universe.isAmbient_of_mem (IsAmbient := IsShort) (A := A) hx)
+  nonempty := let ⟨g, hg⟩ := Universe.nonempty IsShort (A := A)
+    ⟨Stripped g, g, hg, rfl⟩
 
-instance [LongUniverse A] : HasZero A := ⟨Universe.zero_mem IsLong⟩
+theorem stripped_eq_zero_of_isZeroLike {g : AugmentedForm.{u}} (hg : IsZeroLike g) :
+    Stripped g = 0 := by
+  apply AugmentedForm.ext
+  · intro p
+    simp [(isEnd_def p g).mp (hg p)]
+  · intro p
+    rw [Form.zero_def]
+    simp [hg p]
 
-instance [ShortUniverse A] : HasZero A := ⟨Universe.zero_mem IsShort⟩
+section adjoinZero
+
+variable (IsAmbient : AugmentedForm.{u} → Prop) [Universe IsAmbient IsAmbient]
+  (h0 : IsAmbient 0)
+  (hlift : ∀ (B C : Set AugmentedForm.{u}) [Small.{u} B] [Small.{u} C]
+    (f : B → AugmentedForm.{u}) (k : C → AugmentedForm.{u}),
+    (∀ b, IsAmbient (f b)) → (∀ c, IsAmbient (k c)) →
+    IsAmbient (!{B | C}) → IsAmbient (!{Set.range f | Set.range k}))
+  (U : AugmentedForm.{u} → Prop) [Universe IsAmbient U]
+
+-- The ambient forms whose stripping is the stripping of a form in `U`.
+private def StrippedPreimage : AugmentedForm.{u} → Prop :=
+  fun g ↦ IsAmbient g ∧ StrippedImage U (Stripped g)
+
+include hlift in
+private theorem strippedPreimage_universe :
+    Universe IsAmbient (StrippedPreimage IsAmbient U) where
+  has_add g h hg hh := by
+    obtain ⟨x, hx, hxg⟩ := hg.2
+    obtain ⟨y, hy, hyh⟩ := hh.2
+    refine ⟨ClosedUnderAdd.has_add g h hg.1 hh.1, x + y, ClosedUnderAdd.has_add x y hx hy, ?_⟩
+    rw [stripped_add, stripped_add, hxg, hyh]
+  has_option {g g'} hg ho := by
+    obtain ⟨x, hx, hxg⟩ := hg.2
+    refine ⟨Hereditary.has_option hg.1 ho, ?_⟩
+    obtain ⟨p, hp⟩ := Form.isOption_iff_mem_moves.mp ho
+    have : Stripped g' ∈ moves p (Stripped x) := by
+      rw [hxg, moves_stripped]
+      exact ⟨g', hp, rfl⟩
+    rw [moves_stripped] at this
+    obtain ⟨x', hx', he⟩ := this
+    exact ⟨x', Hereditary.has_option hx (Form.isOption_iff_mem_moves.mpr ⟨p, hx'⟩), he⟩
+  neg_of {g} hg := by
+    obtain ⟨x, hx, hxg⟩ := hg.2
+    refine ⟨ClosedUnderNeg.neg_of hg.1, -x, ClosedUnderNeg.neg_of hx, ?_⟩
+    rw [stripped_neg, stripped_neg, hxg]
+  closed_dicotic B C _ _ _ hB hC hBne hCne hI := by
+    classical
+    refine ⟨hI, ?_⟩
+    let f : B → AugmentedForm.{u} := fun b ↦ (hB b b.prop).2.choose
+    let k : C → AugmentedForm.{u} := fun c ↦ (hC c c.prop).2.choose
+    have hf (b : B) : U (f b) ∧ Stripped (f b) = Stripped b := (hB b b.prop).2.choose_spec
+    have hk (c : C) : U (k c) ∧ Stripped (k c) = Stripped c := (hC c c.prop).2.choose_spec
+    have hmem : U (!{Set.range f | Set.range k}) := ClosedUnderDicotic.closed_dicotic
+      (IsAmbient := IsAmbient) (Set.range f) (Set.range k)
+      (by rintro _ ⟨b, rfl⟩; exact (hf b).1)
+      (by rintro _ ⟨c, rfl⟩; exact (hk c).1)
+      (by let ⟨b, hb⟩ := hBne; exact ⟨f ⟨b, hb⟩, Set.mem_range_self _⟩)
+      (by let ⟨c, hc⟩ := hCne; exact ⟨k ⟨c, hc⟩, Set.mem_range_self _⟩)
+      (hlift B C f k (fun b ↦ Universe.isAmbient_of_mem (hf b).1)
+        (fun c ↦ Universe.isAmbient_of_mem (hk c).1) hI)
+    refine ⟨_, hmem, ?_⟩
+    rw [stripped_ofSets_eq_ofSets (B := Stripped '' B) (C := Stripped '' C) rfl rfl]
+    refine stripped_ofSets_eq_ofSets ?_ ?_
+    · ext x
+      simp only [Set.mem_image, Set.mem_range]
+      constructor
+      · rintro ⟨_, ⟨b, rfl⟩, rfl⟩
+        exact ⟨b, b.prop, (hf b).2.symm⟩
+      · rintro ⟨b, hb, rfl⟩
+        exact ⟨_, ⟨⟨b, hb⟩, rfl⟩, (hf ⟨b, hb⟩).2⟩
+    · ext x
+      simp only [Set.mem_image, Set.mem_range]
+      constructor
+      · rintro ⟨_, ⟨b, rfl⟩, rfl⟩
+        exact ⟨b, b.prop, (hk b).2.symm⟩
+      · rintro ⟨b, hb, rfl⟩
+        exact ⟨_, ⟨⟨b, hb⟩, rfl⟩, (hk ⟨b, hb⟩).2⟩
+  isAmbient_of_mem hg := hg.1
+  nonempty := let ⟨g, hg⟩ := Universe.nonempty IsAmbient (A := U)
+    ⟨g, Universe.isAmbient_of_mem hg, g, hg, rfl⟩
+
+include hlift in
+/--
+Adjoining `0` to a universe does not change its stripped image.
+-/
+theorem strippedImage_adjoinZero :
+    StrippedImage (Universe.adjoinZero IsAmbient h0 U) = StrippedImage U := by
+  have := strippedPreimage_universe IsAmbient hlift U
+  have hle : Universe.adjoinZero IsAmbient h0 U ≤ StrippedPreimage IsAmbient U := by
+    rw [Universe.adjoinZero_le]
+    refine ⟨fun g hg ↦ ⟨Universe.isAmbient_of_mem hg, g, hg, rfl⟩, h0, ?_⟩
+    obtain ⟨z, hz, hzl⟩ := Universe.exists_isZeroLike IsAmbient (A := U)
+    exact ⟨z, hz, (stripped_eq_zero_of_isZeroLike hzl).trans stripped_zero.symm⟩
+  funext x
+  apply propext
+  constructor
+  · rintro ⟨g, hg, rfl⟩
+    obtain ⟨y, hy, he⟩ := (hle g hg).2
+    exact ⟨y, hy, he⟩
+  · rintro ⟨g, hg, rfl⟩
+    exact ⟨g, Universe.le_adjoinZero IsAmbient h0 U g hg, rfl⟩
+
+include hlift in
+/--
+Comparison modulo a universe is unchanged by adjoining `0` to it.
+-/
+theorem misereGE_adjoinZero_iff {g h : AugmentedForm.{u}} :
+    g ≥m (Universe.adjoinZero IsAmbient h0 U) h ↔ g ≥m U h := by
+  rw [← misereGE_strippedImage_iff, strippedImage_adjoinZero IsAmbient h0 hlift U,
+    misereGE_strippedImage_iff]
+
+end adjoinZero
+
+theorem strippedImage_adjoinZero_long (U : AugmentedForm.{u} → Prop) [LongUniverse U] :
+    StrippedImage (Universe.adjoinZero IsLong trivial U) = StrippedImage U :=
+  strippedImage_adjoinZero IsLong trivial (by intros; trivial) U
+
+theorem misereGE_adjoinZero_long_iff (U : AugmentedForm.{u} → Prop) [LongUniverse U]
+    {g h : AugmentedForm.{u}} :
+    g ≥m (Universe.adjoinZero IsLong trivial U) h ↔ g ≥m U h :=
+  misereGE_adjoinZero_iff IsLong trivial (by intros; trivial) U
+
+theorem strippedImage_adjoinZero_short (U : AugmentedForm.{u} → Prop) [ShortUniverse U] :
+    StrippedImage (Universe.adjoinZero IsShort IsShort.zero U) = StrippedImage U :=
+  strippedImage_adjoinZero IsShort IsShort.zero IsShort.ofSets_range U
+
+theorem misereGE_adjoinZero_short_iff (U : AugmentedForm.{u} → Prop) [ShortUniverse U]
+    {g h : AugmentedForm.{u}} :
+    g ≥m (Universe.adjoinZero IsShort IsShort.zero U) h ↔ g ≥m U h :=
+  misereGE_adjoinZero_iff IsShort IsShort.zero IsShort.ofSets_range U
 
 def strippedQuotientMap (A : AugmentedForm.{u} → Prop) :
     MisereQuotient A → MisereQuotient (StrippedImage A) :=

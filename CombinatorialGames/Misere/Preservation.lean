@@ -339,7 +339,7 @@ noncomputable abbrev closureChain (IsAmbient A : G → Prop) : G → Prop :=
 The conjugate–hereditary–additive–dicotic closure chain yields a universe.
 -/
 theorem closureChain_universe {IsAmbient A : G → Prop} [Universe IsAmbient IsAmbient]
-    (hA : A ≤ IsAmbient) (h0 : A 0) :
+    (hA : A ≤ IsAmbient) (hne : ∃ g, A g) :
     Universe IsAmbient (closureChain IsAmbient A) := by
   have hB2 : ClosedUnderAdd.closure (Hereditary.closure (ClosedUnderNeg.closure A))
       ≤ IsAmbient :=
@@ -347,24 +347,25 @@ theorem closureChain_universe {IsAmbient A : G → Prop} [Universe IsAmbient IsA
   have : ClosedUnderAdd (closureChain IsAmbient A) :=
     closedUnderDicoticClosure_closedUnderSum hB2
   exact {
-    zero_mem := ClosedUnderDicotic.mem_closure_of_mem
-      (ClosedUnderAdd.mem_closure_of_mem (Hereditary.mem_closure_of_mem
-        (ClosedUnderNeg.mem_closure_of_mem h0)))
     isAmbient_of_mem := fun hg => closedUnderDicoticClosure_le_ambient hB2 _ hg
+    nonempty := let ⟨g, hg⟩ := hne
+      ⟨g, ClosedUnderDicotic.mem_closure_of_mem (ClosedUnderAdd.mem_closure_of_mem
+        (Hereditary.mem_closure_of_mem (ClosedUnderNeg.mem_closure_of_mem hg)))⟩
   }
 
 /--
 The closure chain agrees with the universal closure operator.
 -/
 theorem closureChain_eq_universeClosure {IsAmbient A : G → Prop} [Universe IsAmbient IsAmbient]
-    (hA : A ≤ IsAmbient) (h0 : A 0) :
+    (hA : A ≤ IsAmbient) (hne : ∃ g, A g) :
     closureChain IsAmbient A = Universe.closure IsAmbient A hA := by
+  have := Universe.closure_universe IsAmbient hA hne
   apply le_antisymm
   · exact ClosedUnderDicotic.closure_min (ClosedUnderAdd.closure_min
       (Hereditary.closure_min (ClosedUnderNeg.closure_min
         (Universe.subset_closure IsAmbient hA))))
   · have : Universe IsAmbient (closureChain IsAmbient A) :=
-      closureChain_universe hA h0
+      closureChain_universe hA hne
     exact Universe.closure_min IsAmbient hA fun g hg =>
       ClosedUnderDicotic.mem_closure_of_mem (ClosedUnderAdd.mem_closure_of_mem
         (Hereditary.mem_closure_of_mem (ClosedUnderNeg.mem_closure_of_mem hg)))
@@ -373,38 +374,38 @@ theorem closureChain_eq_universeClosure {IsAmbient A : G → Prop} [Universe IsA
 The conjugate–hereditary–additive–dicotic closure chain yields a long universe.
 -/
 theorem closureChain_longUniverse
-    {A : G → Prop} (h0 : A 0) :
+    {A : G → Prop} (hne : ∃ g, A g) :
     LongUniverse (closureChain IsLong A) where
   toUniverse :=
     closureChain_universe (IsAmbient := IsLong)
-      (fun _ _ => isLong _) h0
+      (fun _ _ => isLong _) hne
 
 /--
 The long closure chain agrees with the long universal closure operator.
 -/
 theorem closureChain_eq_longUniverseClosure
-    {A : G → Prop} (h0 : A 0) :
+    {A : G → Prop} (hne : ∃ g, A g) :
     closureChain IsLong A = LongUniverse.closure A :=
   closureChain_eq_universeClosure (IsAmbient := IsLong)
-    (fun _ _ => isLong _) h0
+    (fun _ _ => isLong _) hne
 
 /--
 The conjugate–hereditary–additive–dicotic closure chain yields a short
 universe.
 -/
 theorem closureChain_shortUniverse
-    {A : G → Prop} (hA : A ≤ IsShort) (h0 : A 0) :
+    {A : G → Prop} (hA : A ≤ IsShort) (hne : ∃ g, A g) :
     ShortUniverse (closureChain IsShort A) where
   toUniverse :=
-    closureChain_universe (IsAmbient := IsShort) hA h0
+    closureChain_universe (IsAmbient := IsShort) hA hne
 
 /--
 The short closure chain agrees with the short universal closure operator.
 -/
 theorem closureChain_eq_shortUniverseClosure
-    {A : G → Prop} (hA : A ≤ IsShort) (h0 : A 0) :
+    {A : G → Prop} (hA : A ≤ IsShort) (hne : ∃ g, A g) :
     closureChain IsShort A = ShortUniverse.closure A hA :=
-  closureChain_eq_universeClosure (IsAmbient := IsShort) hA h0
+  closureChain_eq_universeClosure (IsAmbient := IsShort) hA hne
 
 /-!
 ## Seed correspondence
@@ -440,11 +441,11 @@ class EndLikeClosed (p : Player) (A : G → Prop) where
     (hEnd : IsEndLike (-p) h) : A (-h)
 
 /--
-A `p` seed: an additive set of `p` end-like games containing zero and its
+A `p` seed: a nonempty additive set of `p` end-like games containing its
 relevant end-like subpositions.
 -/
 class EndLikeSeed (p : Player) (A : G → Prop) extends EndLikeClosed p A, ClosedUnderAdd A where
-  zero_mem : A 0
+  nonempty : ∃ g, A g
   isEndLike_of_mem {g : G} : A g → IsEndLike p g
 
 section EndLikeSeed
@@ -557,7 +558,7 @@ theorem endLikePart_universeClosure_eq_of_seed {p : Player} {IsAmbient A : G →
     [Universe IsAmbient IsAmbient] [EndLikeSeed p A] (hA : A ≤ IsAmbient) :
     endLikePart p (Universe.closure IsAmbient A hA) = A := by
   rw [← closureChain_eq_universeClosure hA
-    (EndLikeSeed.zero_mem (p := p) (A := A))]
+    (EndLikeSeed.nonempty (p := p) (A := A))]
   apply le_antisymm
   · intro g hg
     exact mem_of_mem_closedUnderSumClosure_of_isEndLike
@@ -588,7 +589,8 @@ theorem endLikePart_seed_of_universe {p : Player} {IsAmbient A : G → Prop}
       ⟨ClosedUnderNeg.neg_of (sub_mem hg.1 hsub), by simpa [IsEndLike.neg_iff_neg] using hEnd⟩
     has_add := fun g h hg hh =>
       ⟨ClosedUnderAdd.has_add g h hg.1 hh.1, IsEndLike.add_iff.mpr ⟨hg.2, hh.2⟩⟩
-    zero_mem := ⟨Universe.zero_mem IsAmbient (A := A), isEndLike_of_isEnd isEnd_zero⟩
+    nonempty := let ⟨z, hz, hzl⟩ := Universe.exists_isZeroLike IsAmbient (A := A)
+      ⟨z, hz, isEndLike_of_isEnd (hzl p)⟩
     isEndLike_of_mem := fun hg => hg.2
   }
 
@@ -602,6 +604,7 @@ private theorem mem_universeClosure_endLikePart_of_mem_universe {p : Player}
   change U g
   have : Universe IsAmbient U :=
     Universe.closure_universe IsAmbient (endLikePart_le_ambient p)
+      (endLikePart_seed_of_universe (IsAmbient := IsAmbient) (A := A)).nonempty
   by_cases hp : IsEndLike p g
   · exact Universe.mem_closure_of_mem IsAmbient (endLikePart_le_ambient p) ⟨hg, hp⟩
   · by_cases hnp : IsEndLike (-p) g
@@ -673,7 +676,7 @@ noncomputable def endLikeSeedToUniverse (G : Type (u + 1)) [Form G] [LawfulOfSet
     (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient] (p : Player) :
     AmbientEndLikeSeed G IsAmbient p → AmbientUniverse G IsAmbient :=
   fun A => ⟨Universe.closure IsAmbient A.1 A.2.2,
-    Universe.closure_universe IsAmbient A.2.2⟩
+    Universe.closure_universe IsAmbient A.2.2 (A.2.1.nonempty)⟩
 
 /--
 Sending a universe to its `p` end-like part.

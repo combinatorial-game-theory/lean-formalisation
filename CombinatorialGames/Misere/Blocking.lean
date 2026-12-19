@@ -246,10 +246,10 @@ instance [LawfulOfSets G] : ClosedUnderDicotic IsShort (ShortBlocking (G := G)) 
     }
 
 instance [LawfulOfSets G] : ShortUniverse (ShortBlocking (G := G)) where
-  zero_mem :=
+  nonempty := ⟨0,
   { short := IsShort.zero
   , blocking := isBlocking_zero
-  }
+  }⟩
   isAmbient_of_mem h := h.short
   has_add := ClosedUnderAdd.has_add
 

@@ -189,18 +189,20 @@ theorem g_h_incomparable {A : AugmentedForm.{u} → Prop} (h_Ag : A g) :
 /--
 $G$ is in any universe $\mathcal{U}$ in $u$.
 -/
-theorem g_mem_longUniverse (U : AugmentedForm.{u} → Prop) [LongUniverse U] :
+theorem g_mem_longUniverse (U : AugmentedForm.{u} → Prop) [LongUniverse U]
+    [HasZero U] :
      U g := by
   have h_ambient : Ambient (IsLong : AugmentedForm.{u} → Prop) := inferInstance
   have h_mem : ∀ b ∈ adjointsOfShort.{u}, U b := by
     rintro b ⟨⟨J, h_j⟩, rfl⟩
     exact Form.rootedAdjoint_mem_of_isAmbient (r := 0)
-      (Universe.zero_mem IsLong) (fun _ _ => isLong _) (isLong _)
+      HasZero.has_zero (fun _ _ => isLong _) (isLong _)
   have h_notempty : (adjointsOfShort.{u}).Nonempty := ⟨_,  adjoint_mem_adjointsOfShort IsShort.zero⟩
   exact ClosedUnderDicotic.closed_dicotic (IsAmbient := IsLong)
     adjointsOfShort adjointsOfShort h_mem h_mem h_notempty h_notempty (isLong _)
 
-theorem g_h_incomparable_longUniverse (U : AugmentedForm.{u} → Prop) [LongUniverse U] :
+theorem g_h_incomparable_longUniverse (U : AugmentedForm.{u} → Prop) [LongUniverse U]
+    [HasZero U] :
     ¬(g ≥m U h) ∧ ¬ (h ≥m U g) :=
   g_h_incomparable (g_mem_longUniverse U)
 

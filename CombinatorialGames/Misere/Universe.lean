@@ -6,7 +6,6 @@ Authors: Alfie Davies, Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Misere.Closures
-public import Mathlib.Order.CompleteLatticeIntervals
 
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Tactic.TypeStar
@@ -21,8 +20,8 @@ public section
 
 class Universe (IsAmbient : G → Prop) (A : G → Prop) extends
     ClosedUnderAdd A, Hereditary A, ClosedUnderNeg A, ClosedUnderDicotic IsAmbient A where
-  zero_mem : A 0
   isAmbient_of_mem {g : G} : A g → IsAmbient g
+  nonempty : ∃ g, A g
 
 class LongUniverse (A : G → Prop) extends Universe IsLong A
 
@@ -33,100 +32,33 @@ instance : LongUniverse (IsLong : G → Prop) where
   has_option _ _ := isLong _
   neg_of _ := isLong _
   closed_dicotic _ _ _ _ _ _ _ _ _ _ := isLong _
-  zero_mem := isLong _
   isAmbient_of_mem _ := isLong _
+  nonempty := ⟨0, isLong _⟩
 
 instance : ShortUniverse (IsShort (G := G)) where
-  zero_mem := IsShort.zero
   isAmbient_of_mem := id
+  nonempty := ⟨0, IsShort.zero⟩
 
 namespace Universe
 
-omit [Form G] [LawfulOfSets G] in
-private theorem sInf_mem_of_forall_mem {IsAmbient : G → Prop} {S : Set (Set.Iic IsAmbient)}
-    {g : G} (hAmbient : IsAmbient g) (hS : ∀ A ∈ S, A.1 g) :
-    ((sInf S : Set.Iic IsAmbient) : G → Prop) g := by
-  rw [Set.Iic.coe_sInf, Pi.inf_apply]
-  refine ⟨hAmbient, ?_⟩
-  simp only [sInf_apply, iInf_Prop_eq]
-  rintro ⟨_, A, hAS, hA⟩
-  exact hA ▸ hS A hAS
-
-omit [Form G] [LawfulOfSets G] in
-private theorem mem_of_sInf_mem {IsAmbient : G → Prop} {S : Set (Set.Iic IsAmbient)}
-    {A : Set.Iic IsAmbient} (hAS : A ∈ S) {g : G}
-    (hg : ((sInf S : Set.Iic IsAmbient) : G → Prop) g) : A.1 g := by
-  rw [Set.Iic.coe_sInf, Pi.inf_apply] at hg
-  have hg' : sInf (Subtype.val '' S) g := hg.2
-  simp only [sInf_apply, iInf_Prop_eq] at hg'
-  exact hg' ⟨(A : G → Prop), A, hAS, rfl⟩
+/--
+Every universe contains a zero-like form, which can play the role of `0`.
+-/
+theorem exists_isZeroLike (IsAmbient : G → Prop) {A : G → Prop} [Universe IsAmbient A] :
+    ∃ z, A z ∧ IsZeroLike z :=
+  Form.exists_isZeroLike (Universe.nonempty IsAmbient)
 
 /--
-An intersection of universes is a universe.
+The universal closure of a given set (within the context of a given ambient): the intersection
+of all universes containing it.
 -/
-theorem sInf_closed (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
-    {S : Set (Set.Iic IsAmbient)}
-    (hS : ∀ A ∈ S, Universe IsAmbient (A : G → Prop)) :
-    Universe IsAmbient ((sInf S : Set.Iic IsAmbient) : G → Prop) where
-  has_add g h hg hh := by
-    refine sInf_mem_of_forall_mem
-      (ClosedUnderAdd.has_add g h ((sInf S).2 g hg) ((sInf S).2 h hh)) ?_
-    intro U hUS
-    have : Universe IsAmbient (U : G → Prop) := hS U hUS
-    exact ClosedUnderAdd.has_add g h (mem_of_sInf_mem hUS hg) (mem_of_sInf_mem hUS hh)
-  has_option hg h := by
-    refine sInf_mem_of_forall_mem (Hereditary.has_option ((sInf S).2 _ hg) h) ?_
-    intro U hUS
-    have : Universe IsAmbient (U : G → Prop) := hS U hUS
-    exact Hereditary.has_option (mem_of_sInf_mem hUS hg) h
-  neg_of hg := by
-    refine sInf_mem_of_forall_mem (ClosedUnderNeg.neg_of ((sInf S).2 _ hg)) ?_
-    intro U hUS
-    have : Universe IsAmbient (U : G → Prop) := hS U hUS
-    exact ClosedUnderNeg.neg_of (mem_of_sInf_mem hUS hg)
-  closed_dicotic B C _ _ _ hB hC hBne hCne hAmbient := by
-    refine sInf_mem_of_forall_mem hAmbient ?_
-    intro U hUS
-    have : Universe IsAmbient (U : G → Prop) := hS U hUS
-    exact ClosedUnderDicotic.closed_dicotic B C
-      (fun b hb => mem_of_sInf_mem hUS (hB b hb))
-      (fun c hc => mem_of_sInf_mem hUS (hC c hc)) hBne hCne hAmbient
-  zero_mem := by
-    refine sInf_mem_of_forall_mem (Universe.zero_mem IsAmbient (A := IsAmbient)) ?_
-    intro U hUS
-    have : Universe IsAmbient (U : G → Prop) := hS U hUS
-    exact Universe.zero_mem IsAmbient (A := (U : G → Prop))
-  isAmbient_of_mem hg :=
-    (sInf S).2 _ hg
-
-/--
-The closure operator for finding the universal closure of a given set (in the
-context of a given ambient).
-Sends a bounded predicate to the smallest `Universe IsAmbient` containing it.
--/
-noncomputable abbrev closureOperator (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient] :
-    ClosureOperator (Set.Iic IsAmbient) :=
-  ClosureOperator.ofCompletePred
-    (fun A : Set.Iic IsAmbient => Universe IsAmbient (A : G → Prop)) fun _ hS =>
-      sInf_closed IsAmbient hS
-
-/--
-The universal closure of a given set (within the context of a given ambient).
--/
-noncomputable abbrev closureBounded (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
-    (A : Set.Iic IsAmbient) : Set.Iic IsAmbient :=
-  closureOperator IsAmbient A
-
-/--
-The universal closure of a given set (within the context of a given ambient).
--/
-noncomputable abbrev closure (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
-    (A : G → Prop) (hA : A ≤ IsAmbient) : G → Prop :=
-  closureBounded IsAmbient ⟨A, hA⟩
+def closure (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
+    (A : G → Prop) (_ : A ≤ IsAmbient) : G → Prop :=
+  fun g => ∀ B : G → Prop, Universe IsAmbient B → A ≤ B → B g
 
 theorem subset_closure (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
     {A : G → Prop} (hA : A ≤ IsAmbient) : A ≤ closure IsAmbient A hA :=
-  (closureOperator IsAmbient).le_closure ⟨A, hA⟩
+  fun _ hg _ _ hAB => hAB _ hg
 
 theorem mem_closure_of_mem (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
     {A : G → Prop} {g : G} (hA : A ≤ IsAmbient) (hg : A g) : closure IsAmbient A hA g :=
@@ -134,22 +66,24 @@ theorem mem_closure_of_mem (IsAmbient : G → Prop) [Universe IsAmbient IsAmbien
 
 theorem closure_le_ambient (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
     {A : G → Prop} (hA : A ≤ IsAmbient) : closure IsAmbient A hA ≤ IsAmbient :=
-  (closureBounded IsAmbient ⟨A, hA⟩).2
+  fun _ hg => hg IsAmbient inferInstance hA
 
-instance closure_universe (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
-    {A : G → Prop} (hA : A ≤ IsAmbient) : Universe IsAmbient (closure IsAmbient A hA) := by
-  simpa only [ClosureOperator.ofCompletePred_isClosed] using
-    (closureOperator IsAmbient).isClosed_closure ⟨A, hA⟩
+theorem closure_universe (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
+    {A : G → Prop} (hA : A ≤ IsAmbient) (hne : ∃ g, A g) :
+    Universe IsAmbient (closure IsAmbient A hA) where
+  has_add g h hg hh B _ hAB := ClosedUnderAdd.has_add g h (hg B ‹_› hAB) (hh B ‹_› hAB)
+  has_option hg ho B _ hAB := Hereditary.has_option (hg B ‹_› hAB) ho
+  neg_of hg B _ hAB := ClosedUnderNeg.neg_of (hg B ‹_› hAB)
+  closed_dicotic L R _ _ _ hL hR hLne hRne hI B _ hAB :=
+    ClosedUnderDicotic.closed_dicotic (IsAmbient := IsAmbient) L R
+      (fun l hl => hL l hl B ‹_› hAB) (fun r hr => hR r hr B ‹_› hAB) hLne hRne hI
+  isAmbient_of_mem hg := closure_le_ambient IsAmbient hA _ hg
+  nonempty := let ⟨g, hg⟩ := hne; ⟨g, subset_closure IsAmbient hA g hg⟩
 
 theorem closure_min (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
     {A B : G → Prop} (hA : A ≤ IsAmbient) (hAB : A ≤ B) [Universe IsAmbient B] :
     closure IsAmbient A hA ≤ B :=
-  ClosureOperator.closure_min (c := closureOperator IsAmbient)
-    (x := ⟨A, hA⟩)
-    (y := ⟨B, fun _ => Universe.isAmbient_of_mem⟩)
-    hAB (by
-      simpa only [ClosureOperator.ofCompletePred_isClosed] using
-        (inferInstance : Universe IsAmbient B))
+  fun _ hg => hg B inferInstance hAB
 
 theorem closure_le (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
     {A B : G → Prop} (hA : A ≤ IsAmbient) [Universe IsAmbient B] :
@@ -159,14 +93,14 @@ theorem closure_le (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
 theorem closure_mono (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
     {A B : G → Prop} {hA : A ≤ IsAmbient} {hB : B ≤ IsAmbient} (hAB : A ≤ B) :
     closure IsAmbient A hA ≤ closure IsAmbient B hB :=
-  (closure_le IsAmbient hA).mpr (hAB.trans (subset_closure IsAmbient hB))
+  fun _ hg C hC hBC => hg C hC (hAB.trans hBC)
 
 /--
-The intersection of universes is a universe, with ambient space the
+The intersection of universes with a common element is a universe, with ambient space the
 intersection of the ambient spaces.
 -/
 theorem iInter {ι : Sort*} (IsAmbient A : ι → G → Prop)
-    [∀ i, Universe (IsAmbient i) (A i)] :
+    [∀ i, Universe (IsAmbient i) (A i)] (hne : ∃ g, ∀ i, A i g) :
     Universe (fun g => ∀ i, IsAmbient i g) (fun g => ∀ i, A i g) where
   has_add g h hg hh i :=
     ClosedUnderAdd.has_add g h (hg i) (hh i)
@@ -177,10 +111,9 @@ theorem iInter {ι : Sort*} (IsAmbient A : ι → G → Prop)
   closed_dicotic B C _ _ _ hB hC hBne hCne hAmbient i :=
     ClosedUnderDicotic.closed_dicotic B C
       (fun b hb => hB b hb i) (fun c hc => hC c hc i) hBne hCne (hAmbient i)
-  zero_mem i :=
-    Universe.zero_mem (IsAmbient i) (A := A i)
   isAmbient_of_mem hg i :=
     Universe.isAmbient_of_mem (hg i)
+  nonempty := hne
 
 /--
 The union of a nonempty directed family of universes is a universe, with
@@ -217,12 +150,13 @@ theorem iUnion_of_directed {ι : Sort*} [Nonempty ι] (IsAmbient A : ι → G �
   closed_dicotic B C hv _ _ hB hC hBne hCne hAmbient := by
     obtain ⟨i, hBi, hCi, hAmbienti⟩ := h_options B C hv hB hC hBne hCne hAmbient
     exact ⟨i, ClosedUnderDicotic.closed_dicotic B C hBi hCi hBne hCne hAmbienti⟩
-  zero_mem := by
-    obtain ⟨i⟩ := ‹Nonempty ι›
-    exact ⟨i, Universe.zero_mem (IsAmbient i) (A := A i)⟩
   isAmbient_of_mem hg := by
     obtain ⟨i, hi⟩ := hg
     exact ⟨i, Universe.isAmbient_of_mem hi⟩
+  nonempty := by
+    obtain ⟨i⟩ := ‹Nonempty ι›
+    obtain ⟨g, hg⟩ := Universe.nonempty (IsAmbient i) (A := A i)
+    exact ⟨g, i, hg⟩
 
 /--
 A specialised version of `Universe.iUnion_of_directed` in which every universe
@@ -250,12 +184,46 @@ theorem iUnion_of_directed_of_fixed_ambient {ι : Sort*} [Nonempty ι]
   closed_dicotic B C hv _ _ hB hC hBne hCne hAmbient := by
     obtain ⟨i, hBi, hCi⟩ := h_options B C hv hB hC hBne hCne hAmbient
     exact ⟨i, ClosedUnderDicotic.closed_dicotic B C hBi hCi hBne hCne hAmbient⟩
-  zero_mem := by
-    obtain ⟨i⟩ := ‹Nonempty ι›
-    exact ⟨i, Universe.zero_mem IsAmbient (A := A i)⟩
   isAmbient_of_mem hg := by
     obtain ⟨i, hi⟩ := hg
     exact Universe.isAmbient_of_mem hi
+  nonempty := by
+    obtain ⟨i⟩ := ‹Nonempty ι›
+    obtain ⟨g, hg⟩ := Universe.nonempty IsAmbient (A := A i)
+    exact ⟨g, i, hg⟩
+
+/--
+The least universe containing `A` and `0`.
+-/
+noncomputable abbrev adjoinZero (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
+    (h0 : IsAmbient 0) (A : G → Prop) [Universe IsAmbient A] : G → Prop :=
+  closure IsAmbient (fun g => A g ∨ g = 0)
+    (fun _ hg => hg.elim Universe.isAmbient_of_mem fun h => h ▸ h0)
+
+section adjoinZero
+
+variable (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient] (h0 : IsAmbient 0)
+  (A : G → Prop) [Universe IsAmbient A]
+
+instance adjoinZero_universe : Universe IsAmbient (adjoinZero IsAmbient h0 A) :=
+  closure_universe IsAmbient _ ⟨0, Or.inr rfl⟩
+
+theorem le_adjoinZero : A ≤ adjoinZero IsAmbient h0 A :=
+  fun g hg => subset_closure IsAmbient _ g (Or.inl hg)
+
+theorem zero_mem_adjoinZero : adjoinZero IsAmbient h0 A 0 :=
+  subset_closure IsAmbient _ 0 (Or.inr rfl)
+
+instance : HasZero (adjoinZero IsAmbient h0 A) :=
+  ⟨zero_mem_adjoinZero IsAmbient h0 A⟩
+
+theorem adjoinZero_le {B : G → Prop} [Universe IsAmbient B] :
+    adjoinZero IsAmbient h0 A ≤ B ↔ A ≤ B ∧ B 0 := by
+  rw [closure_le]
+  exact ⟨fun h => ⟨fun g hg => h g (Or.inl hg), h 0 (Or.inr rfl)⟩,
+    fun h g hg => hg.elim (h.1 g) fun hg => hg ▸ h.2⟩
+
+end adjoinZero
 
 omit [Form G] [LawfulOfSets G] in
 private theorem exists_directed_upper_of_finite {ι : Sort*} [Nonempty ι] (A : ι → G → Prop)
@@ -282,9 +250,9 @@ The smallest long universe containing `A`.
 noncomputable abbrev closure (A : G → Prop) : G → Prop :=
   Universe.closure IsLong A (fun _ _ => isLong _)
 
-instance closure_universe (A : G → Prop) : LongUniverse (closure A) where
+theorem closure_universe {A : G → Prop} (hne : ∃ g, A g) : LongUniverse (closure A) where
   toUniverse :=
-    Universe.closure_universe IsLong (A := A) (fun _ _ => isLong _)
+    Universe.closure_universe IsLong (A := A) (fun _ _ => isLong _) hne
 
 theorem closure_le {A B : G → Prop} [LongUniverse B] : closure A ≤ B ↔ A ≤ B :=
   Universe.closure_le IsLong (fun _ _ => isLong _)
@@ -303,10 +271,10 @@ This is [Davies (Definition 2.2 on p. 6)][davies:FactorisationsLeftDead:2024].
 noncomputable abbrev closure (A : G → Prop) (hA : A ≤ IsShort) : G → Prop :=
   Universe.closure (IsShort (G := G)) A hA
 
-instance closure_universe {A : G → Prop} (hA : A ≤ IsShort) :
+theorem closure_universe {A : G → Prop} (hA : A ≤ IsShort) (hne : ∃ g, A g) :
     ShortUniverse (closure A hA) where
   toUniverse :=
-    Universe.closure_universe (IsShort (G := G)) hA
+    Universe.closure_universe (IsShort (G := G)) hA hne
 
 theorem closure_le {A B : G → Prop} (hA : A ≤ IsShort) [ShortUniverse B] :
     closure A hA ≤ B ↔ A ≤ B :=
@@ -316,15 +284,18 @@ noncomputable def closureOne : G → Prop :=
   closure (fun g ↦ g = 1) (fun _ hg ↦ hg.symm ▸ IsShort.one)
 
 instance : ShortUniverse (closureOne (G := G)) :=
-  closure_universe _
+  closure_universe (fun _ hg ↦ hg.symm ▸ IsShort.one) ⟨1, rfl⟩
 
 theorem one_mem_closureOne : closureOne (1 : G) :=
-  Universe.mem_closure_of_mem IsShort (A := fun g : G ↦ g = 1) _ rfl
+  Universe.mem_closure_of_mem IsShort (A := fun g : G ↦ g = 1)
+    (fun _ hg ↦ hg.symm ▸ IsShort.one) rfl
 
 instance : HasInt (closureOne (G := G)) := by
   have : HasNat (closureOne (G := G)) := ⟨fun n ↦ by
     induction n with
-    | zero => simpa only [Nat.cast_zero] using (Universe.zero_mem IsShort : closureOne (0 : G))
+    | zero =>
+      rw [Nat.cast_zero]
+      exact Hereditary.has_option one_mem_closureOne isOption_zero_one
     | succ n ih =>
       rw [Nat.cast_succ]
       exact ClosedUnderAdd.has_add _ _ ih one_mem_closureOne⟩

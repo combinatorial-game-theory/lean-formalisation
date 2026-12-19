@@ -146,7 +146,7 @@ theorem misereGE_lde_iff {g h : GameForm} (hg : IsLde g) (hh : IsLde h) :
       (IsEnd .right g → IsEnd .right h) ∧
       (∀ gr ∈ moves .right g, ∃ hr ∈ moves .right h, gr ≥ₗ hr) := by
   rw [misereGE_iff_isEndLike_of_isDeadEnd_left lde_promain
-    ⟨0, Universe.zero_mem IsShort, isEnd_zero, isEnd_zero⟩
+    ⟨0, HasZero.has_zero, isEnd_zero, isEnd_zero⟩
     hg.deadEnd hh.deadEnd hg.short hh.short]
   simp only [isEndLike_iff_isEnd]
 
@@ -277,7 +277,7 @@ theorem lde_misereEQ_zero_iff {g : GameForm} (hg : IsLde g) : (g ≡ₗ 0) ↔ g
   · intro heq
     by_contra hne
     have h_out_g := GameForm.DeadEnding.isDeadEnd_left_misereOutcome_L g hne hg.deadEnd
-    have h_out_0 := heq 0 (Universe.zero_mem IsShort)
+    have h_out_0 := heq 0 HasZero.has_zero
     simp only [add_zero, misereOutcome_zero_N, h_out_g] at h_out_0
     exact absurd h_out_0 (by decide)
   · intro h
