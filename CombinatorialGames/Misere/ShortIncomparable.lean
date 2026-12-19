@@ -78,8 +78,8 @@ theorem bigG_not_isEndLike (p : Player) : ¬ IsEndLike p g := by
   rw [AugmentedForm.IsEndLike_iff]
   cases p <;> simp +decide [isEnd_def, moves_g]
   · exact ⟨by unfold g; simp +decide [hasTombstone_ofSets],
-      Set.Nonempty.ne_empty ⟨_, adjoint_mem_adjointsOfShort IsShort.zero⟩⟩
-  · refine ⟨?_, Set.Nonempty.ne_empty ⟨_, adjoint_mem_adjointsOfShort IsShort.zero⟩⟩
+      ⟨_, adjoint_mem_adjointsOfShort IsShort.zero⟩⟩
+  · refine ⟨?_, ⟨_, adjoint_mem_adjointsOfShort IsShort.zero⟩⟩
     unfold g; simp +decide [AugmentedForm.hasTombstone_ofSets]
 
 theorem bigH_not_isEndLike (p : Player) : ¬ IsEndLike p h := by
@@ -121,7 +121,7 @@ theorem g_not_isEndLike (p : Player) : ¬ IsEndLike p g := by
   rw [AugmentedForm.IsEndLike_iff, not_or]
   constructor
   · simp only [g, hasTombstone_ofSets, not_false_eq_true]
-  · cases p <;> simp only [g, adjointsOfShort, Set.coe_setOf, Set.mem_setOf_eq,
+  · cases p <;> simp only [g, adjointsOfShort, Set.coe_ofPred, Set.mem_ofPred_eq,
                            isEnd_def, leftMoves_ofSets, rightMoves_ofSets, Set.range_eq_empty_iff,
                            nonempty_subtype, not_isEmpty_of_nonempty, not_false_eq_true,
                            Exists.intro 0 IsShort.zero, ]

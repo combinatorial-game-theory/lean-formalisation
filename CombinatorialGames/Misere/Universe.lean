@@ -72,29 +72,29 @@ theorem sInf_closed (IsAmbient : G → Prop) [Universe IsAmbient IsAmbient]
     refine sInf_mem_of_forall_mem
       (ClosedUnderAdd.has_add g h ((sInf S).2 g hg) ((sInf S).2 h hh)) ?_
     intro U hUS
-    haveI : Universe IsAmbient (U : G → Prop) := hS U hUS
+    have : Universe IsAmbient (U : G → Prop) := hS U hUS
     exact ClosedUnderAdd.has_add g h (mem_of_sInf_mem hUS hg) (mem_of_sInf_mem hUS hh)
   has_option hg h := by
     refine sInf_mem_of_forall_mem (Hereditary.has_option ((sInf S).2 _ hg) h) ?_
     intro U hUS
-    haveI : Universe IsAmbient (U : G → Prop) := hS U hUS
+    have : Universe IsAmbient (U : G → Prop) := hS U hUS
     exact Hereditary.has_option (mem_of_sInf_mem hUS hg) h
   neg_of hg := by
     refine sInf_mem_of_forall_mem (ClosedUnderNeg.neg_of ((sInf S).2 _ hg)) ?_
     intro U hUS
-    haveI : Universe IsAmbient (U : G → Prop) := hS U hUS
+    have : Universe IsAmbient (U : G → Prop) := hS U hUS
     exact ClosedUnderNeg.neg_of (mem_of_sInf_mem hUS hg)
   closed_dicotic B C _ _ _ hB hC hBne hCne hAmbient := by
     refine sInf_mem_of_forall_mem hAmbient ?_
     intro U hUS
-    haveI : Universe IsAmbient (U : G → Prop) := hS U hUS
+    have : Universe IsAmbient (U : G → Prop) := hS U hUS
     exact ClosedUnderDicotic.closed_dicotic B C
       (fun b hb => mem_of_sInf_mem hUS (hB b hb))
       (fun c hc => mem_of_sInf_mem hUS (hC c hc)) hBne hCne hAmbient
   zero_mem := by
     refine sInf_mem_of_forall_mem (Universe.zero_mem IsAmbient (A := IsAmbient)) ?_
     intro U hUS
-    haveI : Universe IsAmbient (U : G → Prop) := hS U hUS
+    have : Universe IsAmbient (U : G → Prop) := hS U hUS
     exact Universe.zero_mem IsAmbient (A := (U : G → Prop))
   isAmbient_of_mem hg :=
     (sInf S).2 _ hg
@@ -262,12 +262,15 @@ private theorem exists_directed_upper_of_finite {ι : Sort*} [Nonempty ι] (A : 
     (h_directed : Directed (r := (· ≤ ·)) A)
     {S : Set G} (hS : S.Finite) (h_mem : ∀ g ∈ S, ∃ i, A i g) :
     ∃ i, ∀ g ∈ S, A i g := by
+  have hd : Directed (· ⊆ ·) fun i ↦ {g | A i g} := fun i j ↦ by
+    obtain ⟨k, hik, hjk⟩ := h_directed i j
+    exact ⟨k, fun g hg ↦ hik g hg, fun g hg ↦ hjk g hg⟩
   obtain ⟨T, ⟨i, rfl⟩, hST⟩ :=
-    h_directed.directedOn_range.exists_mem_subset_of_finite_of_subset_sUnion
-      (Set.range_nonempty A) hS (fun g hg => by
+    hd.directedOn_range.exists_mem_subset_of_finite_of_subset_sUnion
+      (Set.range_nonempty _) hS (fun g hg => by
         obtain ⟨i, hi⟩ := h_mem g hg
-        exact Set.mem_sUnion_of_mem hi (Set.mem_range_self i))
-  exact ⟨i, hST⟩
+        exact Set.mem_sUnion_of_mem (t := {g | A i g}) hi (Set.mem_range_self i))
+  exact ⟨i, fun g hg ↦ hST hg⟩
 
 end Universe
 

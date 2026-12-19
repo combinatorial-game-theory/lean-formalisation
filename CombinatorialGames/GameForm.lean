@@ -13,13 +13,14 @@ public import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Algebra.Order.Group.Unbundled.Basic
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Data.QPF.Univariate.Basic
-import Mathlib.Data.Countable.Small
+import Mathlib.Basic.Countable.Small
 public import Mathlib.Logic.Small.Defs
 public import Mathlib.Logic.Small.Set
 
 universe u
 
 open Form
+open scoped Pointwise
 
 @[expose] public noncomputable section
 
@@ -52,7 +53,12 @@ instance : QPF GameFunctor where
     · intro hz
       exact ⟨equivShrink ↑(s p) ⟨z, hz⟩,
         congrArg Subtype.val ((equivShrink ↑(s p)).left_inv ⟨z, hz⟩)⟩
-  abs_map f := by intro ⟨x, f⟩; ext; simp [PFunctor.map, map_def]
+  abs_map f := by
+    intro ⟨x, f⟩
+    apply GameFunctor.ext
+    funext p
+    ext z
+    exact ⟨fun ⟨y, h⟩ ↦ ⟨_, ⟨y, rfl⟩, h⟩, fun ⟨_, ⟨y, rfl⟩, h⟩ ↦ ⟨y, h⟩⟩
 
 end GameFunctor
 
@@ -86,8 +92,8 @@ instance : Moves GameForm where
     rintro _ ⟨⟨st, hst⟩, rfl⟩
     constructor
     rintro y hy
-    rw [QPF.Fix.dest_mk, Set.mem_iUnion] at hy
-    obtain ⟨_, ⟨_, h⟩, _, rfl⟩ := hy
+    rw [QPF.Fix.dest_mk] at hy
+    obtain ⟨_, ⟨_, h⟩, _, rfl⟩ := Set.mem_iUnion.1 hy
     exact h
 
 /--
@@ -104,8 +110,8 @@ instance instSmallElemMoves (p : Player) (x : GameForm.{u}) : Small.{u} (moves p
 
 private theorem moves_ofSets (p) (st : Player → Set GameForm) {h : ∀ p, ValidSet (st p)}
     [Small.{u} (st .left)] [Small.{u} (st .right)] :
-    moves p !{st}'h = st p := by
-  dsimp [ofSets]; ext; simp only [moves, moves', QPF.Fix.dest_mk]
+    moves p !{st}'h = st p :=
+  congrArg (fun x : GameFunctor GameForm ↦ x.1 p) (QPF.Fix.dest_mk _)
 
 @[simp]
 theorem ofSets_moves (x : GameForm) : !{fun p => moves p x} = x := x.mk_dest
@@ -195,7 +201,7 @@ theorem ofSetsRecOn_ofSets {motive : GameForm.{u} → Sort*}
     ofSetsRecOn !{s | t} mk = mk _ _ (fun y _ ↦ ofSetsRecOn y mk) (fun y _ ↦ ofSetsRecOn y mk) := by
   rw [ofSetsRecOn, cast_eq_iff_heq, moveRecOn_eq]
   congr
-  any_goals simp [moves_ofSets]
+  all_goals simp [moves_ofSets]
   all_goals
     refine Function.hfunext rfl fun x _ h ↦ ?_
     cases h
@@ -235,7 +241,7 @@ instance : InvolutiveNeg GameForm where
 
 private theorem neg_ofSets (s t : Set GameForm) {h : ∀ p, ValidSet (Player.cases s t p)} [Small s] [Small t] :
     -!{s | t}'h = !{-t | -s} := by
-  simp only [neg_ofSets'', ofSets_inj', Set.image_neg_eq_neg]
+  simp only [neg_ofSets'', Set.image_neg_eq_neg]
 
 theorem neg_ofSets' (st : Player → Set GameForm) {h : ∀ p, ValidSet (st p)}
     [Small (st .left)] [Small (st .right)] :
@@ -245,12 +251,11 @@ theorem neg_ofSets' (st : Player → Set GameForm) {h : ∀ p, ValidSet (st p)}
 
 private theorem neg_ofSets_const (s : Set GameForm) {h : ∀ p, ValidSet ((fun _ ↦ s) p)} [Small s] :
     -!{fun _ ↦ s}'h = !{fun _ ↦ -s} := by
-  simp only [neg_ofSets', ofSets_inj']
+  simp only [neg_ofSets']
 
 theorem neg_eq (x : GameForm) : -x = !{-xᴿ | -xᴸ} := by
   conv_lhs => rw [← ofSets_leftMoves_rightMoves x]
   rw [neg_ofSets]
-  rfl
 
 theorem neg_eq' (x : GameForm) : -x = !{fun p ↦ -moves (-p) x} := by
   rw [neg_eq, ofSets_eq_ofSets_cases (fun _ ↦ -_)]; rfl
@@ -393,7 +398,7 @@ instance : Form GameForm where
   not_isEndLike_left_one := by
     change ¬ moves .left !{{(0 : GameForm)} | ∅} = ∅
     rw [moves_ofSets .left]
-    exact Set.singleton_ne_empty _
+    exact (Set.singleton_nonempty _).ne_empty
   add_zero x := by
     refine moveRecOn x ?_
     intro y h1
@@ -443,8 +448,8 @@ scoped instance : OfFinsets GameForm.{u} where
   ofFinsets s t :=
     @OfSets.ofSets GameForm _ _ (Player.cases (s : Set GameForm) (t : Set GameForm))
       (fun _ ↦ trivial)
-      (by change Small.{u} (s : Set GameForm); letI := (Finset.finite_toSet s).to_subtype; exact Countable.toSmall _)
-      (by change Small.{u} (t : Set GameForm); letI := (Finset.finite_toSet t).to_subtype; exact Countable.toSmall _)
+      (by change Small.{u} (s : Set GameForm); let := (Finset.finite_toSet s).to_subtype; exact Countable.toSmall _)
+      (by change Small.{u} (t : Set GameForm); let := (Finset.finite_toSet t).to_subtype; exact Countable.toSmall _)
   moves_ofFinsets p s t := by
     rw [Form.moves_ofSets]
     cases p <;> rfl

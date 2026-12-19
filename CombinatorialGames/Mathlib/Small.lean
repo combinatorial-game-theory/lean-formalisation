@@ -16,7 +16,7 @@ universe u
 
 variable {α : Type*} (r : α → α → Prop) [H : ∀ x, Small.{u} {y // r x y}]
 
-private def level [∀ x, Small.{u} {y // r x y}] (x : α) : ℕ → Set α
+private def level (x : α) : ℕ → Set α
   | 0 => {x}
   | n + 1 => ⋃₀ ((fun x ↦ {y | r x y}) '' level x n)
 
@@ -26,7 +26,7 @@ private theorem small_level (x : α) : ∀ n, Small.{u} (level r x n)
     refine @small_sUnion _ _ ?_ ?_
     · have := small_level x n
       exact small_image ..
-    · simp_all
+    · simp_all [coe_ofPred]
 
 private theorem small_sUnion_level (x : α) : Small.{u} (⋃₀ range (level r x)) := by
   refine @small_sUnion _ _ ?_ ?_
@@ -40,6 +40,7 @@ theorem Set.insert_ne_empty {α : Type*} (x : α) (s : Set α) : insert x s ≠ 
   (Set.insert_nonempty x s).ne_empty
 
 instance small_transGen (x : α) : Small.{u} {y // Relation.TransGen r x y} := by
+  rw [← coe_ofPred]
   refine @small_subset _ _ _ (fun y hy ↦ ?_) (small_sUnion_level r x)
   simp_rw [mem_sUnion, mem_range, exists_exists_eq_and]
   induction hy with
@@ -57,8 +58,9 @@ instance small_transGen' [∀ x, Small.{u} {y // r y x}] (x : α) :
   infer_instance
 
 instance small_reflTransGen (x : α) : Small.{u} {y // Relation.ReflTransGen r x y} := by
+  have : Small.{u} {y | Relation.TransGen r x y} := small_transGen r x
   simp_rw [Relation.reflTransGen_iff_eq_or_transGen]
-  exact @small_insert _ _ _ (small_transGen ..)
+  exact @small_insert _ x _ this
 
 instance small_reflTransGen' [∀ x, Small.{u} {y // r y x}] (x : α) :
     Small.{u} {y // Relation.ReflTransGen r y x} := by

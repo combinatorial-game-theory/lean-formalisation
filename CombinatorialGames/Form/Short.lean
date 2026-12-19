@@ -40,7 +40,7 @@ theorem isShort_def {x : G}
 alias ⟨_, IsShort.mk⟩ := isShort_def
 
 theorem isShort_of_finiteMoves [FiniteMoves G] (x : G) : IsShort x := by
-  refine Moves.instIsWellFoundedSubposition.wf.induction x ?_
+  refine Moves.subposition_wf.induction x ?_
   intro g ih
   refine IsShort.mk fun p ↦ ⟨?_, fun y hy ↦ ih y (.single (IsOption.of_mem_moves hy))⟩
   rw [← coe_movesFinset]
@@ -82,7 +82,7 @@ theorem finite_setOf_subposition {x : G} (hx : IsShort x) : {y | Moves.Subpositi
   have : {y | Moves.Subposition y x} = {y | Moves.IsOption y x} ∪
       ⋃ y ∈ {y | Moves.IsOption y x}, {z | Moves.Subposition z y} := by
     ext
-    rw [Set.mem_setOf_eq, Moves.Subposition, Relation.transGen_iff]
+    rw [Set.mem_ofPred_eq, Moves.Subposition, Relation.transGen_iff]
     simp [and_comm]
   rw [this]
   refine (finite_setOf_isOption hx).union <| (finite_setOf_isOption hx).biUnion fun y hy ↦ ?_
@@ -95,13 +95,13 @@ theorem _root_.Moves.short_iff_finite_setOf_subposition {x : G} :
   refine ⟨@finite_setOf_subposition _ _ x, fun h ↦ mk fun p ↦ ⟨?_, ?_⟩⟩
   on_goal 1 => refine h.subset fun y hy ↦ ?_
   on_goal 2 => refine fun y hy ↦ short_iff_finite_setOf_subposition.2 <| h.subset fun z hz ↦ ?_
-  all_goals form_wf
+  form_wf
 termination_by x
 decreasing_by form_wf
 
 protected theorem add {x y : G} (hx : IsShort x) (hy : IsShort y) : IsShort (x + y) := by
   refine IsShort.mk fun p ↦ ⟨?_, ?_⟩
-  · change (moves p (x + y)).Finite; rw [moves_add]
+  · rw [moves_add]
     simpa using ⟨(IsShort.finite_moves _ hx).image _, (IsShort.finite_moves _ hy).image _⟩
   · intro z hz; change z ∈ moves p (x + y) at hz; rw [moves_add] at hz
     cases hz with
@@ -112,7 +112,7 @@ decreasing_by form_wf
 
 protected theorem neg {x : G} (hx : IsShort x) : IsShort (-x) := by
   rw [isShort_def]; intro p; constructor
-  · change (moves p (-x)).Finite; rw [moves_neg]
+  · rw [moves_neg]
     simpa [← Set.image_neg_eq_neg] using (IsShort.finite_moves _ hx).image _
   · intro y hy; change y ∈ moves p (-x) at hy; rw [moves_neg] at hy
     have h_neg_y : -y ∈ moves (-p) x := by rwa [Set.mem_neg] at hy

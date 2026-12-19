@@ -77,9 +77,11 @@ theorem add_birthday_plus_one_R (g : G) (b : ℕ) (h1 : birthday g = b) :
 
 theorem add_neg_birthday_plus_one_L (g : G) (b : ℕ) (h1 : birthday g = b) :
     MisereOutcome (g + (-(b + (1 : ℕ)))) = .L := by
-  simpa [misereOutcome_conjugate_neg, neg_add_rev, add_comm, add_left_comm, add_assoc] using
-    congrArg Outcome.Conjugate
-      (add_birthday_plus_one_R (-g) b (by simpa [Form.birthday_neg] using h1))
+  have h2 := congrArg Outcome.Conjugate
+    (add_birthday_plus_one_R (-g) b (by simpa [Form.birthday_neg] using h1))
+  rw [misereOutcome_conjugate_neg] at h2
+  change _ = Outcome.L at h2
+  simpa [neg_add_rev, add_comm, add_left_comm, add_assoc] using h2
 
 theorem RTippingPoint.aux {g : G} (h1 : IsShort g) :
     ∃ (n : ℕ), MisereOutcome (g + n) = .R := by
@@ -145,7 +147,8 @@ theorem NTippingPoint.aux {g : G} (h1 : IsShort g) :
     have h4 : (MisereOutcome (-g + n)).Conjugate = .N := by
       rw [hn]
       rfl
-    simpa [misereOutcome_conjugate_neg, neg_add_rev, add_comm, add_left_comm, add_assoc] using h4
+    rw [misereOutcome_conjugate_neg] at h4
+    simpa [neg_add_rev, add_comm, add_left_comm, add_assoc] using h4
   · obtain ⟨n, hn⟩ := exists_add_nat_N_of_not_R h1 h2
     exact ⟨n, Or.inl hn⟩
 

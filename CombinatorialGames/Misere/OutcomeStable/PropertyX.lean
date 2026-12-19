@@ -128,7 +128,7 @@ private def Lemma317IH (g h : G) : Prop :=
 
 section Helpers
 
-variable [OutcomeStable A] [Form.Hereditary A] [ClosedUnderAddNat A] [HasInt A]
+variable [OutcomeStable A] [Form.Hereditary A] [ClosedUnderAddNat A]
   [ClosedUnderNeg A] [ClosedUnderAdd A] [IntegerInvertible A] [PropertyX A]
 
 omit [PropertyX A] in
@@ -205,7 +205,7 @@ private theorem lemma317_p1a {g h : G}
   · rw [hc] at hge; exact absurd hge (by decide)
 
 omit [ClosedUnderAdd A] [IntegerInvertible A] [PropertyX A] in
-private theorem lemma317_p1b {g h : G}
+private theorem lemma317_p1b [HasInt A] {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hLg : MisereOutcome g = .L) (hNh : MisereOutcome h = .N)
@@ -246,7 +246,7 @@ private theorem lemma317_p1b {g h : G}
   · rw [hc] at hge; exact absurd hge (by decide)
 
 omit [ClosedUnderAdd A] [IntegerInvertible A] in
-private theorem lemma317_p3_left {g h : G}
+private theorem lemma317_p3_left [HasInt A] {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hNg : MisereOutcome g = .N) (hNh : MisereOutcome h = .N)
@@ -267,7 +267,7 @@ private theorem lemma317_p3_left {g h : G}
       fun hr => (misereOutcome_L_iff_winsGoingFirst.mp hglh).2 hr⟩)
 
 omit [ClosedUnderAdd A] [IntegerInvertible A] in
-private theorem lemma317_p3 {g h : G}
+private theorem lemma317_p3 [HasInt A] {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hNg : MisereOutcome g = .N) (hNh : MisereOutcome h = .N)
@@ -468,7 +468,7 @@ private theorem lemma317_p2a {g h : G}
   exact key
 
 omit [ClosedUnderAdd A] [IntegerInvertible A] [PropertyX A] in
-private theorem lemma317_p2b {g h : G}
+private theorem lemma317_p2b [HasInt A] {g h : G}
     (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
     (hsg : IsShort g) (hsh : IsShort h) (IH : Lemma317IH (A := A) g h)
     (hRg : MisereOutcome g = .R) (hNh : MisereOutcome h = .N)
@@ -617,7 +617,7 @@ This is [Davies, Miller, Milley (Corollary 3.21 on p.
 23)][davies:SumsPFreeForms:2025].
 -/
 theorem isPFree_of_subset_propertyX {S A : G → Prop}
-    [OutcomeStable S] [Form.Hereditary S] [ClosedUnderAddNat S] [HasInt S]
+    [OutcomeStable S] [Form.Hereditary S] [ClosedUnderAddNat S]
     [ClosedUnderNeg S] [ClosedUnderAdd S] [IntegerInvertible S] [PropertyX S]
     (hAS : ∀ {x}, (PFreeSubset A) x → (PFreeSubset S) x) (hAadd : ∀ {x y}, A x → A y → A (x + y))
     {g h : G} (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)

@@ -54,18 +54,21 @@ private theorem map_def {α β} (f : α → β) (s : AugmentedFunctor α) :
 private instance : QPF AugmentedFunctor where
   P := ⟨(Player → Type u) × (Player → Prop), fun ⟨x, _⟩ ↦ Σ p, PLift (x p)⟩
   abs x := ⟨⟨fun p ↦ Set.range (x.2 ∘ .mk p ∘ PLift.up), fun _ ↦ inferInstance⟩, x.1.2⟩
-  repr x := ⟨⟨fun p ↦ Shrink (x.1.1 p), x.2⟩, Sigma.rec (fun _ y ↦ ((equivShrink _).symm y.1).1)⟩
+  repr x := ⟨⟨fun p ↦ Shrink.{u} (x.1.1 p), x.2⟩, Sigma.rec (fun _ y ↦ ((equivShrink _).symm y.1).1)⟩
   abs_repr x := by
-    cases x with | mk s b =>
+    obtain ⟨⟨s, hs⟩, b⟩ := x
     refine AugmentedFunctor.ext ?_ rfl
     apply Subtype.ext; funext p; ext y; constructor
-    · rintro ⟨x, hx⟩; exact hx ▸ ((equivShrink ↑(s.1 p)).symm x).2
-    · intro hy; exact ⟨equivShrink ↑(s.1 p) ⟨y, hy⟩,
-        congrArg Subtype.val ((equivShrink ↑(s.1 p)).left_inv ⟨y, hy⟩)⟩
+    · rintro ⟨x, hx⟩; exact hx ▸ ((equivShrink.{u} ↑(s p)).symm x).2
+    · intro hy; exact ⟨equivShrink.{u} ↑(s p) ⟨y, hy⟩,
+        congrArg Subtype.val ((equivShrink.{u} ↑(s p)).left_inv ⟨y, hy⟩)⟩
   abs_map f := by
     intro ⟨⟨x, b⟩, g⟩
-    ext; simp [PFunctor.map, map_def]
-    · simp; rfl
+    refine AugmentedFunctor.ext ?_ rfl
+    apply Subtype.ext
+    funext p
+    ext z
+    exact ⟨fun ⟨y, h⟩ ↦ ⟨_, ⟨y, rfl⟩, h⟩, fun ⟨_, ⟨y, rfl⟩, h⟩ ↦ ⟨y, h⟩⟩
 
 end AugmentedFunctor
 
@@ -78,6 +81,7 @@ def AugmentedForm : Type (u + 1) :=
 namespace AugmentedForm
 
 open Form
+open scoped Pointwise
 
 private def moves' (p : Player) (x : AugmentedForm.{u}) : Set AugmentedForm.{u} :=
   x.dest.1.1 p
@@ -91,8 +95,8 @@ private def moves' (p : Player) (x : AugmentedForm.{u}) : Set AugmentedForm.{u} 
     rintro _ ⟨⟨st, hst⟩, rfl⟩
     constructor
     rintro y hy
-    rw [QPF.Fix.dest_mk, Set.mem_iUnion] at hy
-    obtain ⟨_, ⟨_, h⟩, _, rfl⟩ := hy
+    rw [QPF.Fix.dest_mk] at hy
+    obtain ⟨_, ⟨_, h⟩, _, rfl⟩ := Set.mem_iUnion.1 hy
     exact h
 
 /--
@@ -117,29 +121,27 @@ instance : OfSets AugmentedForm fun st ↦ ∀ p, ValidSets.ValidSet (st p) wher
 
 private theorem moves_ofSets' (p) (st : Player → Set AugmentedForm) {h : ∀ p, ValidSet (st p)}
     [Small.{u} (st .left)] [Small.{u} (st .right)] :
-    moves p !{st}'h = st p := by
-  dsimp [ofSets, ofSetsWithTombs, moves]; rw [moves', QPF.Fix.dest_mk]
+    moves p !{st}'h = st p :=
+  congrArg (fun x : AugmentedFunctor AugmentedForm ↦ x.1.1 p) (QPF.Fix.dest_mk _)
 
 @[simp]
 theorem moves_ofSetsWithTombs (p) (st : Player → Set AugmentedForm) (tomb : Player → Prop)
     [Small.{u} (st .left)] [Small.{u} (st .right)] :
-    moves p (ofSetsWithTombs st tomb) = st p := by
-  dsimp [ofSetsWithTombs, moves]; rw [moves', QPF.Fix.dest_mk]
+    moves p (ofSetsWithTombs st tomb) = st p :=
+  congrArg (fun x : AugmentedFunctor AugmentedForm ↦ x.1.1 p) (QPF.Fix.dest_mk _)
 
 @[simp]
 theorem hasTombstone_ofSets
     (st : Player → Set AugmentedForm) {h : ∀ p, ValidSet (st p)}
     [Small.{u} (st .left)] [Small.{u} (st .right)]
-    (p : Player): ¬(!{st}'h).hasTombstone p := by
-  dsimp [ofSets, ofSetsWithTombs]
-  rw [hasTombstone, QPF.Fix.dest_mk]
-  cases p <;> simp only [not_false_eq_true]
+    (p : Player): ¬(!{st}'h).hasTombstone p :=
+  (congrArg (fun x : AugmentedFunctor AugmentedForm ↦ x.2 p) (QPF.Fix.dest_mk _)).mp
 
 @[simp]
 theorem hasTombstone_ofSetsWithTombs (p : Player) (st : Player → Set AugmentedForm)
     [Small.{u} (st .left)] [Small.{u} (st .right)] (tomb : Player → Prop)
-    : (ofSetsWithTombs st tomb).hasTombstone p = tomb p := by
-  simp only [hasTombstone, ofSetsWithTombs, QPF.Fix.dest_mk]
+    : (ofSetsWithTombs st tomb).hasTombstone p = tomb p :=
+  congrArg (fun x : AugmentedFunctor AugmentedForm ↦ x.2 p) (QPF.Fix.dest_mk _)
 
 instance (p : Player) (x : AugmentedForm.{u}) : Small.{u} (moves p x) := x.dest.1.2 p
 
@@ -154,7 +156,7 @@ theorem ofSets_moves_tombs (x : AugmentedForm) :
         | Player.right => x.dest.2 Player.right) = x.dest.2 := by
        funext p
        cases p <;> rfl
-  simp only [Subtype.coe_eta, Prod.mk.eta, QPF.Fix.mk_dest]
+  exact QPF.Fix.mk_dest x
 
 /--
 Two `AugmentedForm`s are equal if they have the same options and tombstones.
@@ -592,7 +594,7 @@ theorem add_eq_zero_iff {x y : AugmentedForm}
     : x + y = !{fun _ => ∅} ↔ x = !{fun _ => ∅} ∧ y = !{fun _ => ∅} := by
   constructor
     <;> simp [AugmentedForm.ext_iff, EndLike, isEnd_def, hasTombstone_add', moves_ofSets']
-    <;> tauto
+    <;> intros <;> simp_all
 
 private lemma hasTombstone_add_zero' (g : AugmentedForm) (p : Player)
     : (g + !{fun _ => ∅}).hasTombstone p ↔ g.hasTombstone p := by
@@ -638,7 +640,7 @@ noncomputable instance : Form AugmentedForm where
   moves_neg := by
     intro p x
     simp only [neg_eq']
-    simp only [←neg'_eq, ←Set.neg_range, Subtype.range_coe_subtype, Set.setOf_mem_eq,
+    simp only [←neg'_eq, ←Set.neg_range, Subtype.range_coe_subtype, Set.ofPred_mem_eq,
                moves_ofSetsWithTombs]
   moves_add := private moves_add'
   moves_small := instSmallElemMoves
@@ -662,7 +664,7 @@ noncomputable instance : Form AugmentedForm where
       IsEnd .left (!{{(0 : AugmentedForm)} | ∅} : AugmentedForm))
     rw [isEnd_def, moves_ofSets' .left]
     simp only [hasTombstone_ofSets, false_or]
-    exact Set.singleton_ne_empty _
+    exact (Set.singleton_nonempty _).ne_empty
   add_zero := private add_zero'
   add_eq_zero_iff := private add_eq_zero_iff
   neg_add := private neg_add'
@@ -725,7 +727,7 @@ def ofGameFormHom : GameForm →+ AugmentedForm where
 
 theorem ofGameFormHom_injective : Function.Injective ofGameFormHom := by
   intro g h eq
-  exact ofGameForm_Injective (by simpa using congrArg (fun f => f) eq)
+  exact ofGameForm_Injective eq
 
 theorem hasTombstone_neg_iff {g : AugmentedForm} {p : Player}
     : hasTombstone p (-g) ↔ hasTombstone (-p) g := by

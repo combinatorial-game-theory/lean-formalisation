@@ -6,7 +6,7 @@ Authors: Tomasz Maciosowski
 module
 
 public import CombinatorialGames.GameForm
-public import Mathlib.Data.Countable.Small
+public import Mathlib.Basic.Countable.Small
 public import Mathlib.Data.Finset.Image
 public import Mathlib.Algebra.Group.InjSurj
 
@@ -19,6 +19,7 @@ public import Mathlib.Algebra.Group.InjSurj
 universe u
 
 open Form
+open scoped Pointwise
 
 @[expose] public section
 
@@ -398,7 +399,7 @@ instance : Form FiniteForm.{u} where
     simp only [moves_neg, Set.neg_eq_empty]
   not_isEndLike_left_one := by
     rw [moves_one_left]
-    exact Set.singleton_ne_empty _
+    exact (Set.singleton_nonempty _).ne_empty
 
 noncomputable instance : LawfulOfSets FiniteForm.{u} where
   validSet_moves := finite_moves

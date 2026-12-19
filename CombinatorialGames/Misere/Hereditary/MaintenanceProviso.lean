@@ -15,6 +15,7 @@ public section
 namespace Form
 
 open Form.Misere.Outcome
+open scoped Pointwise
 
 variable {G : Type (u + 1)} [Form G]
 
@@ -474,7 +475,7 @@ theorem misereEQ_removeLeft_of_dominated [OrdinaryForm G] [LawfulOfSets G] {A : 
   apply misereEQ_of_left_subset_dominated
   · rw [rightMoves_ofSets, rightMoves_ofSets]
   · rw [leftMoves_ofSets, leftMoves_ofSets]
-    exact Set.diff_subset
+    exact Set.sdiff_subset
   · rw [leftMoves_ofSets, leftMoves_ofSets]
     intro gl h_gl
     by_cases h_eq : gl = gl1
@@ -559,7 +560,7 @@ theorem misereEQ_bypassLeft_of_reversible [OrdinaryForm G] [LawfulOfSets G] {A :
   obtain ⟨hl, hr⟩ := hwin t ht
   simp only [MisereOutcome, MiserePlayerOutcome]
   by_cases hgl : WinsGoingFirst .left (g + t) <;> by_cases hgr : WinsGoingFirst .right (g + t) <;>
-    simp only [← hl, ← hr, hgl, hgr, if_true, if_false]
+    simp only [← hl, ← hr, hgl, hgr, ite_true, ite_false]
 
 theorem misereEQ_bypassRight_of_reversible [OrdinaryForm G] [LawfulOfSets G] {A : G → Prop} [Hereditary A] [ClosedUnderNeg A]
     {g k x : G} (hk : k ∈ moves .right g) (hx : x ∈ moves .left k)

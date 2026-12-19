@@ -32,7 +32,7 @@ instance {G : Type (u + 1)} [Form G] : PFree (G := G) IsPFree where
 
 variable {G : Type (u + 1)} [Form G]
 
-private def IsPFree.neg {g : G} (h1 : IsPFree g) : IsPFree (-g) := by
+private theorem IsPFree.neg {g : G} (h1 : IsPFree g) : IsPFree (-g) := by
   unfold IsPFree at *
   obtain ⟨h1, h2⟩ := h1
   constructor
@@ -437,7 +437,7 @@ theorem PFreeSubset.bypass_mem_of_misereEQ [OrdinaryForm G] [LawfulOfSets G] {A 
     by_cases hqp : q = p
     · subst q
       rw [hmove]
-      exact ((hgs.finite_moves p).diff).union (hxs.finite_moves p)
+      exact ((hgs.finite_moves p).sdiff).union (hxs.finite_moves p)
     · rw [Player.ne_iff_eq_neg.mp hqp, hopp]
       exact hgs.finite_moves (-p)
   refine PFreeSubset.mk (ClosedUnderDicotic.bypass_mem hg.mem hk hx hgopp hxopen hmove hopp hh) ?_

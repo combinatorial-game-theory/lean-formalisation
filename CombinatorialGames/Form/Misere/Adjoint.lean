@@ -80,7 +80,7 @@ theorem misereOutcome_add_rootedAdjoint_eq_P {A : G → Prop} [Hereditary A] {r 
           (misereOutcome_add_rootedAdjoint_eq_P h_isRoot (Hereditary.of_mem_moves hg h3))
   simp only [h1, reduceIte]
 termination_by g
-decreasing_by all_goals form_wf
+decreasing_by form_wf
 
 /--
 [Siegel, (Proposition 3.3 on p. 228)][siegel:CanonicalPartizan:2015] showed

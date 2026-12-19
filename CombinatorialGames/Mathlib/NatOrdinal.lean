@@ -5,7 +5,7 @@ Authors: Violeta Hernández Palacios
 -/
 module
 
-public import Mathlib.Data.Nat.Lattice
+public import Mathlib.Order.Lattice.Nat
 public import Mathlib.SetTheory.Ordinal.Family
 public import Mathlib.SetTheory.Ordinal.Family
 import Mathlib.Tactic.Abel
@@ -82,8 +82,9 @@ theorem inductionOn {C : NatOrdinal → Prop} (o : NatOrdinal)
   Quot.inductionOn o fun ⟨α, r, wo⟩ => @H α r wo
 
 def typein {α : Type u} (r : α → α → Prop) [IsWellOrder α r] : @PrincipalSeg α NatOrdinal.{u} r (· < ·) := by
-  refine ⟨RelEmbedding.ofMonotone _ fun a b ha ↦
-    ((PrincipalSeg.ofElement r a).codRestrict _ ?_ ?_).nat_ordinal_type_lt, type r, fun a ↦ ⟨?_, ?_⟩⟩
+  refine ⟨RelEmbedding.ofMonotone (fun a ↦ type (Subrel r (r · a))) fun a b ha ↦
+    ((PrincipalSeg.ofElement r a).codRestrict {x | r x b} ?_ ?_).nat_ordinal_type_lt, type r,
+    fun a ↦ ⟨?_, ?_⟩⟩
   · rintro ⟨c, hc⟩
     exact trans hc ha
   · exact ha
@@ -91,7 +92,7 @@ def typein {α : Type u} (r : α → α → Prop) [IsWellOrder α r] : @Principa
     exact (PrincipalSeg.ofElement _ _).nat_ordinal_type_lt
   · refine inductionOn a ?_
     rintro β s wo ⟨g⟩
-    exact ⟨_, g.subrelIso.ordinal_type_eq⟩
+    exact ⟨_, g.subrelIso.ordinalType_congr⟩
 
 @[simps! symm_apply_coe]
 def enum {α : Type u} (r : α → α → Prop) [IsWellOrder α r] : (· < · : Iio (type r) → Iio (type r) → Prop) ≃r r :=
@@ -101,7 +102,7 @@ theorem lt_wf : @WellFounded NatOrdinal (· < ·) :=
   wellFounded_iff_wellFounded_subrel.mpr (·.induction_on fun ⟨_, _, wo⟩ ↦
     RelHomClass.wellFounded (enum _) wo.wf)
 
-instance : WellFoundedLT NatOrdinal := ⟨lt_wf⟩
+instance : WellFoundedLT NatOrdinal := lt_wf
 
 instance wellFoundedRelation : WellFoundedRelation NatOrdinal :=
   ⟨(· < ·), lt_wf⟩
@@ -128,7 +129,7 @@ theorem _root_.RelIso.nat_ordinal_type_eq {α β} {r : α → α → Prop} {s : 
   type_eq.2 ⟨h⟩
 
 theorem type_eq_zero_of_empty {α} (r) [IsWellOrder α r] [IsEmpty α] : type r = 0 :=
-  (RelIso.relIsoOfIsEmpty r _).ordinal_type_eq
+  (RelIso.relIsoOfIsEmpty r _).ordinalType_congr
 
 @[simp]
 theorem type_eq_zero_iff_isEmpty {α : Type u} {r : α → α → Prop} [IsWellOrder α r] : type r = 0 ↔ IsEmpty α :=
@@ -216,7 +217,7 @@ theorem pos_iff_ne_zero {a : NatOrdinal} : 0 < a ↔ a ≠ 0 := bot_lt_iff_ne_bo
 theorem eq_zero_or_pos (a : NatOrdinal) : a = 0 ∨ 0 < a := eq_bot_or_bot_lt a
 
 noncomputable instance : LinearOrder NatOrdinal :=
-  { inferInstanceAs (PartialOrder NatOrdinal) with
+  { (inferInstance : PartialOrder NatOrdinal) with
     le_total := fun a b => Quotient.inductionOn₂ a b fun ⟨_, r, _⟩ ⟨_, s, _⟩ =>
       (InitialSeg.total r s).recOn (fun f => Or.inl ⟨f⟩) fun f => Or.inr ⟨f⟩
     toDecidableLE := Classical.decRel _ }
@@ -226,14 +227,14 @@ noncomputable instance : ConditionallyCompleteLinearOrderBot NatOrdinal :=
 
 instance : Uncountable NatOrdinal := Ordinal.uncountable
 
-@[simp] theorem lt_one_iff_zero {a : NatOrdinal} : a < 1 ↔ a = 0 := Ordinal.lt_one_iff_zero
-@[simp] theorem one_le_iff_ne_zero {a : NatOrdinal} : 1 ≤ a ↔ a ≠ 0 := Ordinal.one_le_iff_ne_zero
-theorem le_one_iff {a : NatOrdinal} : a ≤ 1 ↔ a = 0 ∨ a = 1 := Ordinal.le_one_iff
+@[simp] theorem lt_one_iff_zero {a : NatOrdinal} : a < 1 ↔ a = 0 := Order.lt_one_iff (α := Ordinal)
+@[simp] theorem one_le_iff_ne_zero {a : NatOrdinal} : 1 ≤ a ↔ a ≠ 0 := Order.one_le_iff_ne_zero (α := Ordinal)
+theorem le_one_iff {a : NatOrdinal} : a ≤ 1 ↔ a = 0 ∨ a = 1 := Order.le_one_iff (α := Ordinal)
 
 -- TODO: upstream to Mathlib for Ordinal
 theorem eq_natCast_of_le_natCast {a : NatOrdinal} {b : ℕ} (h : a ≤ of b) :
     ∃ c : ℕ, a = of c :=
-  Ordinal.lt_omega0.1 (h.trans_lt (Ordinal.nat_lt_omega0 b))
+  Ordinal.lt_omega0.1 (h.trans_lt (Ordinal.natCast_lt_omega0 b))
 
 instance (a : NatOrdinal.{u}) : Small.{u} (Set.Iio a) := Ordinal.small_Iio a
 instance (a : NatOrdinal.{u}) : Small.{u} (Set.Iic a) := Ordinal.small_Iic a
@@ -242,7 +243,7 @@ instance (a b : NatOrdinal.{u}) : Small.{u} (Set.Icc a b) := Ordinal.small_Icc a
 instance (a b : NatOrdinal.{u}) : Small.{u} (Set.Ioo a b) := Ordinal.small_Ioo a b
 instance (a b : NatOrdinal.{u}) : Small.{u} (Set.Ioc a b) := Ordinal.small_Ioc a b
 
-instance : IsEmpty (Set.Iio (0 : NatOrdinal)) := Ordinal.instIsEmptyIioZero
+instance : IsEmpty (Set.Iio (0 : NatOrdinal)) := ⟨fun x ↦ not_lt_zero _ x.2⟩
 instance : Unique (Set.Iio (1 : NatOrdinal)) := Ordinal.uniqueIioOne
 
 @[simp]
@@ -325,7 +326,7 @@ private theorem add_comm' (a b : NatOrdinal) : a + b = b + a := by
 termination_by (a, b)
 
 private theorem add_zero' (a : NatOrdinal) : a + 0 = a := by
-  rw [add_def, ciSup_of_empty fun _ : Iio 0 ↦ _, max_bot_right]
+  rw [add_def, iSup_of_empty fun _ : Iio 0 ↦ _, max_bot_right]
   convert iSup_succ a with x
   cases x
   exact add_zero' _
@@ -388,7 +389,6 @@ instance : SuccAddOrder NatOrdinal := ⟨by exact succ_eq_add_one'⟩
 @[simp] theorem add_one_ne_zero (a : NatOrdinal) : a + 1 ≠ 0 := by simp [← succ_eq_add_one]
 
 -- TODO: someday we'll get rid of this.
-attribute [-simp] Ordinal.add_one_eq_succ
 attribute [simp] Order.succ_eq_add_one
 
 instance : AddMonoidWithOne NatOrdinal where
@@ -398,7 +398,8 @@ instance : AddMonoidWithOne NatOrdinal where
 @[simp] theorem of_natCast (n : ℕ) : of n = n := rfl
 @[simp] theorem val_natCast (n : ℕ) : val n = n := rfl
 
-@[simp] protected theorem succ_one : succ (1 : NatOrdinal) = 2 := Ordinal.succ_one
+@[simp] protected theorem succ_one : succ (1 : NatOrdinal) = 2 := by
+  rw [succ_eq_add_one, one_add_one_eq_two]
 
 @[simp]
 theorem natCast_image_Iio' (n : ℕ) : Nat.cast '' Iio n = Iio (n : Ordinal) := by
@@ -427,7 +428,7 @@ theorem lt_omega0 {o : NatOrdinal} : o < of .omega0 ↔ ∃ n : ℕ, o = n :=
   Ordinal.lt_omega0
 
 theorem nat_lt_omega0 (n : ℕ) : n < of .omega0 :=
-  Ordinal.nat_lt_omega0 n
+  Ordinal.natCast_lt_omega0 n
 
 instance : CharZero NatOrdinal where
   cast_injective m n h := by
@@ -448,7 +449,7 @@ theorem val_add_natCast (a : NatOrdinal) (n : ℕ) : val (a + n) = val a + n :=
 theorem oadd_le_add' (a b : Ordinal) : a + b ≤ val (of a + of b) := by
   induction b using Ordinal.limitRecOn with
   | zero => simp
-  | succ c IH => simpa [← add_assoc] using add_le_add_left IH 1
+  | add_one c IH => simpa [← add_assoc] using add_le_add_left IH 1
   | limit c hc IH =>
     rw [(Ordinal.isNormal_add_right a).apply_of_isSuccLimit hc, Ordinal.iSup_le_iff]
     rintro ⟨i, hi⟩
@@ -461,7 +462,7 @@ theorem lt_omega0' {o : NatOrdinal} : o < NatOrdinal.of Ordinal.omega0 ↔ ∃ n
   Ordinal.lt_omega0
 
 theorem nat_lt_omega0' (n : ℕ) : n < NatOrdinal.of Ordinal.omega0 :=
-  Ordinal.nat_lt_omega0 n
+  Ordinal.natCast_lt_omega0 n
 
 @[simp]
 theorem add_lt_add_iff_left_right {a b c : NatOrdinal} :

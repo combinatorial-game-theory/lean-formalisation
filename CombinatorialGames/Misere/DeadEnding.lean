@@ -71,7 +71,7 @@ protected theorem IsDeadEnd.add {g h : G} {p : Player} (h1 : IsDeadEnd p g) (h2 
   · exact IsDeadEnd.add (isDeadEnd_of_mem_moves h1 h3) h2
   · exact IsDeadEnd.add h1 (isDeadEnd_of_mem_moves h2 h3)
 termination_by (g, h)
-decreasing_by all_goals form_wf
+decreasing_by form_wf
 
 private protected theorem IsDeadEnd.neg {g : G} {p : Player} (h1 : IsDeadEnd p (-g)) : IsDeadEnd (-p) g := by
   have h0 := h1
@@ -177,7 +177,7 @@ protected theorem IsDeadEnding.add {g h : G} (h1 : IsDeadEnding g) (h2 : IsDeadE
     · exact IsDeadEnding.add (isDeadEnding_of_mem_moves h1 h3) h2
     · exact IsDeadEnding.add h1 (isDeadEnding_of_mem_moves h2 h3)
 termination_by (g, h)
-decreasing_by all_goals form_wf
+decreasing_by form_wf
 
 private protected theorem IsDeadEnding.neg {g : G} (h1 : IsDeadEnding (-g)) : IsDeadEnding g := by
   unfold IsDeadEnding at h1 ⊢
@@ -424,7 +424,7 @@ private theorem nat_add_neg_misereEQ' (n : ℕ) :
         · simp
         · simp only [Nat.cast_add, Nat.cast_one, sub_eq_add_neg, neg_add_rev] at ih
           simp only [Nat.cast_add, Nat.cast_one, neg_add_rev, leftMoves_natCast_succ,
-                     Set.mem_singleton_iff, exists_eq_left, or_self, exists_eq_left',
+                     Set.mem_singleton_iff, exists_eq_left, or_self,
                      misereGE_of_misereEQ ih.symm]
       · intro _ x hx hxe
         exact winsGoingFirst_right_natSub_add (k + 1) x hx.dead_ending (Form.isEndLike_iff_isEnd.mp hxe)

@@ -21,7 +21,7 @@ universe u
 
 namespace Form
 
-open scoped BigOperators
+open scoped BigOperators Pointwise
 open Moves
 
 variable {G : Type (u + 1)} [Form G]
@@ -115,7 +115,7 @@ theorem treeSize_strongInduction {P : ∀ g : G, IsShort g → Prop}
   have h : ∀ n, ∀ g hg, treeSize g hg = n → P g hg := by
     intro n
     induction n using Nat.strong_induction_on with
-    | h n ih =>
+    | ind n ih =>
       intro g hg heq
       apply step g hg
       intro y hy hlt
@@ -279,6 +279,7 @@ theorem treeSize_neg (g : G) (hg : IsShort g) :
     intro y
     have h := treeSize_neg (e y).val (hg.of_mem_moves (e y).property)
     change treeSize (-(-y.val)) _ = treeSize (-y.val) _ at h
+    show _ = treeSize (-y.val) _
     simpa only [neg_neg] using h
   rw [treeSize_eq_optionTreeSize, treeSize_eq_optionTreeSize g hg,
     hsum .left, hsum .right, Player.neg_left, Player.neg_right]
@@ -294,7 +295,7 @@ noncomputable def shortTreeWeight (g : G) : ℕ := by
 @[simp]
 theorem shortTreeWeight_eq (g : G) (hg : IsShort g) :
     shortTreeWeight g = treeSize g hg := by
-  simp only [shortTreeWeight, dif_pos hg]
+  simp only [shortTreeWeight, dite_eq_left hg]
 
 theorem shortTreeWeight_lt_of_mem_moves {g x : G} {p : Player} (hg : IsShort g)
     (hx : x ∈ moves p g) : shortTreeWeight x < shortTreeWeight g := by
@@ -332,7 +333,7 @@ theorem finiteTreeSize_eq [FiniteMoves G] (g : G) :
       exact finiteTreeSize_eq k.val
   rw [finiteTreeSize, treeSize_eq, hs .left, hs .right]
 termination_by g
-decreasing_by all_goals exact .single (IsOption.of_mem_moves (mem_movesFinset.mp k.property))
+decreasing_by exact .single (IsOption.of_mem_moves (mem_movesFinset.mp k.property))
 
 theorem finiteTreeSize_lt_of_mem_moves [FiniteMoves G] {p : Player} {x y : G} (hx : x ∈ moves p y) :
     finiteTreeSize x < finiteTreeSize y := by
@@ -373,7 +374,7 @@ theorem optionTreeSize_replace_le {g h k : G} (hg : IsShort g) (hh : IsShort h)
     intro y hy
     have hy' := hmove ((hh.finite_moves p).mem_toFinset.mp hy)
     simpa only [Finset.mem_union, Finset.mem_erase, Set.Finite.mem_toFinset,
-      Set.mem_union, Set.mem_diff, Set.mem_singleton_iff, and_comm] using hy'
+      Set.mem_union, Set.mem_sdiff, Set.mem_singleton_iff, and_comm] using hy'
   rw [optionTreeSize_eq_sum, optionTreeSize_eq_sum]
   have hb := Finset.sum_le_sum_of_subset (f := shortTreeWeight) hsub
   have hr := sum_union_erase_le shortTreeWeight (hg.finite_moves p).toFinset

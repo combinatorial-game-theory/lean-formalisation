@@ -35,6 +35,7 @@ noncomputable def birthdayFinset : ℕ → Finset GameForm.{u}
 theorem mem_birthdayFinset_succ {x : GameForm} {n : ℕ} : x ∈ birthdayFinset (n + 1) ↔
     ∃ l r, (l ⊆ birthdayFinset n ∧ r ⊆ birthdayFinset n) ∧ !{l | r} = x := by
   simp [birthdayFinset]
+  rfl
 
 @[simp]
 theorem birthdayFinset_zero : birthdayFinset 0 = {0} := by rfl

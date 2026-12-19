@@ -1058,7 +1058,7 @@ theorem hasStride_winsGoingFirst_iff {p : Player} {g : GameForm} {l r : ℕ}
   constructor
   · intro h_wins
     by_contra h
-    push_neg at h
+    push Not at h
     exact hasStride_not_winsGoingFirst h_l h_r h h_wins
   · exact hasStride_winsGoingFirst h_l h_r
 
@@ -1191,7 +1191,7 @@ theorem ClosedUnderAdd.closure_mk_with_strides_aux {A : GameForm → Prop}
   · have := hasStride_add ht₁_l ht₂_l ht₁_r ht₂_r
     simpa only [add_zero] using this
   · have := hasStride_add ht₁_r ht₂_r ht₁_l ht₂_l
-    simpa only [zero_add] using this
+    simpa only [zero_add, Player.neg_left] using this
 
 private theorem ClosedUnderAdd.closure_has_stride {A : GameForm → Prop} [Strided A]
     (p : Player) {g : GameForm} (h_g : ClosedUnderAdd.closure A g) : ∃ n, HasStride p g n := by
@@ -1318,10 +1318,12 @@ theorem misereGE_of_stride_diff_le
   have h_outcome_hx : MisereOutcome (h + x) = if sL_h + sL_x < sR_h + sR_x then .L else if sL_h + sL_x = sR_h + sR_x then .N else .R := by
     have h_outcome_hx : MisereOutcome (h + x) = .L ↔ sL_h + sL_x < sR_h + sR_x := by
       convert hasStride_misereOutcome_iff_lt h_hx h_rx' using 1
+      exact Iff.rfl
     have h_outcome_hx' : MisereOutcome (h + x) = .N ↔ sL_h + sL_x = sR_h + sR_x :=
       hasStride_misereOutcome_iff_eq h_hx h_rx'
     have h_outcome_hx'' : MisereOutcome (h + x) = .R ↔ sL_h + sL_x > sR_h + sR_x := by
       convert hasStride_misereOutcome_iff_lt ( p := .right ) h_rx' h_hx using 1
+      exact Iff.rfl
     grind only
   split_ifs at *
     <;> simp_all +decide only [tsub_le_iff_right, lt_self_iff_false, not_false_eq_true, ge_iff_le]
@@ -1453,7 +1455,7 @@ theorem stride_diff_le_of_misereGE
     (h_nh : HasStride .left h nh) (h_rh : HasStride .right h rh) :
     (ng : ℤ) - (rg : ℤ) ≤ (nh : ℤ) - (rh : ℤ) := by
   by_contra h_lt
-  push_neg at h_lt
+  push Not at h_lt
   have h_ge' : h ≥m A g :=
     misereGE_of_stride_diff_le h_nh h_rh h_ng h_rg (Int.le_of_lt h_lt)
   have h_eq : g =m A h := MisereEq.of_antisymm h_ge h_ge'

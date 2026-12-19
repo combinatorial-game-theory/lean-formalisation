@@ -13,6 +13,8 @@ public section
 
 namespace Form
 
+open scoped Pointwise
+
 section
 
 variable {G : Type (u + 1)} [Form G] [LawfulOfSets G]
@@ -49,7 +51,7 @@ noncomputable def rootedAdjoint (r g : G) : G :=
   else !{ Set.range fun gr : moves .right g => rootedAdjoint r (gr : G)
         | Set.range fun gl : moves .left g => rootedAdjoint r (gl : G)}
 termination_by g
-decreasing_by all_goals form_wf
+decreasing_by form_wf
 
 /--
 $\def\form<#1>[#2]{\left\{#1 \mid #2\right\}}$
@@ -116,11 +118,10 @@ theorem adjoint_zero_eq_star : ((0 : G)°) = !{{0} | {0}} :=
 theorem rootedAdjoint_not_isEnd (r g : G) (p : Player) : ¬(IsEnd p (rootedAdjoint r g)) := by
   unfold rootedAdjoint
   simp only [isEnd_def]
-  by_cases h1 : moves .left g = ∅ ∧ moves .right g = ∅ <;> simp [h1, isEnd_def]
+  by_cases h1 : moves .left g = ∅ ∧ moves .right g = ∅ <;> simp [h1]
   all_goals by_cases h2 : moves .left g = ∅ <;> cases p
-  all_goals by_cases h3 : moves .right g = ∅ <;> simp [h2, h3, isEnd_def]
-  rw [not_and] at h1
-  exact h1 h2 h3
+  all_goals by_cases h3 : moves .right g = ∅ <;>
+    simp_all [Set.range_nonempty_iff_nonempty, ← Set.not_nonempty_iff_eq_empty] <;> assumption
 
 theorem adjoint_not_isEnd (g : G) (p : Player) : ¬(IsEnd p (g°)) :=
   rootedAdjoint_not_isEnd 0 g p
@@ -128,7 +129,7 @@ theorem adjoint_not_isEnd (g : G) (p : Player) : ¬(IsEnd p (g°)) :=
 theorem rootedAdjoint_not_isEndLike (r g : G) (p : Player) : ¬(IsEndLike p (rootedAdjoint r g)) := by
   unfold rootedAdjoint
   simp only [isEnd_def]
-  by_cases h1 : moves .left g = ∅ ∧ moves .right g = ∅ <;> simp [h1, isEnd_def]
+  by_cases h1 : moves .left g = ∅ ∧ moves .right g = ∅ <;> simp [h1]
   all_goals by_cases h2 : moves .left g = ∅ <;> cases p
   all_goals by_cases h3 : moves .right g = ∅ <;> simp [h2, h3, isEnd_def]
   rw [not_and] at h1
@@ -270,7 +271,7 @@ theorem short_rootedAdjoint {r : G} (h_root_short : IsShort r) {g : G} (h1 : IsS
         obtain ⟨gl', hgl', rfl⟩ := hgl
         exact short_rootedAdjoint h_root_short (IsShort.of_mem_moves h1 hgl')
 termination_by g
-decreasing_by all_goals form_wf
+decreasing_by form_wf
 
 /--
 The adjoint of a short game is also short.
@@ -284,7 +285,7 @@ theorem rootedAdjoint_moves (r : G) (p : Player) (g : G) :
       if IsEnd (-p) g then {r} else (rootedAdjoint r ·) '' moves (-p) g := by
   rw [rootedAdjoint]
   by_cases hl : IsEnd .left g <;> by_cases hr : IsEnd .right g <;> cases p <;>
-    simp only [hl, hr, and_true, and_false, and_self, if_true, if_false,
+    simp only [hl, hr, and_true, and_false, and_self, ite_true, ite_false,
       Player.neg_left, Player.neg_right, leftMoves_ofSets, rightMoves_ofSets,
       Set.image_eq_range]
 
@@ -313,7 +314,7 @@ theorem rootedAdjoint_neg (r g : G) : rootedAdjoint (-r) (-g) = -(rootedAdjoint 
     simp only [IsEnd.neg_iff_neg, Player.neg_left, Player.neg_right, hl, hr, and_self,
       and_true, and_false, ↓reduceIte, neg_ofSets, Set.neg_singleton, key]
 termination_by g
-decreasing_by all_goals form_wf
+decreasing_by form_wf
 
 /--
 The adjoint of the conjugate is the conjugate of the adjoint.

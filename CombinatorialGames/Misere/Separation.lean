@@ -32,6 +32,7 @@ variable {G : Type (u + 1)} [Form G] [LawfulOfSets G]
 open Form
 open Form.Misere.Adjoint
 open Form.Misere.Outcome
+open scoped Pointwise
 
 public section
 
@@ -206,7 +207,7 @@ $\{r,\operatorname{adj}_r(H^\mathcal{R})\}$, which will act as Left's set of
 options in the construction of `rightSeparatorCandidate`. Taking $r=0$ recovers
 the set $\{0,(H^\mathcal{R})^\circ\}$.
 -/
-abbrev rightSeparatorLeftSet (r h : G) : Set G :=
+noncomputable abbrev rightSeparatorLeftSet (r h : G) : Set G :=
   {r} ∪ Set.range (fun hr : moves .right h => rootedAdjoint r (hr : G))
 
 /--
@@ -225,7 +226,7 @@ $\{r,\operatorname{adj}_r(G^\mathcal{L})\}$, the Left/Right mirror of
 `rightSeparatorLeftSet`, which will act as Right's set of options in the
 construction of `leftSeparatorCandidate`.
 -/
-abbrev leftSeparatorRightSet (r g : G) : Set G :=
+noncomputable abbrev leftSeparatorRightSet (r g : G) : Set G :=
   {r} ∪ Set.range (fun gl : moves .left g => rootedAdjoint r (gl : G))
 
 /--
@@ -285,7 +286,7 @@ lemma rightSeparating_of_leftSeparating_of_rightSeparatorCandidate_mem
     · intro h_end
       have hy_end : IsEndLike .right y := (IsEndLike.add_iff.mp h_end).right
       rw [ofSets_isEndLike_iff, isEnd_def, rightMoves_ofSets] at hy_end
-      exact Set.singleton_ne_empty x hy_end
+      exact (Set.singleton_nonempty x).ne_empty hy_end
     · intro k hk
       rw [moves_add] at hk
       cases hk with
@@ -333,7 +334,7 @@ lemma leftSeparating_of_rightSeparating_of_leftSeparatorCandidate_mem
     · intro h_end
       have hy_end : IsEndLike .left y := (IsEndLike.add_iff.mp h_end).right
       rw [ofSets_isEndLike_iff, isEnd_def, leftMoves_ofSets] at hy_end
-      exact Set.singleton_ne_empty x hy_end
+      exact (Set.singleton_nonempty x).ne_empty hy_end
     · intro k hk
       rw [moves_add] at hk
       cases hk with
@@ -369,16 +370,16 @@ lemma leftSeparating_of_rightSeparating_of_leftSeparatorCandidate_mem
 
 open Classical
 
-public abbrev downlinkZero (r : G) (p : Player) (g h : G) : Set G :=
+public noncomputable abbrev downlinkZero (r : G) (p : Player) (g h : G) : Set G :=
   if IsEnd (-p) g ∧ IsEnd (-p) h then {r} else ∅
 
-public abbrev downlinkOptions (r : G) (p : Player) (g h : G) (z : moves (-p) h → G) : Set G :=
+public noncomputable abbrev downlinkOptions (r : G) (p : Player) (g h : G) (z : moves (-p) h → G) : Set G :=
   Set.range z ∪ Set.range (fun gp : moves (-p) g => rootedAdjoint r (gp : G)) ∪ downlinkZero r p g h
 
-abbrev downlinkLeftSet (r g h : G) (y : moves .right h → G) : Set G :=
+noncomputable abbrev downlinkLeftSet (r g h : G) (y : moves .right h → G) : Set G :=
   downlinkOptions r .left g h y
 
-abbrev downlinkRightSet (r g h : G) (x : moves .left g → G) : Set G :=
+noncomputable abbrev downlinkRightSet (r g h : G) (x : moves .left g → G) : Set G :=
   downlinkOptions r .right h g x
 
 theorem validSet_downlinkOptions (r : G) (p : Player) (g h : G) (z : moves (-p) h → G) :

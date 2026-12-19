@@ -267,7 +267,7 @@ theorem canonicalStep_mem_and_misereEQ {g : G} (hg : PFreeBlocking g) :
 theorem canonicalStep_eq_of_isCanonical {g : G} (hc : IsCanonical g) :
     canonicalStep g = g := by
   unfold canonicalStep
-  rw [dif_neg fun ⟨h, hs⟩ ↦ IsCanonical.localTerminal hc h hs]
+  rw [dite_eq_right fun ⟨h, hs⟩ ↦ IsCanonical.localTerminal hc h hs]
 
 /-- The fixed points of the step function are the canonical forms. -/
 theorem isFixedPt_canonicalStep_iff {g : G} (hg : PFreeBlocking g) :
@@ -373,29 +373,29 @@ private theorem replaceMove_left (g k : G) (s : Finset G) :
     replaceMove .left g k s = !{(moves .left g \ {k}) ∪ (↑s : Set G) | moves .right g}'
       (by
         rintro (_ | _)
-        · exact validSet_of_finite (((isShort_of_finiteMoves g).finite_moves .left).diff.union
+        · exact validSet_of_finite (((isShort_of_finiteMoves g).finite_moves .left).sdiff.union
             s.finite_toSet)
         · exact validSet_moves _ _) := by
   ext p
-  cases p <;> simp [replaceMove, Finset.coe_erase, Set.diff_eq]
+  cases p <;> simp [replaceMove, Finset.coe_erase, Set.sdiff_eq]
 
 private theorem replaceMove_right (g k : G) (s : Finset G) :
     replaceMove .right g k s = !{moves .left g | (moves .right g \ {k}) ∪ (↑s : Set G)}'
       (by
         rintro (_ | _)
         · exact validSet_moves _ _
-        · exact validSet_of_finite (((isShort_of_finiteMoves g).finite_moves .right).diff.union
+        · exact validSet_of_finite (((isShort_of_finiteMoves g).finite_moves .right).sdiff.union
             s.finite_toSet)) := by
   ext p
-  cases p <;> simp [replaceMove, Finset.coe_erase, Set.diff_eq]
+  cases p <;> simp [replaceMove, Finset.coe_erase, Set.sdiff_eq]
 
 private theorem deleteMove_left (g k : G) : replaceMove .left g k ∅ = deleteLeft g k := by
   ext p
-  cases p <;> simp [replaceMove, deleteLeft, Finset.coe_erase, Set.diff_eq]
+  cases p <;> simp [replaceMove, deleteLeft, Finset.coe_erase, Set.sdiff_eq]
 
 private theorem deleteMove_right (g k : G) : replaceMove .right g k ∅ = deleteRight g k := by
   ext p
-  cases p <;> simp [replaceMove, deleteRight, Finset.coe_erase, Set.diff_eq]
+  cases p <;> simp [replaceMove, deleteRight, Finset.coe_erase, Set.sdiff_eq]
 
 end
 
@@ -487,7 +487,7 @@ private theorem mem_zeroSteps {g h : G} {hg : PFreeBlocking g} :
     h ∈ zeroSteps cmp g hg ↔ h = 0 ∧ g ≠ 0 ∧ g =m PFreeBlocking 0 := by
   by_cases hc : g ≠ 0 ∧ eqv cmp g 0 hg HasZero.has_zero
   · simp [zeroSteps, hc, (eqv_iff cmp).mp hc.2]
-  · simp only [zeroSteps, if_neg hc, Finset.notMem_empty, false_iff, not_and]
+  · simp only [zeroSteps, ite_eq_right hc, Finset.notMem_empty, false_iff, not_and]
     exact fun _ hn he ↦ hc ⟨hn, (eqv_iff cmp).mpr he⟩
 
 omit [OfFinsets G] in
@@ -553,8 +553,8 @@ private theorem mem_reversalSteps {p : Player} {g h : G} {hg : PFreeBlocking g}
   · have hv' := hc.mp hv
     by_cases he : IsEnd p x.val
     · by_cases hk : k.val = p.cases (-1 : G) 1
-      · simp only [reversalSteps, hv, hv', he, if_true, hk, ne_eq, not_true_eq_false,
-          if_false, false_and, true_and, false_or, or_false]
+      · simp only [reversalSteps, hv, hv', he, ite_true, hk, ne_eq, not_true_eq_false,
+          ite_false, false_and, true_and, false_or, or_false]
         split
         · rename_i hd
           have hd' : PFreeBlocking (replaceMove p g k.val ∅) := by rwa [hk]
@@ -568,7 +568,7 @@ private theorem mem_reversalSteps {p : Player} {g h : G} {hg : PFreeBlocking g}
           simp [hd]
       · simp [reversalSteps, hv, hv', he, hk]
     · by_cases ho : IsEnd (-p) g <;> simp [reversalSteps, hv, hv', he, ho]
-  · simp only [reversalSteps, if_neg hv, Finset.notMem_empty, false_iff]
+  · simp only [reversalSteps, ite_eq_right hv, Finset.notMem_empty, false_iff]
     exact fun h ↦ hv (hc.mpr h.1)
 
 private theorem rootSteps_sound {g h : G} {hg : PFreeBlocking g}
@@ -614,13 +614,13 @@ private theorem mem_contextSteps {g h : G} {hg : PFreeBlocking g} :
   · rintro ⟨p, _, hp⟩
     by_cases he : ¬ IsEnd (-p) g
     · obtain ⟨k, z, hz, rfl⟩ := by
-        simpa only [if_pos he, Finset.mem_biUnion, Finset.mem_attach, true_and,
+        simpa only [ite_eq_left he, Finset.mem_biUnion, Finset.mem_attach, true_and,
           Finset.mem_image] using hp
       exact ⟨p, k, z, he, hz, rfl⟩
     · simp [he] at hp
   · rintro ⟨p, k, z, he, hz, rfl⟩
     refine ⟨p, by cases p <;> simp, ?_⟩
-    simp only [if_pos he, Finset.mem_biUnion, Finset.mem_attach, true_and, Finset.mem_image]
+    simp only [ite_eq_left he, Finset.mem_biUnion, Finset.mem_attach, true_and, Finset.mem_image]
     exact ⟨k, z, hz, rfl⟩
 
 private theorem localSuccessors_sound {g h : G} (hg : PFreeBlocking g)

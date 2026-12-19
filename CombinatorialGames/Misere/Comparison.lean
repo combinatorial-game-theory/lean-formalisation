@@ -209,7 +209,7 @@ theorem rootedAdjoint_mem_of_isAmbient (h_root : A r) (h_sub : A ≤ IsAmbient)
       · unfold rootedAdjoint at hAdjAmbient
         simpa [hleft, hright] using hAdjAmbient
 termination_by g
-decreasing_by all_goals form_wf
+decreasing_by form_wf
 
 private theorem rightSeparatorLeftSet_mem (h_root : A r) (h_sub : A ≤ IsAmbient)
     {h : G} (hh : IsAmbient h) :
@@ -302,16 +302,16 @@ theorem Downlinked.of_separating (h_root : A r) (h_isRoot : IsRoot IsAmbient r)
   classical
   choose x hxA hxLose hxWin using h_left_sep
   choose y hyA hyWin hyLose using h_right_sep
-  haveI : Small.{u} (downlinkZero r .left g h) := by
+  have : Small.{u} (downlinkZero r .left g h) := by
     by_cases hz : IsEnd .right g ∧ IsEnd .right h
     · simpa [downlinkZero, hz] using (inferInstance : Small.{u} ({r} : Set G))
     · simpa [downlinkZero, hz] using (inferInstance : Small.{u} (∅ : Set G))
-  haveI : Small.{u} (downlinkZero r .right h g) := by
+  have : Small.{u} (downlinkZero r .right h g) := by
     by_cases hz : IsEnd .left h ∧ IsEnd .left g
     · simpa [downlinkZero, hz] using (inferInstance : Small.{u} ({r} : Set G))
     · simpa [downlinkZero, hz] using (inferInstance : Small.{u} (∅ : Set G))
-  haveI : Small.{u} (downlinkLeftSet r g h y) := inferInstance
-  haveI : Small.{u} (downlinkRightSet r g h x) := inferInstance
+  have : Small.{u} (downlinkLeftSet r g h y) := inferInstance
+  have : Small.{u} (downlinkRightSet r g h x) := inferInstance
   exact downlinked_of_downlinkWitness_mem h_isRoot hg hh
     (downlinkWitness_mem h_root h_sub hg hh hxA hyA) hxLose hxWin hyWin hyLose
 
@@ -339,7 +339,7 @@ A dicotically closed `A` lying in the ambient space and containing a *root* `r`
 (see `Form.Misere.Adjoint.IsRoot`) is `Separating` (no further closure
 properties required!).
 -/
-def Separating.of_dicotic (h_root : A r) (h_isRoot : IsRoot IsAmbient r)
+theorem Separating.of_dicotic (h_root : A r) (h_isRoot : IsRoot IsAmbient r)
     (h_sub : A ≤ IsAmbient) :
     Separating IsAmbient A where
   separating_pair_of_not_misereGE hg hh h_not_ge :=
@@ -350,7 +350,7 @@ A nonempty, hereditary, dicotically closed `A` lying in the ambient space is
 `Separating`. Note that this is strictly weaker than `of_dicotic`; it is
 mainly included for convenience.
 -/
-def Separating.of_dicotic_of_nonempty [Hereditary A] (h_ne : ∃ g, A g)
+theorem Separating.of_dicotic_of_nonempty [Hereditary A] (h_ne : ∃ g, A g)
     (h_sub : A ≤ IsAmbient) :
     Separating IsAmbient A :=
   let ⟨_, hr, hr_zero⟩ := exists_isZeroLike h_ne
@@ -378,7 +378,7 @@ private theorem downlinked_of_not_exists_moves_of_separating [Separating IsAmbie
 A separating, dicotically closed `A` in the ambient space with a root is
 downlinking (`Separating` supplies what the downlink construction needs).
 -/
-def Downlinking.of_dicotic_separating [Separating IsAmbient A]
+theorem Downlinking.of_dicotic_separating [Separating IsAmbient A]
     (h_root : A r) (h_isRoot : IsRoot IsAmbient r) (h_sub : A ≤ IsAmbient) :
     Downlinking IsAmbient A where
   downlinked_of_not_exists_moves_misereGE hg hh h_left h_right :=
@@ -390,7 +390,7 @@ A dicotically closed `A` lying in the ambient space and containing a *root* `r`
 properties required!). Taking `r = 0` recovers the usual case where `A`
 contains `0`.
 -/
-def Downlinking.of_dicotic
+theorem Downlinking.of_dicotic
     (h_root : A r) (h_isRoot : IsRoot IsAmbient r) (h_sub : A ≤ IsAmbient) :
     Downlinking IsAmbient A :=
   letI := Separating.of_dicotic h_root h_isRoot h_sub
@@ -401,7 +401,7 @@ A nonempty, hereditary, dicotically closed `A` lying in the ambient space is
 `Downlinking`. The zero-like form it must contain (`Form.exists_isZeroLike`)
 serves as the required root.
 -/
-def Downlinking.of_dicotic_of_nonempty [Hereditary A] (h_ne : ∃ g, A g)
+theorem Downlinking.of_dicotic_of_nonempty [Hereditary A] (h_ne : ∃ g, A g)
     (h_sub : A ≤ IsAmbient) :
     Downlinking IsAmbient A :=
   let ⟨_, hr, hr_zero⟩ := exists_isZeroLike h_ne
@@ -677,8 +677,8 @@ def Promain.decideShortUniverse [OrdinaryForm G]
     (ds : ∀ x p, Decidable (Strong A x p)) (g h : G) : Decidable (g ≥m A h) :=
   Promain.decide (by
     obtain ⟨laws⟩ := ‹Nonempty (LawfulOfSets G)›
-    letI : LawfulOfSets G := laws
-    letI : ShortUniverse A := hp
+    let : LawfulOfSets G := laws
+    let : ShortUniverse A := hp
     exact @Promain.of_universe G _ laws IsShort A (instAmbientIsShort (G := G)) this.toUniverse)
     ds g h
 

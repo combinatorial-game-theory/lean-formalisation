@@ -789,7 +789,7 @@ theorem handTying [OrdinaryForm G] {t z : G} (ht : IsEnd .left t) (hz : IsEnd .l
   · rw [winsGoingFirst_iff] at hr
     rcases hr with he | ⟨y, hy, hny⟩
     · have := Form.isEndLike_iff_isEnd.mp (IsEndLike.add_iff.mp he).2
-      exact absurd ((isEnd_def _ _).mp this) (Set.nonempty_iff_ne_empty.mp hne)
+      exact absurd ((isEnd_def _ _).mp this) (Set.ne_empty_iff_nonempty.mpr hne)
     · rw [moves_add] at hy
       rcases hy with ⟨hr', hhr', rfl⟩ | ⟨t', ht', rfl⟩
       · exact winsGoingFirst_of_moves

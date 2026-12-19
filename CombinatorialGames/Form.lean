@@ -19,12 +19,14 @@ public import Mathlib.Order.SetNotation
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Logic.Equiv.List
-import Mathlib.Data.Countable.Small
+import Mathlib.Basic.Countable.Small
 import Mathlib.Data.Finset.Card
 
 universe u v
 
 public section
+
+open scoped Pointwise
 
 -- Implementation detail.
 @[expose]
@@ -190,7 +192,7 @@ instance (x : G) : Small.{u + 1} {y // IsOption y x} :=
 
 theorem isOption_wf : WellFounded (@IsOption G _) := g_moves.wellFounded_isOption
 
-instance : IsWellFounded _ (@IsOption G _) := ⟨isOption_wf⟩
+instance : WellFounded (@IsOption G _) := isOption_wf
 
 theorem IsOption.irrefl (x : G) : ¬ IsOption x x := _root_.irrefl x
 
@@ -222,8 +224,9 @@ instance (x : G) : Small.{u + 1} {y // Subposition y x} :=
   small_transGen' _ x
 
 instance : IsTrans _ (@Subposition G _) := inferInstanceAs (IsTrans _ (Relation.TransGen _))
-instance : IsWellFounded _ (@Subposition G _) := inferInstanceAs (IsWellFounded _ (Relation.TransGen _))
-instance : WellFoundedRelation G := ⟨Subposition, instIsWellFoundedSubposition.wf⟩
+instance subposition_wf : WellFounded (@Subposition G _) :=
+  inferInstanceAs (WellFounded (Relation.TransGen _))
+instance : WellFoundedRelation G := ⟨Subposition, subposition_wf⟩
 
 macro "form_wf" : tactic =>
   `(tactic| all_goals solve_by_elim (maxDepth := 8)
@@ -318,7 +321,7 @@ theorem not_isEnd_exists_move {g : G} {p : Player}
   by_contra h4
   simp only [not_exists] at h4
   absurd h1
-  exact Set.subset_eq_empty h4 rfl
+  exact Set.eq_empty_iff_forall_notMem.2 h4
 
 @[simp]
 theorem not_mem_moves_of_isEnd {p : Player} {g gp : G} (h1 : IsEnd p g) : gp ∉ moves p g := by
@@ -587,7 +590,8 @@ theorem one_isEnd_right : IsEnd .right (1 : G) := by
 
 @[simp]
 theorem not_isEnd_left_one : ¬IsEnd Player.left (1 : G) := by
-  simp only [isEnd_def, leftMoves_one, Set.singleton_ne_empty, not_false_eq_true]
+  simp only [isEnd_def, leftMoves_one, Set.singleton_nonempty, Set.Nonempty.ne_empty,
+    not_false_eq_true]
 
 @[simp]
 theorem natCast_isEnd_right (n : ℕ) : IsEnd .right (n : G) := by
@@ -698,7 +702,8 @@ theorem eq_add_one_of_mem_rightMoves_intCast {n : ℤ} {x : G} (hx : x ∈ moves
     x = (n + 1 : ℤ) := by
   have : -x ∈ moves .left ((-n : ℤ) : G) := by simpa [moves_neg]
   rw [← neg_inj]
-  simpa [← Form.intCast_neg, Int.neg_add] using eq_sub_one_of_mem_leftMoves_intCast this
+  simpa [← Form.intCast_neg, Int.neg_add, Int.sub_eq_add_neg] using
+    eq_sub_one_of_mem_leftMoves_intCast this
 
 /--
 Every Left option of an integer is equal to a smaller integer.
@@ -758,8 +763,7 @@ theorem mem_rightMoves_natSub_add {a b : ℕ} {y g' : G} :
     · cases b <;> simp_all [leftMoves_natCast_succ]
     · exact Or.inr ⟨x, hx, rfl⟩
   · rintro (⟨ b', rfl, rfl⟩ | ⟨yr, hyr, rfl⟩) <;> simp [sub_eq_add_neg, moves_add, moves_neg]
-    · exact Or.inl ⟨_, Or.inl rfl, rfl⟩
-    · exact Or.inr ⟨yr, hyr, rfl⟩
+    exact Or.inr ⟨yr, hyr, rfl⟩
 
 section LawfulOfSets
 
@@ -784,7 +788,7 @@ theorem validSet_insert (x : G) {s : Set G} (hs : ValidSet s) : ValidSet (insert
   rw [Set.insert_eq]; exact validSet_union (validSet_singleton x) hs
 
 theorem validSet_diff {s : Set G} (t : Set G) (hs : ValidSet s) : ValidSet (s \ t) :=
-  validSet_mono Set.diff_subset hs
+  validSet_mono Set.sdiff_subset hs
 
 theorem validSet_inter_left {s : Set G} (t : Set G) (hs : ValidSet s) : ValidSet (s ∩ t) :=
   validSet_mono Set.inter_subset_left hs
@@ -1011,8 +1015,8 @@ theorem ofFinsets_isEndLike_iff (p : Player) (s t : Finset G) :
 theorem ofFinsets_eq_ofSets [OrdinaryForm G] [LawfulOfSets G] (s t : Finset G) :
     ofFinsets s t = @OfSets.ofSets G _ _ (Player.cases (s : Set G) ↑t)
       (by rintro (_ | _) <;> exact validSet_of_finite (Finset.finite_toSet _))
-      (by change Small.{u} (s : Set G); letI := (Finset.finite_toSet s).to_subtype; infer_instance)
-      (by change Small.{u} (t : Set G); letI := (Finset.finite_toSet t).to_subtype; infer_instance) := by
+      (by change Small.{u} (s : Set G); let := (Finset.finite_toSet s).to_subtype; infer_instance)
+      (by change Small.{u} (t : Set G); let := (Finset.finite_toSet t).to_subtype; infer_instance) := by
   apply Form.ext
   intro p
   rw [moves_ofFinsets, moves_ofSets]
@@ -1074,7 +1078,7 @@ private theorem code_mem_image_iff (p : Player) (x : G) (n : ℕ) :
 
 theorem code_injective [OrdinaryForm G] : Function.Injective (code (G := G)) := by
   intro x
-  refine Moves.instIsWellFoundedSubposition.wf.induction
+  refine Moves.subposition_wf.induction
     (C := fun x ↦ ∀ ⦃y : G⦄, code x = code y → x = y) x ?_
   intro x ih y he
   rw [code, code] at he

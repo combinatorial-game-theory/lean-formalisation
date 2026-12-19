@@ -46,7 +46,7 @@ theorem moves_toForm (p : Player) (L R : List ShortTree) (tL tR : Bool) :
     moves p (toForm (.mk L R tL tR)) = toForm '' {y | y ∈ p.cases L R} := by
   rw [toForm, AugmentedForm.moves_ofSetsWithTombs]
   ext x
-  simp only [Set.mem_range, Set.mem_image, Set.mem_setOf_eq]
+  simp only [Set.mem_range, Set.mem_image, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨i, rfl⟩
     exact ⟨_, List.get_mem _ _, rfl⟩
@@ -69,7 +69,7 @@ theorem exists_list_image (S : Set AugmentedForm.{u}) (hfin : S.Finite)
   choose f hf using h_ext
   refine ⟨hfin.toFinset.attach.toList.map (fun y => f y.val (hfin.mem_toFinset.mp y.prop)), ?_⟩
   ext y
-  simp only [Set.mem_image, Set.mem_setOf_eq, List.mem_map, Finset.mem_toList,
+  simp only [Set.mem_image, Set.mem_ofPred_eq, List.mem_map, Finset.mem_toList,
     Finset.mem_attach, true_and, Subtype.exists, hfin.mem_toFinset]
   constructor
   · rintro ⟨t, ⟨z, hz, rfl⟩, rfl⟩; rw [hf z hz]

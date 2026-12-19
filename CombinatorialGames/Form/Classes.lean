@@ -102,7 +102,9 @@ class ClosedUnderNeg (A : G → Prop) where
 instance : ClosedUnderNeg (IsLong : G → Prop) where
   neg_of _ := isLong _
 
-@[simp, nolint simpVarHead] -- It does fire, despite what linter comment says
+-- It does fire, despite what linter comment says
+set_option warning.simp.varHead false in
+@[simp]
 theorem ClosedUnderNeg.neg_iff {A : G → Prop} [ClosedUnderNeg A] {g : G}
     : A (-g) ↔ A g := by
   constructor

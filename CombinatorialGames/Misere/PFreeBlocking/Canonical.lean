@@ -16,6 +16,7 @@ public import CombinatorialGames.Misere.PFreeBlocking
 public section
 
 open Form Form.Misere.Outcome GameForm PFree
+open scoped Pointwise
 
 namespace PFree
 
@@ -326,7 +327,7 @@ theorem neg_deleteLeft (g k : G) :
     -(deleteLeft g k) = deleteRight (-g) (-k) := by
   have hd : -(moves .left g \ {k}) = -moves .left g \ {-k} := by
     ext y
-    simp only [Set.mem_neg, Set.mem_diff, Set.mem_singleton_iff]
+    simp only [Set.mem_neg, Set.mem_sdiff, Set.mem_singleton_iff]
     simp only [neg_eq_iff_eq_neg]
   simp only [deleteLeft, deleteRight, Form.neg_ofSets, moves_neg,
     Player.neg_left, Player.neg_right, hd]
@@ -498,7 +499,7 @@ theorem not_negative_integer_of_nonends {g : G} (hg : IsCanonical g)
     · have hempty : moves .left (n : G) = ∅ := by
         have heL : IsEnd .left (n : G) := isEnd_left_intCast_iff.mpr hn.le
         rwa [isEnd_def] at heL
-      simp only [deleteLeft, leftMoves_ofSets, hl, Set.diff_self, hempty]
+      simp only [deleteLeft, leftMoves_ofSets, hl, Set.sdiff_self, hempty]
     · simp [deleteLeft, hr, rightMoves_intCast_of_neg hn]
   have hk : (-1 : G) ∈ moves .left g := by simp [hl]
   have hzero : g ≥m PFreeBlocking 0 := by
@@ -575,7 +576,8 @@ theorem IsLocallyCanonical.natCast (n : ℕ) : IsLocallyCanonical (n : G) := by
     · simp
     · intro he
       have he' : (((n + 1 : ℕ) : ℤ) : G) =m PFreeBlocking
-          ((0 : ℤ) : G) := by simpa using he
+          ((0 : ℤ) : G) := by
+        rw [Form.intCast_nat, Form.intCast_zero]; simpa using he
       have hz := IntegerInvertible.intCast_misereEQ_iff_eq.mp he'
       have hn : n + 1 = 0 := by exact_mod_cast hz
       exact (Nat.succ_ne_zero n hn).elim
@@ -653,7 +655,7 @@ theorem substitute_right_treeSize_lt {g k x : G} (hg : IsShort g)
       treeSize g hg := by
   have hd : -moves .right g \ {-k} = -(moves .right g \ {k}) := by
     ext y
-    simp only [Set.mem_diff, Set.mem_neg, Set.mem_singleton_iff, neg_eq_iff_eq_neg]
+    simp only [Set.mem_sdiff, Set.mem_neg, Set.mem_singleton_iff, neg_eq_iff_eq_neg]
   have hform : !{insert (-1) (moves .left (-g) \ {-k}) | moves .right (-g)} =
       -(!{moves .left g | insert 1 (moves .right g \ {k})}) := by
     simp only [Form.neg_ofSets, moves_neg, Player.neg_left, Player.neg_right,
@@ -695,7 +697,7 @@ theorem delete_dominated_left_mem_and_misereEQ {g k l : G}
           (show y ∈ moves .left g \ {k} by simpa [deleteLeft] using hy).1)
     · exact Hereditary.of_mem_moves hg (by simpa [deleteLeft] using hy)
   refine ⟨nonend_mem_of_misereEQ hg ?_ ?_ ?_ hop he, he⟩
-  · apply IsShort.ofSets ((IsShort.finite_moves .left hg.mem.short).diff) _
+  · apply IsShort.ofSets ((IsShort.finite_moves .left hg.mem.short).sdiff) _
       (IsShort.finite_moves .right hg.mem.short) _
     · intro y hy
       exact (Hereditary.of_mem_moves hg hy.1).mem.short
@@ -914,7 +916,7 @@ theorem replace_left_mem_and_misereEQ {g k z : G} (hg : PFreeBlocking g)
     · exact MisereEq.of_antisymm (MisereGE.refl y) (MisereGE.refl y)
   have hleft : f .left '' moves .left g = insert z (moves .left g \ {k}) := by
     ext y
-    simp only [Set.mem_image, Set.mem_insert_iff, Set.mem_diff, Set.mem_singleton_iff]
+    simp only [Set.mem_image, Set.mem_insert_iff, Set.mem_sdiff, Set.mem_singleton_iff]
     constructor
     · rintro ⟨x, hx, rfl⟩
       by_cases hxk : x = k <;> simp [f, hxk, hx]

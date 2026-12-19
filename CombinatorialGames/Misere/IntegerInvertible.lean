@@ -136,10 +136,9 @@ theorem misereOutcome_add_int_neg_LTippingPoint_L {g : G} (hsg : IsShort g) :
   have h := misereOutcome_add_neg_LTippingPoint_L hsg
   simpa only [Form.intCast_neg, Form.intCast_nat] using h
 
-variable [OutcomeStable A] [ClosedUnderAddNat A] [HasInt A] [ClosedUnderNeg A]
+variable [OutcomeStable A] [ClosedUnderAddNat A] [ClosedUnderNeg A]
          [ClosedUnderAdd A] [IntegerInvertible A]
 
-omit [HasInt A] in
 /--
 Every $G \in \operatorname{pf}(\mathcal{A})$ is bounded above by an integer:
 $G \le -\operatorname{r}(G)$.
@@ -503,7 +502,7 @@ private theorem intCast_eq_of_misereEQ {A : G → Prop} [IntegerInvertible A] {a
     | ofNat b =>
       congr 1
       apply nat_eq_of_int_tests (A := A)
-      simpa only [Form.intCast_nat] using htests
+      simpa only [Int.ofNat_eq_natCast, Form.intCast_nat] using htests
     | negSucc b =>
       have hb : MisereOutcome ((Int.negSucc b : ℤ) : G) = .L :=
         (misereOutcome_L_intCast_iff _).mpr (by omega)

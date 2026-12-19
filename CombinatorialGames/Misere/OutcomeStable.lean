@@ -218,6 +218,7 @@ theorem misereOutcome_add_one_le {g : G} [OutcomeStable A] [HasNat A]
   · convert PFree.misereOutcome_add_one_R_of_misereOutcome_R hpf h using 1
   · have h_add_one : MisereOutcome (1 + g) = .N ∨ MisereOutcome (1 + g) = .R := by
       convert misereOutcome_of_add_ofPlayer_N (p := .right) HasNat.one (PFreeSubset.mk hA hpf) one_misereOutcome_R h using 1
+      exact Iff.rfl
     rw [add_comm]
     aesop
 

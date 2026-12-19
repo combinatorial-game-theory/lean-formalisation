@@ -49,7 +49,6 @@ def mk (g : {g : G // A g}) : MisereQuotient A :=
 /--
 A chosen representative of a misère-quotient class.
 -/
-@[no_expose]
 def out (x : MisereQuotient A) : {g : G // A g} :=
   Quotient.out x
 
@@ -150,10 +149,8 @@ instance instLE : LE (MisereQuotient A) where
       apply propext
       constructor
       · intro hge
-        dsimp only at hge ⊢
         rwa [misereGE_rw_left_iff hh, misereGE_rw_right_iff hg] at hge
       · intro hge
-        dsimp only at hge ⊢
         rwa [misereGE_rw_left_iff hh, misereGE_rw_right_iff hg]
 
 theorem mk_le_mk (g h : {g : G // A g}) : mk g ≤ mk h ↔ (h : G) ≥m A (g : G) :=

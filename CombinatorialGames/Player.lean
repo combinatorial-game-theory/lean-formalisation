@@ -80,12 +80,16 @@ instance : DecidableLE Player := by
   simp only [DecidableLE, DecidableRel, LE.le]
   infer_instance
 
-@[simp, nolint simpVarHead] -- It does fire, despite what linter comment says
+-- It does fire, despite what linter comment says
+set_option warning.simp.varHead false in
+@[simp]
 theorem le_right_eq (p : Player) (h1 : p ≤ .right) : p = .right := by
   simp only [LE.le, reduceCtorEq, and_false, or_false] at h1
   exact h1
 
-@[simp, nolint simpVarHead] -- It does fire, despite what linter comment says
+-- It does fire, despite what linter comment says
+set_option warning.simp.varHead false in
+@[simp]
 theorem le_left_eq (p : Player) (h1 : .left ≤ p) : p = .left := by
   simp only [LE.le, reduceCtorEq, true_and, false_or] at h1
   exact h1

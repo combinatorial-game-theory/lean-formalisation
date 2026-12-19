@@ -149,7 +149,7 @@ theorem toGameForm_eq_zero_iff {hack : Hackenbush V} :
   · intro h
     contrapose! h
     obtain ⟨e, he⟩ : ∃ e : Sym2 V, e ∈ hack.graph.edgeSet := by
-      refine Set.nonempty_iff_ne_empty.mpr fun h' => h <| ?_
+      refine Set.ne_empty_iff_nonempty.mp fun h' => h <| ?_
       ext
       simp only [SimpleGraph.edgeSet_eq_empty, h] at h'
     intro h
@@ -161,8 +161,8 @@ theorem toGameForm_eq_zero_iff {hack : Hackenbush V} :
       intro p
       ext hack'
       simp only [Uproot.moves, h, SimpleGraph.edgeSet_bot,
-                 Set.mem_empty_iff_false, false_and, exists_false, Set.setOf_false]
-    convert GameGraph.toForm_def' (g := GameGraph.uprootHackenbush) hack
+                 Set.mem_empty_iff_false, false_and, exists_false, Set.ofPred_false]
+    rw [toGameForm, GameGraph.toForm_def' (g := GameGraph.uprootHackenbush) hack]
     simp only [zero_def, GameGraph.uprootHackenbush, h_empty_moves, Set.image_empty]
 
 /--
@@ -246,12 +246,12 @@ theorem not_isSolved_of_groundCount_pos {hack : Hackenbush V} {p : Player}
     refine ih_remove e₁ he₁ ?_ (canRemove_of_ne (by rwa [neg_neg]))
     rw [groundCount_remove_of_ne hc₁]
     exact hgc
-  push_neg at h_cut
+  push Not at h_cut
   by_cases h2 : 2 ≤ hack.groundEdgeFinset.card
   · -- Case B: all edges are p-coloured and there are two ground edges, so p has
     -- two ground edges and (-p) uproots one of them
     obtain ⟨e₀, he₀⟩ : (hack.groundEdges p).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro h_empty
       simp only [groundCount_eq_card, h_empty, Finset.card_empty, nonpos_iff_eq_zero,
         one_ne_zero] at hgc
@@ -269,7 +269,7 @@ theorem not_isSolved_of_groundCount_pos {hack : Hackenbush V} {p : Player}
     refine absurd ?_ (GameForm.isSolved_not_isEnd h_solved hne0)
     rw [isEnd_def, moves_toGameForm, Set.image_eq_empty]
     ext
-    simp only [Uproot.moves, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+    simp only [Uproot.moves, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
     rintro ⟨e, he, hc | ⟨_, hc⟩, _⟩
     · rw [neg_neg] at hc
       exact hc (h_cut e he)
@@ -301,7 +301,7 @@ theorem hasStride_groundCount (hack : Hackenbush V) (p : Player) :
     exact ⟨(hack.remove e).groundCount q, by omega, ih_remove e he q⟩
   · intro q h_ne_zero
     have ⟨e₀, he₀⟩ : (hack.groundEdges q).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro h_empty
       simp only [groundCount_eq_card, h_empty, Finset.card_empty, ne_eq, not_true_eq_false]
         at h_ne_zero
@@ -330,6 +330,7 @@ theorem misereOutcome_eq_hackenbush (hack : Hackenbush V) :
 Uproot Hackenbush as a ruleset. This is a different `Ruleset` structure on
 the same position type as Hackenbush, so it is not an instance.
 -/
+@[instance_reducible]
 def ruleset : Ruleset (Hackenbush V) GameForm where
   toForm := toGameForm
   moves_toForm p r g' h_g' := by

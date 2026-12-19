@@ -302,9 +302,9 @@ theorem board_eq_none_of_gt_rightmostPos {s : Board} {k : ℕ}
 theorem rightmostPos_greatest {s : Board} {k : ℕ} (hk : s.board k ≠ .none) :
     k ≤ s.rightmostPos := by
   by_contra h
-  push_neg at h
+  push Not at h
   have hk2 : k ≤ s.finite_support.choose := by
-    by_contra h2; push_neg at h2
+    by_contra h2; push Not at h2
     exact hk (s.finite_support.choose_spec k (by omega))
   exact hk (board_eq_none_of_gt_rightmostPos h)
 
@@ -444,7 +444,7 @@ protected def moves : Player → R → Set R :=
 
 theorem mem_moves_iff (p : Player) (s s' : R) :
     s' ∈ Strip.moves p s ↔ ∃ n, board s n = Piece.ofPlayer p ∧ s' = push s n := by
-  simp only [Strip.moves, Set.mem_image, Set.mem_setOf_eq]
+  simp only [Strip.moves, Set.mem_image, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨n, hn, rfl⟩; exact ⟨n, hn, rfl⟩
   · rintro ⟨n, hn, rfl⟩; exact ⟨n, hn, rfl⟩
@@ -461,7 +461,7 @@ theorem weight_lt_of_mem_move {p : Player} {s s' : R}
 
 instance : (graph R).IsWellFounded where
   wf := by
-    refine { wf := WellFounded.intro ?_ }
+    refine WellFounded.intro ?_
     intro s
     induction' n : weight s using Nat.strong_induction_on with n ih generalizing s
     refine' ⟨_, fun s' hs' => _⟩
@@ -481,7 +481,7 @@ theorem moves_toGameForm (p : Player) (s : R) :
 theorem toGameForm_zero_iff (g : R) :
     (Strip.toGameForm g = 0) ↔ (∀ n, board g n = .none) := by
   rw [ ← not_iff_not ]
-  constructor <;> intro h <;> contrapose! h <;> simp_all +decide [ GameForm.ext_iff ]
+  constructor <;> intro h <;> contrapose h <;> simp_all +decide [ GameForm.ext_iff ]
   · unfold Strip.moves; aesop
   · unfold Strip.moves at h; simp_all +decide [ Set.ext_iff ]
     exact fun n => Piece.eq_none_of_ne_ofPlayer ( h.1 n ) ( h.2 n )
@@ -521,7 +521,7 @@ theorem rightmostPos_push_below {s : R} {m : ℕ}
   -- `board_push_above`) and is therefore empty, so the rightmost square of
   -- `push s m` cannot exceed `rightmostPos s`.
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     have hpush_pos : 0 < rightmostPos (push s m) := by omega
     have hgt : m < rightmostPos (push s m) := lt_trans hm hcon
     have hocc : board (push s m) (rightmostPos (push s m)) ≠ .none :=
@@ -541,7 +541,7 @@ theorem rightmostPos_push_at {s : R} {k : ℕ}
     intro j hj
     by_cases hjk : j = k
     · simp +decide [ hjk ]
-      convert ‹Strip R›.board_push_eq s k using 1
+      exact ‹Strip R›.board_push_eq s k
     · have h_rightmost_le : j > k := by
         exact lt_of_le_of_ne ( Nat.le_of_pred_lt hj ) ( Ne.symm hjk )
       have h_rightmost_le : (‹Strip R›.board s) j = .none := by
@@ -556,7 +556,7 @@ theorem rightmostPos_push_at {s : R} {k : ℕ}
   refine' Nat.findGreatest_eq_iff.mpr _
   refine ⟨?_, ?_, ?_⟩
   · by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     exact h_rightmost_ge
       ((toBoard (push s k)).finite_support.choose_spec (k - 1) (by omega))
   · intro _
@@ -609,20 +609,20 @@ theorem push_rightmost_zero_empty {s : R}
     have hn_pos : 0 < n := by
       exact Nat.pos_of_ne_zero hn
     convert ‹Strip R›.board_push_above s ( show 0 < n from hn_pos ) using 1
-    convert Eq.symm ( ‹Strip R›.toBoard s |>.board_eq_none_of_gt_rightmostPos ?_ ) using 1
-    convert h0.trans_lt hn_pos using 1
+    exact Eq.symm (‹Strip R›.toBoard s |>.board_eq_none_of_gt_rightmostPos (h0.trans_lt hn_pos))
 
 theorem stride_neg_zero_of_p_move {s : R} (p : Player) {m : ℕ}
     (hrm : board s (rightmostPos s) = .ofPlayer p)
     (hm : board s m = .ofPlayer p) :
     stride (push s m) (-p) = 0 := by
   have h_rightmost : m ≤ (‹Strip R›.rightmostPos s) := by
-    convert ‹Strip R›.toBoard s |>.rightmostPos_greatest _ using 1
+    rw [rightmostPos_def]
+    apply Board.rightmostPos_greatest
     cases p <;> simp_all +decide only [board_def, ne_eq]
   cases lt_or_eq_of_le h_rightmost <;> simp_all +decide
   · apply Board.stride_neg_eq_zero
     have h_rightmost : (‹Strip R›.toBoard (‹Strip R›.push s m)).rightmostPos = (‹Strip R›.toBoard s).rightmostPos := by
-      convert ‹Strip R›.rightmostPos_push_below ‹_› using 1
+      exact ‹Strip R›.rightmostPos_push_below ‹_›
     convert ‹Strip R›.board_push_above s ‹_› using 1
     · exact h_rightmost.symm ▸ rfl
     · exact hrm.symm
@@ -837,15 +837,15 @@ theorem mk_with_stride (p : Player) (n : ℕ) :
         bound := Trunc.mk ⟨n + 1, by
           intro m hm
           show (if m = n then Piece.ofPlayer p else Piece.none) = Piece.none
-          rw [if_neg (show m ≠ n by omega)]⟩ }
+          rw [ite_eq_right (show m ≠ n by omega)]⟩ }
       with hb_def
     have hbn : b.board n = .ofPlayer p := by rw [hb_def]; simp only [↓reduceIte]
     have hb_other : ∀ m, m ≠ n → b.board m = .none := by
-      intro m hm; rw [hb_def]; simp only [if_neg hm]
+      intro m hm; rw [hb_def]; simp only [ite_eq_right hm]
     have h_rm : b.rightmostPos = n := by
       rw [Board.rightmostPos, Nat.findGreatest_eq_iff]
       refine ⟨?_, ?_, ?_⟩
-      · by_contra h; push_neg at h
+      · by_contra h; push Not at h
         have := b.finite_support.choose_spec n (le_of_lt h)
         rw [hbn] at this
         exact Piece.ofPlayer_ne_none p this
@@ -855,7 +855,7 @@ theorem mk_with_stride (p : Player) (n : ℕ) :
       rw [stride_def, toBoard_ofBoard, Board.stride, h_rm, hbn]
       simp only [↓reduceIte]
     have h_stride_np : stride (ofBoard (R := R) b) (-p) = 0 := by
-      rw [stride_def, toBoard_ofBoard, Board.stride, h_rm, hbn, if_neg]
+      rw [stride_def, toBoard_ofBoard, Board.stride, h_rm, hbn, ite_eq_right]
       intro hcontra
       exact absurd (Piece.ofPlayer_injective hcontra) (by simp only [Player.ne_iff_eq_neg, neg_neg])
     refine ⟨ofBoard b, ?_, ?_⟩

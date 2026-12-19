@@ -75,7 +75,7 @@ theorem IsLde.shortDeadEnding {g : GameForm} (hg : IsLde g) : ShortDeadEnding g 
 
 theorem IsLde.rightMoves_nonempty {g : GameForm} (hg : IsLde g) (hne : g ≠ 0) :
     (moves .right g).Nonempty := by
-  rw [Set.nonempty_iff_ne_empty]
+  rw [← Set.ne_empty_iff_nonempty]
   intro h_empty
   exact hne (Form.both_ends_eq_zero (isEnd_of_isDeadEnd hg.deadEnd)
     (by rw [isEnd_def]; exact h_empty))
@@ -262,7 +262,7 @@ theorem hasUniqueGoodOption_or_multi {g : GameForm} (hg : IsLde g) (hg0 : g ≠ 
     HasUniqueGoodOption g ∨ ∃ a b, IsGoodOption a g ∧ IsGoodOption b g ∧ ¬ (a ≡ₗ b) := by
   by_cases hmulti : ∃ a b, IsGoodOption a g ∧ IsGoodOption b g ∧ ¬ (a ≡ₗ b)
   · exact Or.inr hmulti
-  · push_neg at hmulti
+  · push Not at hmulti
     obtain ⟨w₀, hw₀⟩ := hg.rightMoves_nonempty hg0
     obtain ⟨w, hw_good, -⟩ := exists_isGoodOption_le_of_mem_rightMoves hg hw₀
     exact Or.inl ⟨w, hw_good, fun gr' hgr' => hmulti gr' w hgr' hw_good⟩
@@ -301,7 +301,7 @@ termination_by g
 decreasing_by form_wf
 
 theorem terminalLengths_zero : terminalLengths 0 = {0} := by
-  rw [terminalLengths, if_pos rfl]
+  rw [terminalLengths, ite_eq_left rfl]
 
 /--
 If $G$ is a non-zero Left dead end, then $T(G) = \bigcup (T(G') + 1)$, where $G'$ ranges
@@ -311,7 +311,7 @@ This is [Davies (Lemma 3.13 on p. 14)][davies:FactorisationsLeftDead:2024].
 -/
 theorem terminalLengths_of_ne_zero {g : GameForm} (hne : g ≠ 0) :
     terminalLengths g = ⋃ gr ∈ moves .right g, (· + 1) '' terminalLengths gr := by
-  rw [terminalLengths, if_neg hne]
+  rw [terminalLengths, ite_eq_right hne]
 
 theorem terminalLengths_finite_nonempty {g : GameForm} (hg : IsLde g) :
     (terminalLengths g).Finite ∧ (terminalLengths g).Nonempty := by
@@ -361,11 +361,11 @@ termination_by g
 decreasing_by form_wf
 
 theorem flexibility_of_isInteger {g : GameForm} (hg : IsInteger g) : flexibility g = 0 := by
-  rw [flexibility, if_pos hg]
+  rw [flexibility, ite_eq_left hg]
 
 theorem flexibility_of_not_isInteger {g : GameForm} (hne : ¬ IsInteger g) :
     flexibility g = 1 + sSup ((fun gr => flexibility gr) '' moves .right g) := by
-  rw [flexibility, if_neg hne, sSup_image']
+  rw [flexibility, ite_eq_right hne, sSup_image']
 
 theorem flexibility_succ_le_of_mem_rightMoves {g gr : GameForm} (hg : IsLde g)
     (hgi : ¬ IsInteger g) (hgr : gr ∈ moves .right g) : flexibility gr + 1 ≤ flexibility g := by
@@ -384,7 +384,8 @@ theorem terminalLengths_neg_intCast (n : ℕ) : terminalLengths (-(n : GameForm)
       intro hc
       have h_ne_empty := rightMoves_neg_intCast_succ n
       rw [hc] at h_ne_empty
-      simp at h_ne_empty
+      simp only [moves_zero] at h_ne_empty
+      exact (Set.singleton_nonempty _).ne_empty h_ne_empty.symm
     rw [terminalLengths_of_ne_zero hne, rightMoves_neg_intCast_succ]
     simp [ih]
 
@@ -396,10 +397,10 @@ theorem exists_eq_neg_intCast_of_isInteger {g : GameForm} (hg : IsLde g) (hi : I
     exact isEnd_of_isDeadEnd hg.deadEnd
   have hn : n ≤ 0 := by
     by_contra h_pos
-    push_neg at h_pos
+    push Not at h_pos
     obtain ⟨m, hm⟩ : ∃ m : ℕ, n = ((m + 1 : ℕ) : ℤ) := ⟨(n - 1).toNat, by push_cast; omega⟩
     rw [hm, Form.intCast_nat, Nat.cast_add_one, leftMoves_natCast_succ] at h_left
-    exact absurd h_left (Set.singleton_ne_empty _)
+    exact absurd h_left ((Set.singleton_nonempty _).ne_empty)
   refine ⟨n.natAbs, ?_⟩
   rw [← Form.intCast_nat n.natAbs, ← Form.intCast_neg]
   congr 1
@@ -575,7 +576,7 @@ theorem mem_terminalLengths_iff_exists_terminalRun {g : GameForm} (hg : IsLde g)
       simp only [Set.mem_iUnion, Set.mem_image, List.length_cons]
       exact ⟨b, hb_mem, l'.length, hb_mem_T, rfl⟩
 termination_by g
-decreasing_by all_goals form_wf
+decreasing_by form_wf
 
 private theorem forall₂_terminalLengths_of_forall₂_ge :
     ∀ {l m : List GameForm}, (∀ x ∈ l, IsLde x) → (∀ y ∈ m, IsLde y) →
@@ -804,7 +805,7 @@ theorem terminalLengths_add {g h : GameForm} (hg : IsLde g) (hh : IsLde h) :
         rw [hIH]
         exact ⟨a', ha'_mem, b, hb, rfl⟩
 termination_by (g, h)
-decreasing_by all_goals form_wf
+decreasing_by form_wf
 
 theorem not_isInteger_add_of_not_isInteger_right {h k : GameForm} (hh : IsLde h) (hk : IsLde k)
     (hk_ni : ¬ IsInteger k) : ¬ IsInteger (h + k) := by
@@ -827,7 +828,7 @@ theorem isInteger_add_neg_intCast_iff {h : GameForm} (hh : IsLde h) (n : ℕ) :
   have h_shift : terminalLengths (h + -(n : GameForm)) = (· + n) '' terminalLengths h := by
     rw [terminalLengths_add hh (isLde_neg_intCast n), terminalLengths_neg_intCast]
     ext x
-    simp only [Set.mem_setOf_eq, Set.mem_image]
+    simp only [Set.mem_ofPred_eq, Set.mem_image]
     constructor
     · rintro ⟨a, ha, b, rfl, rfl⟩
       exact ⟨a, ha, rfl⟩
@@ -898,7 +899,7 @@ theorem race_lt_sSup_terminalLengths {g : GameForm} (hg : IsLde g) (hgi : ¬ IsI
     race g < sSup (terminalLengths g) := by
   have hT := terminalLengths_finite_nonempty hg
   by_contra hc
-  push_neg at hc
+  push Not at hc
   refine hgi ((isInteger_iff_terminalLengths_subsingleton hg).mpr fun a ha b hb => ?_)
   have ha1 : race g ≤ a := Nat.sInf_le ha
   have ha2 : a ≤ sSup (terminalLengths g) := le_csSup hT.1.bddAbove ha
@@ -963,7 +964,7 @@ private theorem ncard_terminalLengths_add_of_isInteger {g h : GameForm} (hg : Is
   have h_eq : terminalLengths (-(n : GameForm) + h) = (n + ·) '' terminalLengths h := by
     rw [terminalLengths_add hg hh, terminalLengths_neg_intCast]
     ext x
-    simp only [Set.mem_setOf_eq, Set.mem_image, Set.mem_singleton_iff]
+    simp only [Set.mem_ofPred_eq, Set.mem_image, Set.mem_singleton_iff]
     constructor
     · rintro ⟨a, rfl, c, hc, rfl⟩
       exact ⟨c, hc, rfl⟩
@@ -987,7 +988,7 @@ theorem ncard_terminalLengths_add_eq_max_iff {g h : GameForm} (hg : IsLde g) (hh
   constructor
   · intro h_eq
     by_contra hc
-    push_neg at hc
+    push Not at hc
     have h1 := ncard_lt_ncard_terminalLengths_add hg hh hc.1
     have h2 : (terminalLengths g).ncard < (terminalLengths (g + h)).ncard := by
       rw [add_comm]
@@ -1120,7 +1121,7 @@ theorem winsGoingFirst_left_neg_add :
       have h_le : race b ≤ race br + 1 := race_le_succ_race_of_mem_rightMoves hb hbr_mem
       exact (winsGoingFirst_left_neg_add a br ha (hb.of_mem_rightMoves hbr_mem)).1 (by omega)
 termination_by a b => (a, b)
-decreasing_by all_goals form_wf
+decreasing_by form_wf
 
 private theorem strong_left_add_neg {k : GameForm} (hk : IsLde k) :
     Strong Form.DeadEnding.ShortDeadEnding (k + -k) .left := by
@@ -1222,7 +1223,7 @@ theorem lde_add_neg_misereEQ {k : GameForm} (hk : IsLde k) : (k + -k) ≡ₗ 0 :
       rw [hend] at hmem
       exact Set.notMem_empty _ hmem
 termination_by k
-decreasing_by all_goals form_wf
+decreasing_by form_wf
 
 theorem isPocancellativeIn_of_isLde {k : GameForm} (hk : IsLde k) :
     IsPocancellativeIn Form.DeadEnding.ShortDeadEnding k :=
@@ -2025,7 +2026,7 @@ theorem length_le_flexibility_of_isFlexibleRun {g : GameForm} (hg : IsLde g)
     obtain ⟨⟨hb_mem, hb_run⟩, hnint⟩ := hl
     have hgi : ¬ IsInteger g := hnint g (by simp)
     have hb_flex : IsFlexibleRun (b :: l) :=
-      ⟨hb_run, fun x hx => hnint x (by simp only [List.dropLast_cons₂]; exact List.mem_cons_of_mem _ hx)⟩
+      ⟨hb_run, fun x hx => hnint x (by simp only [List.dropLast_cons_cons]; exact List.mem_cons_of_mem _ hx)⟩
     have hih := ih (hg.of_mem_rightMoves hb_mem) hb_flex
     have h_le := flexibility_succ_le_of_mem_rightMoves hg hgi hb_mem
     simp only [List.length_cons]
@@ -2040,7 +2041,7 @@ theorem exists_isMaximalFlexibleRun_length_eq {g : GameForm} (hg : IsLde g) :
     obtain ⟨l, ⟨⟨hl_run, hl_nint⟩, hl_last⟩, hl_len⟩ :=
       exists_isMaximalFlexibleRun_length_eq (hg.of_mem_rightMoves hgr.1)
     refine ⟨gr :: l, ⟨⟨⟨hgr.1, hl_run⟩, fun x hx => ?_⟩, fun x hx => ?_⟩, ?_⟩
-    · rw [List.dropLast_cons₂] at hx
+    · rw [List.dropLast_cons_cons] at hx
       rcases List.mem_cons.mp hx with rfl | hx'
       · exact hgi
       · exact hl_nint x hx'
@@ -2210,7 +2211,7 @@ theorem flexibility_add {g h : GameForm} (hg : IsLde g) (hh : IsLde h)
   exact le_antisymm (hup y hy_mem)
     (hx_le.trans (add_le_add_left (Nat.cast_le.mpr (hx_sSup.trans hy_eq.ge)) 1))
 termination_by (g, h)
-decreasing_by all_goals form_wf
+decreasing_by form_wf
 
 /--
 If $G$, $H$, and $K$ are Left dead ends such that $H$ is non-zero, $K$ is not an integer,
@@ -2283,7 +2284,7 @@ theorem atom_of_birthday_gt {g : GameForm} (hg : IsLde g)
     rw [hc, moves_zero] at hmem
     exact Set.notMem_empty _ hmem
   · by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     obtain ⟨hbh, hbk⟩ := birthday_lt_flexibility_of_multi_good hg hh hk hcon.1 hcon.2
       ⟨a, b, ha_good, hb_good, hab⟩ heq
     have hb_eq : birthday g = birthday h + birthday k := by
@@ -2310,7 +2311,7 @@ theorem atom_of_flexibility_one {g : GameForm} (hg : IsLde g) (hf : flexibility 
   have hg0 : g ≠ 0 := fun hc => hgi (hc ▸ ⟨0, by simp⟩)
   have hmulti : ∃ a b, IsGoodOption a g ∧ IsGoodOption b g ∧ ¬ (a ≡ₗ b) := by
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     obtain ⟨w₀, hw₀⟩ := hg.rightMoves_nonempty hg0
     obtain ⟨w, hw_good, -⟩ := exists_isGoodOption_le_of_mem_rightMoves hg hw₀
     obtain ⟨m, rfl⟩ := exists_eq_neg_intCast_of_isInteger (hg.of_mem_rightMoves hw_good.1)
@@ -2391,7 +2392,7 @@ theorem terminalLengths_waitingGame_two : terminalLengths (waitingGame 2) = {1, 
 
 theorem birthday_waitingGame_two : birthday (waitingGame 2) = 2 := by
   rw [birthday_eq_sSup_terminalLengths (isLde_waitingGame 2), terminalLengths_waitingGame_two,
-    csSup_pair, show max 1 2 = 2 by omega, Nat.cast_ofNat]
+    sSup_pair, show max 1 2 = 2 by omega, Nat.cast_ofNat]
 
 theorem not_isInteger_waitingGame_two : ¬ IsInteger (waitingGame 2) := by
   intro hc
@@ -2443,10 +2444,10 @@ theorem atom_of_flexibility_three {g : GameForm} (hg : IsLde g) (hf : flexibilit
   obtain ⟨h, k, hh, hk, heq, hh0, hk0⟩ :
       ∃ h k, IsLde h ∧ IsLde k ∧ (g ≡ₗ (h + k)) ∧ h ≠ 0 ∧ k ≠ 0 := by
     by_contra hc
-    push_neg at hc
+    push Not at hc
     exact hatom ⟨hg, hg0, fun h k hh hk hsplit => by
       by_contra hne
-      push_neg at hne
+      push Not at hne
       exact hne.2 (hc h k hh hk hsplit hne.1)⟩
   have heq' : g ≡ₗ (k + h) := by rw [add_comm]; exact heq
   have hh_ni : ¬ IsInteger h := not_isInteger_of_multi_good hg hk hh hh0 hmulti heq'
@@ -2739,7 +2740,7 @@ theorem longestFactorisationLen_isLdeAtom {a : GameForm} (ha : IsLdeAtom a) :
   refine le_antisymm ?_ (by simpa using card_le_longestFactorisationLen ha.1 hfac)
   obtain ⟨s, hs, hcard⟩ := exists_isFactorisation_card_longestFactorisationLen ha.1
   by_contra hlt
-  push_neg at hlt
+  push Not at hlt
   obtain ⟨b, t, rfl⟩ : ∃ b t, s = b ::ₘ t := by
     have hs_ne : s ≠ 0 := by
       rintro rfl
@@ -3378,7 +3379,7 @@ private theorem factor_eq_of_good_pf_aux (n : ℕ) :
         (by rw [Multiset.card_cons] at hcard; omega) ar har hgood2 hpf
       exact ⟨b, Multiset.mem_cons_of_mem hb_mem, hb⟩
     -- Case C: no factor of `t` is prime. This is the paper's main argument.
-    push_neg at hpt
+    push Not at hpt
     obtain ⟨u, hu, husum⟩ := hpf
     have hu_lde : ∀ p ∈ u, IsLde p := fun p hp => (hu p hp).1
     have har_lde : IsLde ar := ha_atom.1.of_mem_rightMoves har
@@ -3950,7 +3951,7 @@ private theorem two_le_card_of_class_disjoint {g A B : GameForm} (hg : IsLde g) 
     (hsA : ∀ x ∈ s, x ≡ₗ A) (htB : ∀ y ∈ t, y ≡ₗ B) (hAB : ¬ (A ≡ₗ B)) :
     2 ≤ Multiset.card s := by
   by_contra hc
-  push_neg at hc
+  push Not at hc
   have h1 : 0 < Multiset.card s := (card_pos_iff_of_isFactorisation hg hs).mpr hg0
   obtain ⟨a, rfl⟩ := Multiset.card_eq_one.mp (by omega : Multiset.card s = 1)
   have ha_eq : a ≡ₗ g := by rw [← Multiset.sum_singleton (a := a)]; exact hs.2
@@ -4050,7 +4051,7 @@ theorem counterexample_has_three_atoms {g : GameForm} (hg : IsLde g)
   obtain ⟨s, t, hs, ht, hst⟩ : ∃ s t, IsFactorisation s g ∧ IsFactorisation t g ∧
       ¬ Multiset.Rel (· ≡ₗ ·) s t := by
     by_contra hc
-    push_neg at hc
+    push Not at hc
     exact hnu fun s t hsf htf => hc s t hsf htf
   have hdisj : ∀ x ∈ s, ∀ y ∈ t, ¬ (x ≡ₗ y) :=
     fun _ hx _ hy => counterexample_factorisations_disjoint hg hmin hs ht hst hx hy
@@ -4065,7 +4066,7 @@ theorem counterexample_has_three_atoms {g : GameForm} (hg : IsLde g)
   have hAB : ¬ (A ≡ₗ B) := hdisj A hA B hB
   obtain ⟨C, hC, hCA, hCB⟩ : ∃ C ∈ s + t, ¬ (C ≡ₗ A) ∧ ¬ (C ≡ₗ B) := by
     by_contra hc
-    push_neg at hc
+    push Not at hc
     have hsA : ∀ x ∈ s, x ≡ₗ A := by
       intro x hx
       by_cases hxA : x ≡ₗ A

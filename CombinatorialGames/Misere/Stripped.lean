@@ -118,7 +118,7 @@ theorem misereOutcome_add_stripped (g h : AugmentedForm.{u}) :
 
 @[expose]
 def StrippedImage (A : AugmentedForm.{u} → Prop) : AugmentedForm.{u} → Prop :=
-  Stripped '' {g | A g}
+  fun x ↦ x ∈ Stripped '' {g | A g}
 
 variable {A : AugmentedForm.{u} → Prop} {g h : AugmentedForm.{u}}
 

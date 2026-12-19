@@ -19,6 +19,7 @@ open Form
 open Form.Misere.Outcome
 open GameForm
 open PFree
+open scoped Pointwise
 
 namespace GameForm
 
@@ -186,7 +187,7 @@ private theorem miserePlayerOutcome_of_add_ofPlayer_blocking
       exact ((misereOutcome_eq_player_iff _ _).mp
         (misereOutcome_of_add_ofPlayer_blocking hg hhl_pfb hgL hhlL)).right
 termination_by Form.birthday g + Form.birthday h
-decreasing_by all_goals gameform_birthday
+decreasing_by gameform_birthday
 
 end
 
@@ -518,7 +519,7 @@ theorem plugged_mem
     exact Hereditary.of_mem_moves h_g h_gl_mem
   · simpa using HasNat.one
   · rw [isEnd_def] at h_not_left
-    rwa [Set.nonempty_iff_ne_empty]
+    rwa [← Set.ne_empty_iff_nonempty]
   · exact IsShort.finite_moves Player.left (Short.isShort h_g)
   · simp
   · simp
@@ -526,7 +527,7 @@ theorem plugged_mem
     exact Or.inl plugged_misereOutcome
 
 theorem isEnd_right_zero_misereGE
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : G} (h_g : (PFreeSubset U) g)
     (h_g_isEnd : IsEnd .right g) :
@@ -558,7 +559,7 @@ theorem isEnd_right_zero_misereGE
     exact this ▸ le_refl _
 
 theorem isEnd_left_misereGE_zero
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : G} (h_g : (PFreeSubset U) g)
     (h_g_isEnd : IsEnd .left g) :
@@ -568,7 +569,7 @@ theorem isEnd_left_misereGE_zero
     (IsEnd.neg_iff_neg.mpr h_g_isEnd)
 
 theorem intCast_misereGE_of_isEnd_right
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : G} {n : ℤ} (h_g : (PFreeSubset U) g) (h_n : n ≤ 0)
     (h_isEnd : IsEnd .right g) :
@@ -578,7 +579,7 @@ theorem intCast_misereGE_of_isEnd_right
   exact isEnd_right_zero_misereGE h_g h_isEnd
 
 theorem reduction_plug_end_not_isEnd_left
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : G} (h_g : (PFreeSubset U) g)
     (h_isEnd : IsEnd .right g) (h_not_left : ¬ IsEnd .left g) :
@@ -619,7 +620,8 @@ theorem reduction_plug_end_not_isEnd_left
       exfalso
       rw [isEndLike_iff_isEnd, isEnd_def] at hend
       absurd hend
-      simp only [rightMoves_ofSets, Set.singleton_ne_empty, not_false_eq_true]
+      simp only [rightMoves_ofSets, Set.singleton_nonempty, Set.Nonempty.ne_empty,
+        not_false_eq_true]
     · intro hend
       exact absurd (isEndLike_iff_isEnd.mp hend) h_not_left
 
@@ -642,7 +644,7 @@ Left/Right mirror of `reduction_plug_end_not_isEnd_left`, for a `g` that is a Le
 Right end.
 -/
 theorem reduction_plug_end_not_isEnd_right
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : G} (h_g : (PFreeSubset U) g)
     (h_isEnd : IsEnd .left g) (h_not_right : ¬ IsEnd .right g) :
@@ -663,7 +665,7 @@ namespace OutcomeStable
 variable {G : Type (u + 1)} [Form G] [OrdinaryForm G] [LawfulOfSets G]
 
 theorem intSlashOne_eq_succ
-    {A : G → Prop} [OutcomeStable A] [Short A] [ShortUniverse A] [HasInt A]
+    {A : G → Prop} [OutcomeStable A] [Short A] [ShortUniverse A]
     [ClosedUnderAddNat A] [IntegerInvertible A] [Blocking A]
     {a : ℤ} (h0 : 0 ≤ a) :
     (!{{(a : G)} | {1}}) =m (PFreeSubset A) ((a + 1) : ℤ) := by
@@ -685,7 +687,7 @@ Combination of `OutcomeStable.intSlashOne_eq_succ` with
 `IntegerInvertible.zero_misereEQ_minusOne_one`.
 -/
 theorem reduction_pred_intCast_slash_one
-    {A : G → Prop} [OutcomeStable A] [Short A] [ShortUniverse A] [HasInt A]
+    {A : G → Prop} [OutcomeStable A] [Short A] [ShortUniverse A]
     [ClosedUnderAddNat A] [IntegerInvertible A] [Blocking A]
     {n : ℤ} (h_n : 0 ≤ n) :
     (!{{((n - 1 : ℤ) : G)} | {1}}) =m (PFreeSubset A) ((n : ℤ) : G) := by
@@ -839,13 +841,13 @@ theorem downlinked_of_not_isEnd_left
       else {((-1 : ℤ) : G)}) with hcondSet_def
   set L : Set G := condSet ∪ Set.range y' with hLset_def
 
-  haveI hSmallR : Small.{u} R := by rw [hRset_def]; infer_instance
-  haveI hSmallCond : Small.{u} condSet := by
+  have hSmallR : Small.{u} R := by rw [hRset_def]; infer_instance
+  have hSmallCond : Small.{u} condSet := by
     rw [hcondSet_def]
     split
     · split <;> infer_instance
     · infer_instance
-  haveI hSmallL : Small.{u} L := by rw [hLset_def]; infer_instance
+  have hSmallL : Small.{u} L := by rw [hLset_def]; infer_instance
 
   use !{L|R}
   refine ⟨?_, ?_, ?_⟩
@@ -865,11 +867,11 @@ theorem downlinked_of_not_isEnd_left
       by_cases hout : MisereOutcome (g + ((-1 : ℤ) : G)) = .L
       · by_cases hend : IsEnd .right h
         · refine ⟨((RTippingPoint (Short.isShort h_g) : ℤ) : G), Set.mem_union_left _ ?_⟩
-          rw [hcondSet_def, if_pos hout, if_pos hend]; exact Set.mem_singleton _
+          rw [hcondSet_def, ite_eq_left hout, ite_eq_left hend]; exact Set.mem_singleton _
         · obtain ⟨hr, h_hr_mem⟩ := not_isEnd_exists_move hend
           exact ⟨_, Set.mem_union_right _ ⟨⟨hr, h_hr_mem⟩, rfl⟩⟩
       · refine ⟨((-1 : ℤ) : G), Set.mem_union_left _ ?_⟩
-        rw [hcondSet_def, if_neg hout]; exact Set.mem_singleton _
+        rw [hcondSet_def, ite_eq_right hout]; exact Set.mem_singleton _
     · rw [hLset_def]
       apply Set.Finite.union
       · rw [hcondSet_def]
@@ -902,7 +904,7 @@ theorem downlinked_of_not_isEnd_left
         refine winsGoingFirst_of_moves ⟨((-1 : ℤ) : G), ?_, ?_⟩
         · rw [leftMoves_ofSets, hLset_def]
           refine Set.mem_union_left _ ?_
-          rw [hcondSet_def, if_neg hout]
+          rw [hcondSet_def, ite_eq_right hout]
           exact Set.mem_singleton _
         · rw [← winsGoingFirst_neg_iff]
           simp
@@ -948,7 +950,7 @@ theorem downlinked_of_not_isEnd_left
     · rw [Form.isEndLike_iff_isEnd, IsEnd.add_iff]
       simp [isEnd_def, hRset_def]
       intro _
-      exact (not_isEnd_def Player.left g).mp h_g_not_isEnd
+      exact Set.ne_empty_iff_nonempty.1 ((not_isEnd_def Player.left g).mp h_g_not_isEnd)
     · intro htr h_htr_mem
       rw [moves_add] at h_htr_mem
       rw [Player.neg_right]
@@ -993,7 +995,7 @@ theorem downlinked_intCast_of_not_leftMoves_misereGE
   simp [h_n]
 
 theorem misereGE_iff_promain_not_isEnd_left_right
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U]
     {g h : G}
     (h_g : (PFreeSubset U) g) (h_h : (PFreeSubset U) h)
@@ -1004,14 +1006,14 @@ theorem misereGE_iff_promain_not_isEnd_left_right
     refine ⟨?_, ?_, proviso_right_of_misereGE hge, proviso_left_of_misereGE hge⟩
     · intro gr h_gr_mem
       by_contra h_not
-      push_neg at h_not
+      push Not at h_not
       obtain ⟨h_no_hr, h_no_grl⟩ := h_not
       have h_dl := downlinked_of_not_isEnd_right (Hereditary.of_mem_moves h_g h_gr_mem)
         h_h h_h_not_isEnd h_no_grl h_no_hr
       exact not_downlinked_right_option_of_misereGE hge h_gr_mem h_dl
     · intro hl h_hl_mem
       by_contra h_not
-      push_neg at h_not
+      push Not at h_not
       obtain ⟨h_no_gl, h_no_hlr⟩ := h_not
       have h_dl := downlinked_of_not_isEnd_left h_g (Hereditary.of_mem_moves h_h h_hl_mem)
         h_g_not_isEnd h_no_gl h_no_hlr
@@ -1031,7 +1033,7 @@ private lemma maintenance_of_misereGE_int_left
   rcases h_n.lt_or_eq with h_zero_lt | rfl
   · apply Or.inl
     by_contra h_contra
-    push_neg at h_contra
+    push Not at h_contra
     have h_downlinked :=
       downlinked_intCast_of_not_leftMoves_misereGE (n := n - 1) h_g g_not_end (by omega) h_contra
     have h_mem : ((n - 1 : ℤ) : G) ∈ moves .left ((n : ℤ) : G) :=
@@ -1044,14 +1046,14 @@ private lemma maintenance_of_misereGE_int_left
     · simpa using h_ge
 
 private lemma maintenance_of_misereGE_int_right
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : G} {n : ℤ} (h_n : 0 ≤ n)
     (h_g : (PFreeSubset U) g) (h_ge : g ≥m (PFreeSubset U) (n : ℤ)) :
     Maintenance (PFreeSubset U) g !{{((n - 1 : ℤ) : G)} | {1}} .right := by
   intro gr h_gr_mem
   by_contra h_contra
-  push_neg at h_contra
+  push Not at h_contra
   have h_gr_pf : (PFreeSubset U) gr := Hereditary.of_mem_moves h_g h_gr_mem
   have h_one_mem : (1 : G) ∈ moves .right !{{((n - 1 : ℤ) : G)} | {1}} := by
     simp
@@ -1062,7 +1064,7 @@ private lemma maintenance_of_misereGE_int_right
       refine downlinked_of_not_isEnd_right h_gr_pf ?_ ?_ ?_ ?_
       · exact OutcomeStable.intSlashOne_mem (A := U) (n := n - 1) (by omega)
       · rw [isEnd_def, rightMoves_ofSets]
-        exact Set.singleton_ne_empty _
+        exact (Set.singleton_nonempty _).ne_empty
       · intro grl hgrl
         rw [isEnd_def] at h_end
         rw [h_end] at hgrl
@@ -1078,7 +1080,7 @@ private lemma maintenance_of_misereGE_int_right
   exact (Form.not_downlinked_right_option_of_misereGE h_ge h_gr_mem) h_downlinked
 
 theorem misereGE_intCast_iff_promain_not_isEnd_left
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : G} {n : ℤ} (h_n : 0 ≤ n)
     (h_g : (PFreeSubset U) g) (h_g_not_isEnd : ¬IsEnd .left g) :
@@ -1106,13 +1108,13 @@ private lemma maintenance_of_misereGE_not_isEnd_left_left
     Maintenance (PFreeSubset U) g h .left := by
   intro hl h_hl_mem
   by_contra h_absurd
-  push_neg at h_absurd
+  push Not at h_absurd
   have h_downlinked := downlinked_of_not_isEnd_left h_g (Hereditary.of_mem_moves h_h h_hl_mem) g_not_end h_absurd.left h_absurd.right
   absurd h_downlinked
   exact Form.not_downlinked_left_option_of_misereGE h_ge h_hl_mem
 
 theorem misereGE_iff_promain_not_isEnd_left_left
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g h : G}
     (h_g : (PFreeSubset U) g) (h_h : (PFreeSubset U) h)
@@ -1125,7 +1127,7 @@ theorem misereGE_iff_promain_not_isEnd_left_left
     refine ⟨?_, ?_, proviso_right_of_misereGE hge', proviso_left_of_misereGE hge'⟩
     · intro gr h_gr_mem
       by_contra h_not
-      push_neg at h_not
+      push Not at h_not
       obtain ⟨h_no_hr, h_no_grl⟩ := h_not
       have := downlinked_of_not_isEnd_right
                 (Hereditary.of_mem_moves h_g h_gr_mem) (Blocking.plugged_mem h_h h_h_not_isEnd)
@@ -1141,7 +1143,7 @@ theorem misereGE_iff_promain_not_isEnd_left_left
     · intro hl h_hl_mem
       rw [leftMoves_ofSets] at h_hl_mem
       by_contra h_not
-      push_neg at h_not
+      push Not at h_not
       obtain ⟨h_no_gl, h_no_hlr⟩ := h_not
       have h_dl := downlinked_of_not_isEnd_left h_g (Hereditary.of_mem_moves h_h h_hl_mem)
         h_g_not_isEnd h_no_gl h_no_hlr
@@ -1151,7 +1153,7 @@ theorem misereGE_iff_promain_not_isEnd_left_left
     exact (Hereditary.misereGE_of_maintenance_proviso (PFreeSubset U) h1 h2 h3 h4)
 
 theorem misereGE_iff_promain_not_isEnd_right_right
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g h : G}
     (h_g : (PFreeSubset U) g) (h_h : (PFreeSubset U) h)
@@ -1172,7 +1174,7 @@ theorem misereGE_iff_promain_not_isEnd_right_right
          misereGE_iff_promain_not_isEnd_left_right h_g_plugged_mem h_h h_g_plugged_not_left h_h_not_isEnd]
 
 theorem misereGE_intCast_iff_promain_not_isEnd_right
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : G} {n : ℤ} (h_n : 0 ≤ n)
     (h_g : (PFreeSubset U) g)
@@ -1194,7 +1196,7 @@ theorem misereGE_intCast_iff_promain_not_isEnd_right
          misereGE_intCast_iff_promain_not_isEnd_left h_n h_g_plugged_mem h_g_plugged_not_left]
 
 theorem misereGE_iff_promain_not_isEnd_right_left
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g h : G}
     (h_g : (PFreeSubset U) g) (h_h : (PFreeSubset U) h)
@@ -1227,7 +1229,7 @@ theorem misereGE_iff_promain_zero_left
       simp only [moves_zero, Set.mem_empty_iff_false] at h_gr_mem
     · intro hl h_hl_mem
       by_contra h_not
-      push_neg at h_not
+      push Not at h_not
       obtain ⟨_, h_no_hlr⟩ := h_not
       have h_dl := downlinked_of_not_isEnd_right HasNat.zero (h_h hl h_hl_mem)
         (h_h_left_not_end hl h_hl_mem) (by simp [moves_zero]) h_no_hlr
@@ -1267,7 +1269,7 @@ theorem misereGE_iff_promain_zero_right
   rwa [neg_zero] at hT
 
 theorem misereEQ_dominated_not_isEnd_right
-    {A : G → Prop} [Hereditary A] [OutcomeStable A] [Short A] [ShortUniverse A] [HasInt A]
+    {A : G → Prop} [OutcomeStable A] [Short A] [ShortUniverse A]
     [ClosedUnderAddNat A] [IntegerInvertible A] [Blocking A]
     {h : G} (h_h : (PFreeSubset A) h) (h_win : WinsGoingFirst .left h) :
     h =m (PFreeSubset A) !{{hl ∈ moves .left h | ¬ IsEnd .right hl} | moves .right h} := by
@@ -1300,7 +1302,7 @@ theorem misereEQ_dominated_not_isEnd_right
     · exact ⟨hl, Set.mem_sep h_hl_mem h_hl_end_right, MisereGE.refl hl⟩
 
 theorem misereEQ_dominated_not_isEnd_left
-    {A : G → Prop} [Hereditary A] [OutcomeStable A] [Short A] [ShortUniverse A] [HasInt A]
+    {A : G → Prop} [OutcomeStable A] [Short A] [ShortUniverse A]
     [ClosedUnderAddNat A] [IntegerInvertible A] [Blocking A]
     {g : G} (h_g : (PFreeSubset A) g) (h_win : WinsGoingFirst .right g) :
     g =m (PFreeSubset A) !{moves .left g | {gr ∈ moves .right g | ¬ IsEnd .left gr}} := by
@@ -1310,14 +1312,14 @@ theorem misereEQ_dominated_not_isEnd_left
     rw [neg_ofSets, Form.ofSets_inj]
     refine ⟨?_, ?_⟩
     · ext x
-      simp only [Set.mem_neg, Set.mem_setOf_eq, moves_neg, Player.neg_left, IsEnd.neg_iff_neg]
+      simp only [Set.mem_neg, Set.mem_ofPred_eq, moves_neg, Player.neg_left, IsEnd.neg_iff_neg]
     · simp only [moves_neg, Player.neg_right]
   rw [← misereEQ_neg_iff, neg_dropEndsRight]
   exact misereEQ_dominated_not_isEnd_right (ClosedUnderNeg.neg_of h_g)
     ((winsGoingFirst_neg_iff g .left).mpr h_win)
 
 theorem zero_misereGE_iff_promain_of_winsGoingFirst
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {h : G} (h_h : (PFreeSubset U) h) (h_win : WinsGoingFirst .left h) :
     (0 : G) ≥m (PFreeSubset U) h ↔
@@ -1327,14 +1329,14 @@ theorem zero_misereGE_iff_promain_of_winsGoingFirst
   rw [misereGE_rw_right_iff h_eq]
   apply misereGE_iff_promain_zero_left
   · intro hl h_hl
-    simp only [leftMoves_ofSets, Set.mem_setOf_eq] at h_hl
+    simp only [leftMoves_ofSets, Set.mem_ofPred_eq] at h_hl
     exact Hereditary.of_mem_moves h_h h_hl.left
   · intro hl h_hl
-    simp only [leftMoves_ofSets, Set.mem_setOf_eq] at h_hl
+    simp only [leftMoves_ofSets, Set.mem_ofPred_eq] at h_hl
     exact h_hl.right
 
 theorem zero_misereGE_iff
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {h : G} (h_h : (PFreeSubset U) h) :
     (0 : G) ≥m (PFreeSubset U) h ↔
@@ -1353,7 +1355,7 @@ theorem zero_misereGE_iff
   · exact ⟨fun _ => Or.inl rfl, fun _ => OutcomeStable.misereGE_zero_of_misereOutcome_R h_h h_out⟩
 
 theorem misereGE_zero_iff_promain_of_winsGoingFirst
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : G} (h_g : (PFreeSubset U) g) (h_win : WinsGoingFirst .right g) :
     g ≥m (PFreeSubset U) (0 : G) ↔
@@ -1363,10 +1365,10 @@ theorem misereGE_zero_iff_promain_of_winsGoingFirst
   rw [misereGE_rw_left_iff h_eq]
   apply misereGE_iff_promain_zero_right
   · intro gr h_gr
-    simp only [rightMoves_ofSets, Set.mem_setOf_eq] at h_gr
+    simp only [rightMoves_ofSets, Set.mem_ofPred_eq] at h_gr
     exact Hereditary.of_mem_moves h_g h_gr.left
   · intro gr h_gr
-    simp only [rightMoves_ofSets, Set.mem_setOf_eq] at h_gr
+    simp only [rightMoves_ofSets, Set.mem_ofPred_eq] at h_gr
     exact h_gr.right
 
 omit [OrdinaryForm G] [LawfulOfSets G] in
@@ -1378,7 +1380,7 @@ theorem not_misereGE_zero_of_misereOutcome_R
   exact not_misereGE_zero_of_misereOutcome_L (misereOutcome_neg_L_iff_misereOutcome.mpr h_out)
 
 theorem misereGE_zero_iff
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : G} (h_g : (PFreeSubset U) g) :
     g ≥m (PFreeSubset U) (0 : G) ↔
@@ -1400,7 +1402,7 @@ theorem misereGE_zero_iff
 
 open Classical in
 theorem misereGE_iff_promain
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g h : G} (h_g : (PFreeSubset U) g) (h_h : (PFreeSubset U) h) :
     g ≥m (PFreeSubset U) h ↔
@@ -1413,29 +1415,29 @@ theorem misereGE_iff_promain
           (if IsEnd .left g then !{{(-1 : G)} | (moves .right g)} else g)
           (if IsEnd .right h then !{(moves .left h) | {(1 : G)}} else h) := by
   by_cases hg_both : IsEnd .left g ∧ IsEnd .right g
-  · simp only [hg_both, if_true]
+  · simp only [hg_both, ite_true]
     exact misereGE_iff_zero_of_isEnd_left_isEnd_right hg_both.1 hg_both.2
-  · simp only [hg_both, if_false]
+  · simp only [hg_both, ite_false]
     by_cases hh_both : IsEnd .left h ∧ IsEnd .right h
-    · simp only [hh_both, and_self, if_true]
+    · simp only [hh_both, and_self, ite_true]
       rw [both_ends_eq_zero hh_both.1 hh_both.2]
-    · simp only [hh_both, if_false]
+    · simp only [hh_both, ite_false]
       have hg_not_right : IsEnd .left g → ¬ IsEnd .right g := fun hl hr => hg_both ⟨hl, hr⟩
       by_cases hg_left : IsEnd .left g
-      · simp only [hg_left, if_true]
+      · simp only [hg_left, ite_true]
         have hg_nr := hg_not_right hg_left
         by_cases hh_right : IsEnd .right h
-        · simp only [hh_right, if_true]
+        · simp only [hh_right, ite_true]
           exact misereGE_iff_promain_not_isEnd_right_left h_g h_h hg_left hg_nr
             (fun hl => hh_both ⟨hl, hh_right⟩) hh_right
-        · simp only [hh_right, if_false]
+        · simp only [hh_right, ite_false]
           exact misereGE_iff_promain_not_isEnd_right_right h_g h_h hg_left hg_nr hh_right
-      · simp only [hg_left, if_false]
+      · simp only [hg_left, ite_false]
         by_cases hh_right : IsEnd .right h
-        · simp only [hh_right, if_true]
+        · simp only [hh_right, ite_true]
           exact misereGE_iff_promain_not_isEnd_left_left h_g h_h hg_left
             (fun hl => hh_both ⟨hl, hh_right⟩) hh_right
-        · simp only [hh_right, if_false]
+        · simp only [hh_right, ite_false]
           exact misereGE_iff_promain_not_isEnd_left_right h_g h_h hg_left hh_right
 
 
@@ -1474,14 +1476,16 @@ private theorem promain_test_of_subset
       exact h_lr hl h_hl hlr h_hlr h_ge
   · intro h_end
     have := h_pr h_end
-    rwa [PFreeBlocking.strong_iff_misereOutcome_ne h_h'.isPFree] at this ⊢
+    rw [PFreeBlocking.strong_iff_misereOutcome_ne h_h'.isPFree] at this ⊢
+    exact this
   · intro h_end
     have := h_pl h_end
-    rwa [PFreeBlocking.strong_iff_misereOutcome_ne h_g'.isPFree] at this ⊢
+    rw [PFreeBlocking.strong_iff_misereOutcome_ne h_g'.isPFree] at this ⊢
+    exact this
 
 /-- The dominated form of `misereEQ_dominated_not_isEnd_right` is P-free. -/
 theorem isPFree_dominated_not_isEnd_right
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : G} (h_g : PFreeSubset U g)
     (h_win : WinsGoingFirst .left g) :
@@ -1493,16 +1497,16 @@ theorem isPFree_dominated_not_isEnd_right
     exact misereOutcome_ne_P_of_pfree h_g
   · intro p gp h_gp
     cases p
-    · rw [leftMoves_ofSets, Set.mem_setOf_eq] at h_gp
+    · rw [leftMoves_ofSets, Set.mem_ofPred_eq] at h_gp
       exact (Hereditary.of_mem_moves h_g h_gp.left).isPFree
     · rw [rightMoves_ofSets] at h_gp
       exact (Hereditary.of_mem_moves h_g h_gp).isPFree
 
 /-- The `g = 0` case of `misereGE_of_subset_pfree`, through `zero_misereGE_iff`. -/
 private theorem zero_misereGE_of_subset
-    {U V : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U V : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
-    [OutcomeStable V] [Short V] [ShortUniverse V] [HasInt V]
+    [OutcomeStable V] [Short V] [ShortUniverse V]
     [ClosedUnderAddNat V] [IntegerInvertible V] [Blocking V]
     (h_le : ∀ g, V g → U g) {h : G}
     (h_h : PFreeSubset V h)
@@ -1517,15 +1521,16 @@ private theorem zero_misereGE_of_subset
   · intro hl h_hl
     rcases h_ml hl h_hl with ⟨gl, h_gl, _⟩ | ⟨hlr, h_hlr, h_ge⟩
     · simp only [moves_zero, Set.mem_empty_iff_false] at h_gl
-    · rw [leftMoves_ofSets, Set.mem_setOf_eq] at h_hl
+    · rw [leftMoves_ofSets, Set.mem_ofPred_eq] at h_hl
       obtain ⟨h_hl_mem, -⟩ := h_hl
       exact Or.inr ⟨hlr, h_hlr, zero_misereGE_of_subset h_le
         (Hereditary.of_mem_moves (Hereditary.of_mem_moves h_h h_hl_mem) h_hlr) h_ge⟩
   · intro h_end
     have h_win := (misereOutcome_N_iff_winsGoingFirst.mp h_N).left
     have := h_pr h_end
-    rwa [PFreeBlocking.strong_iff_misereOutcome_ne (isPFree_dominated_not_isEnd_right h_h h_win)]
+    rw [PFreeBlocking.strong_iff_misereOutcome_ne (isPFree_dominated_not_isEnd_right h_h h_win)]
       at this ⊢
+    exact this
   · intro _
     exact strong_of_isEnd isEnd_zero
 termination_by h
@@ -1533,9 +1538,9 @@ decreasing_by form_wf
 
 /-- Comparison with `-1` transfers from `pf(V)` to `pf(U)`. -/
 private theorem neg_one_misereGE_of_subset
-    {U V : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U V : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
-    [OutcomeStable V] [Short V] [ShortUniverse V] [HasInt V]
+    [OutcomeStable V] [Short V] [ShortUniverse V]
     [ClosedUnderAddNat V] [IntegerInvertible V] [Blocking V]
     (h_le : ∀ g, V g → U g) {h : G}
     (h_h : PFreeSubset V h)
@@ -1610,9 +1615,9 @@ decreasing_by form_wf
 
 /-- Comparison with `1` transfers from `pf(V)` to `pf(U)`. -/
 private theorem misereGE_one_of_subset
-    {U V : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U V : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
-    [OutcomeStable V] [Short V] [ShortUniverse V] [HasInt V]
+    [OutcomeStable V] [Short V] [ShortUniverse V]
     [ClosedUnderAddNat V] [IntegerInvertible V] [Blocking V]
     (h_le : ∀ g, V g → U g) {g : G}
     (h_g : PFreeSubset V g)
@@ -1622,9 +1627,9 @@ private theorem misereGE_one_of_subset
 
 /-- Comparison modulo `pf(V)` implies comparison modulo the larger `pf(U)` on forms of `pf(V)`. -/
 theorem misereGE_of_subset_pfree
-    {U V : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U V : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
-    [OutcomeStable V] [Short V] [ShortUniverse V] [HasInt V]
+    [OutcomeStable V] [Short V] [ShortUniverse V]
     [ClosedUnderAddNat V] [IntegerInvertible V] [Blocking V]
     (h_le : ∀ g, V g → U g) {g h : G}
     (h_g : PFreeSubset V g) (h_h : PFreeSubset V h) (h_ge : g ≥m (PFreeSubset V) h) :
@@ -1712,9 +1717,9 @@ decreasing_by form_wf
 /-- On forms of `pf(V)`, comparison modulo `pf(V)` and modulo the larger `pf(U)` coincide, so
 `pf(V)` embeds in `pf(U)` as a preorder. -/
 theorem misereGE_pfree_iff_of_subset
-    {U V : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U V : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
-    [OutcomeStable V] [Short V] [ShortUniverse V] [HasInt V]
+    [OutcomeStable V] [Short V] [ShortUniverse V]
     [ClosedUnderAddNat V] [IntegerInvertible V] [Blocking V]
     (h_le : ∀ g, V g → U g) {g h : G}
     (h_g : PFreeSubset V g) (h_h : PFreeSubset V h) :
@@ -1723,9 +1728,9 @@ theorem misereGE_pfree_iff_of_subset
     misereGE_of_subset _ (fun _ => pfreeSubset_of_subset h_le) g h⟩
 
 theorem misereEQ_pfree_iff_of_subset
-    {U V : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U V : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
-    [OutcomeStable V] [Short V] [ShortUniverse V] [HasInt V]
+    [OutcomeStable V] [Short V] [ShortUniverse V]
     [ClosedUnderAddNat V] [IntegerInvertible V] [Blocking V]
     (h_le : ∀ g, V g → U g) {g h : G}
     (h_g : PFreeSubset V g) (h_h : PFreeSubset V h) :
@@ -1766,7 +1771,7 @@ theorem misereGE_intCast_of_forall_rightMoves
 If $\operatorname{o}(G) = \mathscr{L}$ then $G \ge \overline{1}$.
 -/
 theorem misereGE_neg_one_of_misereOutcome_L
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
     {g : G} (h_g : PFreeSubset U g)
     (h_out : MisereOutcome g = .L) :
@@ -1797,9 +1802,9 @@ If $G \in \operatorname{pf}(\mathcal{U})$ is a Left end,
 then it is equivalent to the conjugate of its $\mathscr{N}$-tipping point.
 -/
 theorem isEnd_left_misereEQ_neg_NTippingPoint
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
-    [ClosedUnderAdd U] {g : G}
+    {g : G}
     (h_g : PFreeSubset U g) (h_isEnd : IsEnd .left g) :
     g =m (PFreeSubset U) -(NTippingPoint (Short.isShort h_g) : G) := by
   let F (k : ℕ) : G := g + (k : G)
@@ -1839,7 +1844,7 @@ theorem isEnd_left_misereEQ_neg_NTippingPoint
     rw [not_winsGoingFirst_iff]
     constructor
     · rw [isEndLike_iff_isEnd, isEnd_def, h_moves]
-      exact Set.singleton_ne_empty _
+      exact (Set.singleton_nonempty _).ne_empty
     · intro x hx
       rw [h_moves, Set.mem_singleton_iff] at hx
       subst x
@@ -1901,9 +1906,9 @@ theorem isEnd_left_misereEQ_neg_NTippingPoint
   exact h_left.symm.trans (by simpa using h)
 
 theorem isEnd_right_misereEQ_NTippingPoint
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
-    [ClosedUnderAdd U] {g : G}
+    {g : G}
     (h_g : PFreeSubset U g) (h_isEnd : IsEnd .right g) :
     g =m (PFreeSubset U) (NTippingPoint (Short.isShort h_g) : G) := by
   rw [←misereEQ_neg_iff]
@@ -1918,9 +1923,9 @@ If $G \in \operatorname{pf}(\mathcal{U})$ is a Left end,
 then it is equivalent to some non-positive integer.
 -/
 theorem isEnd_left_exists_intCast_misereEQ'
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
-    [ClosedUnderAdd U] {g : G}
+    {g : G}
     (h_g : PFreeSubset U g) (h_isEnd : IsEnd .left g) :
     ∃ n : ℕ, g =m (PFreeSubset U) ((-(n : ℤ) : ℤ) : G) := by
   refine ⟨NTippingPoint (Short.isShort h_g), ?_⟩
@@ -1932,9 +1937,9 @@ If $G \in \operatorname{pf}(\mathcal{U})$ is a Right end,
 then it is equivalent to some non-negative integer.
 -/
 theorem isEnd_right_exists_intCast_misereEQ'
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
-    [ClosedUnderAdd U] {g : G}
+    {g : G}
     (h_g : PFreeSubset U g) (h_isEnd : IsEnd .right g) :
     ∃ n : ℕ, g =m (PFreeSubset U) ((n : ℤ) : G) := by
   obtain ⟨n, h_n⟩ := isEnd_left_exists_intCast_misereEQ' (ClosedUnderNeg.neg_of h_g)
@@ -1947,9 +1952,9 @@ If $G \in \operatorname{pf}(\mathcal{U})$ is an end,
 then it is equivalent to some integer.
 -/
 theorem isEnd_exists_intCast_misereEQ'
-    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U] [HasInt U]
+    {U : G → Prop} [OutcomeStable U] [Short U] [ShortUniverse U]
     [ClosedUnderAddNat U] [IntegerInvertible U] [Blocking U]
-    [ClosedUnderAdd U] {p : Player} {g : G}
+    {p : Player} {g : G}
     (h_g : PFreeSubset U g) (h_isEnd : IsEnd p g) :
     ∃ k : ℤ, g =m (PFreeSubset U) ((k : ℤ) : G) := by
   cases p
@@ -2001,7 +2006,7 @@ theorem substitute_left_mem {g k : G} (hg : PFreeBlocking g) :
   have hop : ∀ p y, y ∈ moves p h → PFreeBlocking y := by
     intro p y hy
     cases p
-    · simp only [h, leftMoves_ofSets, Set.mem_insert_iff, Set.mem_diff,
+    · simp only [h, leftMoves_ofSets, Set.mem_insert_iff, Set.mem_sdiff,
         Set.mem_singleton_iff] at hy
       rcases hy with rfl | ⟨hy, _⟩
       · simpa using (HasInt.has_int (-1) : PFreeBlocking ((-1 : ℤ) : G))
@@ -2020,7 +2025,7 @@ theorem substitute_left_mem {g k : G} (hg : PFreeBlocking g) :
   apply PFreeSubset.mk
   · refine ⟨?_, ?_⟩
     · apply IsShort.ofSets
-        (((IsShort.finite_moves .left hg.mem.short).diff).insert _) _
+        (((IsShort.finite_moves .left hg.mem.short).sdiff).insert _) _
         (IsShort.finite_moves .right hg.mem.short) _
       · intro y hy
         exact (hop .left y (by simpa [h] using hy)).mem.short
@@ -2036,7 +2041,7 @@ theorem substitute_left_mem {g k : G} (hg : PFreeBlocking g) :
         have hge : IsEnd .right g := by simpa [h, isEnd_def] using he
         intro y hy
         simp only [Player.neg_right, leftMoves_ofSets, Set.mem_insert_iff,
-          Set.mem_diff, Set.mem_singleton_iff] at hy
+          Set.mem_sdiff, Set.mem_singleton_iff] at hy
         rcases hy with rfl | ⟨hy, _⟩
         · right
           exact ⟨0, by simp, isBlockedEnd_zero⟩
@@ -2131,7 +2136,7 @@ theorem misereEQ_substitute_left_end {g k x : G}
     · intro y hy
       exact Or.inl ⟨y, by simpa [h] using hy, MisereGE.refl y⟩
     · intro y hy
-      simp only [h, leftMoves_ofSets, Set.mem_insert_iff, Set.mem_diff,
+      simp only [h, leftMoves_ofSets, Set.mem_insert_iff, Set.mem_sdiff,
         Set.mem_singleton_iff] at hy
       rcases hy with rfl | ⟨hy, _⟩
       · exact Or.inr ⟨0, by simp, hg0⟩
@@ -2310,10 +2315,10 @@ private theorem ge_iff_plugTest {g h : G}
     g ≥m PFreeBlocking h ↔ Promain.Test PFreeBlocking (plugLeft g) (plugRight h) := by
   obtain ⟨inst⟩ := ‹Nonempty (LawfulOfSets G)›
   rw [plugLeft_spec, plugRight_spec, misereGE_iff_promain hg hh]
-  rw [if_neg (fun he ↦ hg0 (both_ends_eq_zero he.1 he.2)),
-    if_neg (fun he ↦ hh0 (both_ends_eq_zero he.1 he.2))]
+  rw [ite_eq_right (fun he ↦ hg0 (both_ends_eq_zero he.1 he.2)),
+    ite_eq_right (fun he ↦ hh0 (both_ends_eq_zero he.1 he.2))]
   by_cases hgl : IsEnd .left g <;> by_cases hhr : IsEnd .right h <;>
-    simp only [hgl, hhr, if_pos]
+    simp only [hgl, hhr, ite_eq_left]
 
 private def decidePFreeStrong (g : G) (p : Player) (hg : PFreeBlocking g) :
     Decidable (Strong PFreeBlocking g p) :=

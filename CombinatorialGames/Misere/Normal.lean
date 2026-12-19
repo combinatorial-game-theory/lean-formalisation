@@ -132,7 +132,7 @@ theorem add {g h : AugmentedForm} (hg : Normal g) (hh : Normal h) : Normal (g + 
   · exact Normal.add (hg.moves hg') hh
   · exact Normal.add hg (hh.moves hh')
 termination_by (g, h)
-decreasing_by all_goals form_wf
+decreasing_by form_wf
 
 theorem misereGE_iff_maintenance {g h : AugmentedForm.{u}} (hg : Normal g) (hh : Normal h) :
     g ≥m IsLong h ↔

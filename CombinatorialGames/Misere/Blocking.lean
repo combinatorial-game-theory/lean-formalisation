@@ -430,7 +430,7 @@ private theorem nat_add_neg_misereEQ_blocking (n : ℕ) :
         intro hl h_hl
         simp [sub_eq_add_neg] at h_hl
         simp [moves_add, moves_neg, rightMoves_natCast, h_hl]
-        exact ⟨↑k + -↑k, Or.inl rfl, misereGE_of_misereEQ (MisereEQ.symm ih)⟩
+        exact Or.inl (misereGE_of_misereEQ (MisereEQ.symm ih))
       · intro _ x hx hxe
         exact winsGoingFirst_right_natSub_add_blocking (k + 1) x hx.blocking
           (isBlockedEnd_of_isBlocking hx.blocking (Form.isEndLike_iff_isEnd.mp hxe))
@@ -522,7 +522,7 @@ private theorem shortBlocking_of_leftEnd {z : G} (hl : IsEnd .left z)
         rcases (hy y h).2 with h' | ⟨yl, hyl, h'⟩
         · exact Or.inl h'
         · exact Or.inr ⟨yl, hyl, h'⟩
-      · exact absurd ((isEnd_def _ _).mp he) (Set.nonempty_iff_ne_empty.mp hne)
+      · exact absurd ((isEnd_def _ _).mp he) (Set.ne_empty_iff_nonempty.mpr hne)
     · rintro (_ | _) y h
       · simp [(isEnd_def _ _).mp hl] at h
       · exact (hy y h).1.blocking
@@ -590,7 +590,7 @@ private theorem isStrongTest_left_of_strong [LawfulOfSets G] {g : G} (hg : IsSho
     (hs : Strong (ShortBlocking (G := G)) g .left) : IsStrongTest .left g := by
   by_contra hnt
   rw [isStrongTest_def] at hnt
-  push_neg at hnt
+  push Not at hnt
   obtain ⟨hne, hno⟩ := hnt
   have hW : ∀ gl ∈ moves .left g, ∃ w : G, ShortBlocking w ∧ IsEnd .left w ∧
       (moves .right w).Nonempty ∧ WinsGoingFirst .right (gl + w) := by
@@ -611,7 +611,7 @@ private theorem isStrongTest_left_of_strong [LawfulOfSets G] {g : G} (hg : IsSho
         have hxl : IsEnd .left x := Form.isEndLike_iff_isEnd.mp hxe
         refine ⟨x, hx, hxl, ?_, winsGoingFirst_of_moves
           ⟨glr + x, add_right_mem_moves_add hglr x, by simpa using hnx⟩⟩
-        rw [Set.nonempty_iff_ne_empty]
+        rw [← Set.ne_empty_iff_nonempty]
         intro hxr
         have hx0 : x = 0 := Form.ext fun p ↦ by
           cases p
@@ -634,7 +634,7 @@ private theorem isStrongTest_left_of_strong [LawfulOfSets G] {g : G} (hg : IsSho
     exact Set.mem_iUnion₂.mpr ⟨gl, h, hy⟩
   have hzB : ShortBlocking z := by
     refine shortBlocking_of_leftEnd hzl (hzr ▸ hfin) ?_ ?_
-    · obtain ⟨gl, hgl⟩ := Set.nonempty_iff_ne_empty.mpr ((not_isEnd_def _ _).mp hne)
+    · obtain ⟨gl, hgl⟩ := Set.ne_empty_iff_nonempty.mp ((not_isEnd_def _ _).mp hne)
       exact ((hw gl hgl).2.2.1).mono (hsub gl hgl)
     · intro y hy
       rw [hzr] at hy

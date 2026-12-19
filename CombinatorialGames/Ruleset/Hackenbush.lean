@@ -91,7 +91,7 @@ def groundComp (graph : SimpleGraph V) (ground : V) (e : Sym2 V) : SimpleGraph V
   Adj u v := (graph.deleteEdges {e}).Adj u v ∧
     (graph.deleteEdges {e}).Reachable u ground ∧
     (graph.deleteEdges {e}).Reachable v ground
-  symm _ _ h := ⟨h.1.symm, h.2.2, h.2.1⟩
+  symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.2, h.2.1⟩⟩
   loopless := ⟨fun v h => (graph.deleteEdges {e}).loopless.irrefl v h.1⟩
 
 theorem groundComp_adj_iff {graph : SimpleGraph V} {ground : V} {e : Sym2 V} {u v : V} :
@@ -172,7 +172,7 @@ def remove (hack : Hackenbush V) (e : Sym2 V) : Hackenbush V where
     (fun v => v ∈ (groundComp hack.graph hack.ground e).support)
   supportFinset_coe := by
     ext v
-    simp only [Finset.coe_filter, Set.mem_setOf_eq]
+    simp only [Finset.coe_filter, Set.mem_ofPred_eq]
     constructor
     · exact fun ⟨_, hv⟩ => hv
     · intro hv
@@ -432,7 +432,7 @@ theorem toGameForm_eq_zero_iff {hack : Hackenbush V} :
   · intro h
     contrapose! h
     obtain ⟨e, he⟩ : ∃ e : Sym2 V, e ∈ hack.graph.edgeSet := by
-      refine Set.nonempty_iff_ne_empty.mpr fun h' => h <| ?_
+      refine Set.ne_empty_iff_nonempty.mp fun h' => h <| ?_
       ext
       simp only [SimpleGraph.edgeSet_eq_empty, h] at h'
     intro h
@@ -444,8 +444,8 @@ theorem toGameForm_eq_zero_iff {hack : Hackenbush V} :
       intro p
       ext hack'
       simp only [Hackenbush.moves, h, SimpleGraph.edgeSet_bot,
-                 Set.mem_empty_iff_false, false_and, exists_false, Set.setOf_false]
-    convert GameGraph.toForm_def' ( g := GameGraph.hackenbush ) hack
+                 Set.mem_empty_iff_false, false_and, exists_false, Set.ofPred_false]
+    rw [toGameForm, GameGraph.toForm_def' (g := GameGraph.hackenbush) hack]
     simp only [zero_def, GameGraph.hackenbush, h_empty_moves, Set.image_empty]
 
 /-!
@@ -462,7 +462,7 @@ theorem exists_ground_edge {hack : Hackenbush V} (h_ne : hack.graph ≠ ⊥) :
     obtain ⟨v, w, hvw⟩ : ∃ v w, hack.graph.Adj v w := SimpleGraph.ne_bot_iff_exists_adj.mp h_ne
     by_cases h : v = hack.ground
     <;> by_cases h' : w = hack.ground
-    <;> simp_all only [ne_eq, SimpleGraph.support, SetRel.mem_dom, Set.mem_setOf_eq, SimpleGraph.irrefl]
+    <;> simp_all only [ne_eq, SimpleGraph.support, SetRel.mem_dom, Set.mem_ofPred_eq, SimpleGraph.irrefl]
     · exact ⟨w, ⟨hack.ground, hvw.symm⟩, hvw.symm.reachable, h'⟩
     · exact ⟨v, ⟨hack.ground, hvw⟩, hvw.reachable, h⟩
     · exact ⟨v, ⟨w, hvw ⟩, hack.connected v ⟨w, hvw⟩, h⟩
@@ -595,11 +595,11 @@ theorem not_isSolved_of_groundCount_pos {hack : Hackenbush V} {p : Player}
     subst n
     exact hack.edgeCard_remove_lt e₁ he₁
   · -- Case B: all edges are p-coloured, so (-p)-end
-    push_neg at h_neg
+    push Not at h_neg
     refine absurd ?_ (GameForm.isSolved_not_isEnd h_solved hne0)
     rw [isEnd_def, moves_toGameForm, Set.image_eq_empty]
     ext
-    simp only [Hackenbush.moves, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+    simp only [Hackenbush.moves, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
     rintro ⟨e, he, hc, _⟩
     rw [neg_neg] at hc
     exact hc (h_neg e he)
@@ -630,7 +630,7 @@ theorem hasStride_groundCount (hack : Hackenbush V) (p : Player) :
     exact ⟨(hack.remove e).groundCount q, by omega, ih_remove e he q⟩
   · intro q h_ne_zero
     have ⟨e₀, he₀_filt⟩ : (hack.groundEdges q).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro h_empty
       simp only [groundCount, h_empty, Finset.card_empty, ne_eq, not_true_eq_false] at h_ne_zero
     simp only [groundEdges, Finset.mem_filter, mem_edgeFinset] at he₀_filt
@@ -660,10 +660,10 @@ vertices `1, ..., n`.
 -/
 private def starGraph (n : ℕ) : SimpleGraph ℕ where
   Adj u v := (u = 0 ∧ 1 ≤ v ∧ v ≤ n) ∨ (1 ≤ u ∧ u ≤ n ∧ v = 0)
-  symm u v h := by
+  symm := ⟨fun u v h ↦ by
     cases h with
     | inl h => exact Or.inr ⟨h.2.1, h.2.2, h.1⟩
-    | inr h => exact Or.inl ⟨h.2.2, h.1, h.2.1⟩
+    | inr h => exact Or.inl ⟨h.2.2, h.1, h.2.1⟩⟩
   loopless := ⟨fun v h => by cases h with | inl h => omega | inr h => omega⟩
 
 /--
@@ -689,7 +689,7 @@ def starPos (l r : ℕ) : Hackenbush ℕ where
     v ∈ (Hackenbush.starGraph (l + r)).support)
   supportFinset_coe := by
     ext v
-    simp only [Finset.coe_filter, Finset.mem_range, Set.mem_setOf_eq, SimpleGraph.mem_support, starGraph]
+    simp only [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq, SimpleGraph.mem_support, starGraph]
     constructor
     · intro ⟨_, hv⟩; exact hv
     · intro ⟨w, hw⟩
@@ -727,9 +727,8 @@ theorem starPos_groundCount_left (l r : ℕ) :
           omega
       · simp [Hackenbush.starPos] at h ⊢
         rcases h with ⟨a, ⟨ha₁, ha₂⟩, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
-        <;> simp only [and_false, and_true, false_and, false_or, le_add_iff_nonneg_left,
-                       nonpos_iff_eq_zero, one_ne_zero, or_false, or_true, self_le_add_left,
-                       starGraph, true_and, true_or, zero_le]
+        <;> simp only [and_false, and_true, false_and, false_or, nonpos_iff_eq_zero,
+                       one_ne_zero, or_false, or_true, starGraph, true_and, true_or, zero_le]
         <;> omega
   unfold groundCount
   rw [h_groundEdges_left, Finset.card_image_of_injective] <;> norm_num [Function.Injective]
@@ -749,8 +748,8 @@ theorem starPos_groundCount_right (l r : ℕ) :
     · tauto
     · tauto
   convert congr_arg Finset.card h_groundEdges_right using 1
+  · rfl
   rw [Finset.card_image_of_injOn] <;> norm_num [Function.Injective]
-  omega
 
 instance : GameForm.Strided (Ruleset.Forms (Hackenbush ℕ) GameForm) where
   mk_with_strides l r := by
