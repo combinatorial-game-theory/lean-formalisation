@@ -7,7 +7,7 @@ module
 
 public import CombinatorialGames.Misere.LeftDeadEnd
 
-public import CombinatorialGames.Tactic.DocAlias
+import CombinatorialGames.Tactic.DocAlias
 
 open GameForm
 open GameForm.LeftDeadEnd

@@ -6,7 +6,8 @@ Authors: Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Misere.LeftDeadEnd
-public import CombinatorialGames.Tactic.DocAlias
+
+import CombinatorialGames.Tactic.DocAlias
 
 open Form
 open Form.DeadEnding

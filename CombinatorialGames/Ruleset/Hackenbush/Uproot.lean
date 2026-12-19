@@ -6,6 +6,7 @@ Authors: Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Ruleset.Hackenbush
+
 import Mathlib.Tactic.Cases
 
 /-!

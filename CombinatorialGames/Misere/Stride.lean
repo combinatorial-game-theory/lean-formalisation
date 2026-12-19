@@ -5,14 +5,14 @@ Authors: Tomasz Maciosowski
 -/
 module
 
-public import CombinatorialGames.GameForm
 public import CombinatorialGames.GameForm.OrdinalSum
-public import CombinatorialGames.Form.Misere.Outcome
-public import CombinatorialGames.Misere.PFree
 public import CombinatorialGames.Misere.DeadEnding
 public import CombinatorialGames.Misere.Quotients
-public import CombinatorialGames.Misere.Closures
 public import CombinatorialGames.Ruleset
+
+import Mathlib.Algebra.Order.Group.Nat
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Tactic.Linter.Style
 
 universe u
 

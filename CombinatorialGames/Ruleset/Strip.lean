@@ -7,11 +7,19 @@ module
 
 public import CombinatorialGames.GameGraph
 public import CombinatorialGames.Misere.Stride
+
+import Aesop.Frontend.Tactic
+import Aesop.Main
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Tactic.IntervalCases
+import Mathlib.Data.Rat.Cast.Order
+import Mathlib.Order.Lattice.Nat
 import Mathlib.Tactic.Cases
-import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Linter.Style
+import Mathlib.Tactic.NormNum.Abs
+import Mathlib.Tactic.NormNum.DivMod
+import Mathlib.Tactic.NormNum.OfScientific
+import Mathlib.Tactic.NormNum.Pow
 
 open GameForm
 

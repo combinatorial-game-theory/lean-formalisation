@@ -6,7 +6,9 @@ Authors: Alfie Davies, Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Form.Misere.Outcome
-public import CombinatorialGames.GameForm
+
+import Mathlib.Tactic.Bound.Init
+import Mathlib.Tactic.Linter.HaveILetI
 
 universe u
 

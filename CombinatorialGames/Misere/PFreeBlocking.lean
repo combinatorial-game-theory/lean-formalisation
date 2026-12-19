@@ -7,8 +7,11 @@ module
 
 public import CombinatorialGames.Misere.Blocking
 public import CombinatorialGames.Misere.PFreeDeadEnding
-public import CombinatorialGames.Misere.Quotients
-public import CombinatorialGames.Form.Short.TreeSize
+
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Data.Set.Finite.Range
+import Mathlib.Tactic.Lemma
+import Mathlib.Tactic.Linter.HaveILetI
 import Mathlib.Tactic.Order
 
 public section

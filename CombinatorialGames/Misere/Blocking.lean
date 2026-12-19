@@ -6,7 +6,9 @@ Authors: Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Misere.DeadEnding
-import CombinatorialGames.Form.Short.TreeSize
+
+import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.Tactic.Linter.HaveILetI
 
 public section
 

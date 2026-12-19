@@ -6,11 +6,11 @@ Authors: Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Misere.DeadEnding
-public import CombinatorialGames.Misere.NonInvertible
-public import CombinatorialGames.Misere.Quotients
-public import Mathlib.Data.Multiset.Basic
 public import Mathlib.Data.Set.Card
-public import Mathlib.Data.Set.Finite.List
+public import Mathlib.Order.Lattice.Nat
+
+import CombinatorialGames.Misere.Quotients
+import Mathlib.Data.Set.Finite.List
 
 /-! # Left Dead Ends -/
 

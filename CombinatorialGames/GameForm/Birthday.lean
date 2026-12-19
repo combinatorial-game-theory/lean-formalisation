@@ -7,8 +7,9 @@ module
 
 public import CombinatorialGames.Form.Birthday
 public import CombinatorialGames.GameForm
-public import CombinatorialGames.Mathlib.NatOrdinal
-public import Mathlib.Data.Set.Defs
+
+import Aesop.Frontend.Tactic
+import Aesop.Main
 
 open NatOrdinal Order Set
 

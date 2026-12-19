@@ -5,10 +5,13 @@ Authors: Violeta Hernández Palacios
 -/
 module
 
-public import Mathlib.Order.Lattice.Nat
-public import Mathlib.SetTheory.Ordinal.Family
-public import Mathlib.SetTheory.Ordinal.Family
-import Mathlib.Tactic.Abel
+public import Mathlib.SetTheory.Ordinal.Basic
+
+import Aesop.Frontend.Tactic
+import Aesop.Main
+import Mathlib.SetTheory.Ordinal.Family
+import Mathlib.Tactic.NormNum.Basic
+import Mathlib.Tactic.TypeStar
 
 /-!
 # Natural operations on ordinals

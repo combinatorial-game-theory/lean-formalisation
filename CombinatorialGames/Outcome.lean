@@ -6,7 +6,6 @@ Authors: Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Player
-public import Mathlib.Order.Defs.PartialOrder
 
 public section
 

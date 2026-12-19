@@ -5,13 +5,11 @@ Authors: Tomasz Maciosowski
 -/
 module
 
-public import CombinatorialGames.Misere.Comparison
-public import CombinatorialGames.Misere.Hereditary.MaintenanceProviso
-public import CombinatorialGames.Misere.LiftIncomparable
-public import CombinatorialGames.Misere.NonInvertible
-public import CombinatorialGames.Misere.Stripped
-public import CombinatorialGames.Misere.Universe
-public import CombinatorialGames.Tactic.DocAlias
+import CombinatorialGames.Misere.Comparison
+import CombinatorialGames.Misere.LiftIncomparable
+import CombinatorialGames.Misere.NonInvertible
+import CombinatorialGames.Misere.Stripped
+import CombinatorialGames.Tactic.DocAlias
 
 open Form
 

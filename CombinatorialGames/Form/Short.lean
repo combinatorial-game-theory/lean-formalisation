@@ -5,9 +5,15 @@ Authors: Alfie Davies, Tomasz Maciosowski, Kim Morrison, Violeta Hernández Pala
 -/
 module
 
-public import CombinatorialGames.GameForm.Birthday
+public import CombinatorialGames.Form.Birthday
 public import CombinatorialGames.Form.Classes
+public import CombinatorialGames.GameForm
+
+import Aesop.Frontend.Tactic
+import Aesop.Main
+import CombinatorialGames.GameForm.Birthday
 import Mathlib.Data.Fintype.Order
+import Mathlib.Order.Lattice.Nat
 
 /-!
 # Short games

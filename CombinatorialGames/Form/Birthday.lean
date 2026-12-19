@@ -8,6 +8,8 @@ module
 public import CombinatorialGames.Form
 public import CombinatorialGames.Mathlib.NatOrdinal
 
+import Aesop.Frontend.Attribute
+import Aesop.Frontend.RuleExpr
 import Mathlib.Tactic.Order
 
 /-!

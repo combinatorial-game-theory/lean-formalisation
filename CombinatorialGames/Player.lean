@@ -5,9 +5,16 @@ Authors: Yuyang Zhao
 -/
 module
 
+public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Data.Fintype.Defs
-import Mathlib.Tactic.DeriveFintype
-public import Mathlib.Algebra.Group.Defs
+
+import Aesop.Frontend.Attribute
+import Aesop.Frontend.RuleExpr
+import Batteries.Linter.Basic
+import Batteries.Linter.Simp
+import Mathlib.Tactic.DeriveFintype -- shake: keep
+import Mathlib.Tactic.Lemma
+import Mathlib.Tactic.TypeStar
 
 public section
 

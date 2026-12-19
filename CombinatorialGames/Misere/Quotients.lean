@@ -5,8 +5,10 @@ Authors: Alfie Davies, Tomasz Maciosowski
 -/
 module
 
-public import CombinatorialGames.Misere.Universe
+public import CombinatorialGames.Form.Misere.Outcome
 public import Mathlib.Algebra.Order.Monoid.Defs
+
+import Mathlib.Tactic.Bound.Init
 
 universe u
 

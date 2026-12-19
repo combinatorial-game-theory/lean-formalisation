@@ -5,8 +5,10 @@ Authors: Tomasz Maciosowski
 -/
 module
 
-public import CombinatorialGames.Form.Short.TreeSize
 public import CombinatorialGames.Misere.PFreeBlocking
+public import CombinatorialGames.Misere.Quotients
+
+import Mathlib.Algebra.Ring.Int.Defs
 
 /-!
 # Canonical P-free blocking forms

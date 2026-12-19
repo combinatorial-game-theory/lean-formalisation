@@ -5,9 +5,17 @@ Authors: Alfie Davies, Tomasz Maciosowski
 -/
 module
 
-public import CombinatorialGames.Form
 public import CombinatorialGames.GameForm
-public import CombinatorialGames.Form.Misere.Outcome
+public import Mathlib.Basic.Countable.Small
+
+import Aesop.Frontend.Tactic
+import Aesop.Main
+import Mathlib.Basic.UnivLE
+import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Order.ConditionallyCompleteLattice.Basic
+import Mathlib.Tactic.Bound.Init
+import Mathlib.Tactic.Lemma
+import Mathlib.Tactic.TypeStar
 
 public noncomputable section
 

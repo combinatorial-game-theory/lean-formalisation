@@ -8,8 +8,7 @@ module
 public import CombinatorialGames.AugmentedForm
 public import CombinatorialGames.Misere.Comparison
 public import CombinatorialGames.Misere.Quotients
-public import Mathlib.Algebra.Group.Subgroup.Basic
-public import Mathlib.Algebra.Group.Units.Basic
+public import Mathlib.Algebra.Group.Subgroup.Defs
 
 universe u
 

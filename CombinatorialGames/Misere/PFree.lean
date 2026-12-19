@@ -5,10 +5,14 @@ Authors: Alfie Davies, Tomasz Maciosowski
 -/
 module
 
-public import CombinatorialGames.Form.Misere.Outcome
-public import CombinatorialGames.Form.Short
-public import CombinatorialGames.GameForm
-public import CombinatorialGames.Misere.Universe
+public import CombinatorialGames.Misere.Closures
+public import CombinatorialGames.Misere.Hereditary.MaintenanceProviso
+
+import Aesop.Frontend.Attribute
+import Aesop.Frontend.RuleExpr
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Tactic.Lemma
+import Mathlib.Tactic.Linter.HaveILetI
 
 open Form
 open Form.Misere.Outcome

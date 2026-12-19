@@ -5,9 +5,9 @@ Authors: Tomasz Maciosowski
 -/
 module
 
-public import CombinatorialGames.Misere.Comparison
 public import CombinatorialGames.Misere.PFreeBlocking
-public import CombinatorialGames.Tactic.DocAlias
+
+import CombinatorialGames.Tactic.DocAlias
 
 open Form
 open OutcomeStable

@@ -7,11 +7,18 @@ module
 
 public import CombinatorialGames.GameGraph
 public import CombinatorialGames.Misere.Stride
-public import CombinatorialGames.Mathlib.SimpleGraph
 public import CombinatorialGames.Ruleset.Hackenbush.Color
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+
+import CombinatorialGames.Mathlib.SimpleGraph
+import Mathlib.Data.Rat.Cast.Order
+import Mathlib.Order.Lattice.Nat
 import Mathlib.Tactic.Cases
-import Mathlib.Tactic.NormNum
-import Mathlib.Order.RelClasses
+import Mathlib.Tactic.Linter.Style
+import Mathlib.Tactic.NormNum.Abs
+import Mathlib.Tactic.NormNum.DivMod
+import Mathlib.Tactic.NormNum.OfScientific
+import Mathlib.Tactic.NormNum.Pow
 
 /-!
 # Hackenbush

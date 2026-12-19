@@ -6,7 +6,9 @@ Authors: Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Form.Misere.Outcome
-public import CombinatorialGames.Form.Misere.Adjoint
+public import CombinatorialGames.Form.Short
+
+import CombinatorialGames.Form.Misere.Adjoint
 import Mathlib.Data.Set.Finite.Range
 
 open GameForm

@@ -7,8 +7,9 @@ module
 
 public import CombinatorialGames.GameForm
 public import Mathlib.Basic.Countable.Small
-public import Mathlib.Data.Finset.Image
-public import Mathlib.Algebra.Group.InjSurj
+public import Mathlib.Data.Set.Finite.Basic
+
+import Mathlib.Algebra.Order.Group.Nat
 
 /-!
 # Finite forms

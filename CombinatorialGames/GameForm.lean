@@ -5,17 +5,15 @@ Authors: Reid Barton, Mario Carneiro, Alfie Davies, Isabel Longbottom, Tomasz Ma
 -/
 module
 
-public import CombinatorialGames.Mathlib.Small
-public import CombinatorialGames.OfSets
 public import CombinatorialGames.Form
-public import Mathlib.Algebra.Group.Pointwise.Set.Small
-public import Mathlib.Algebra.Order.Group.Nat
-public import Mathlib.Algebra.Order.Group.Unbundled.Basic
-public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Data.QPF.Univariate.Basic
+
+import Aesop.Frontend.Tactic
+import Aesop.Main
+import CombinatorialGames.Mathlib.Small
 import Mathlib.Basic.Countable.Small
-public import Mathlib.Logic.Small.Defs
-public import Mathlib.Logic.Small.Set
+import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Tactic.TypeStar
 
 universe u
 

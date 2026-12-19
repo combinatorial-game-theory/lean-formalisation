@@ -1,4 +1,4 @@
-module
+module -- shake: keep-all -- deprecated_module: ignore
 
 public import CombinatorialGames.AugmentedForm
 public import CombinatorialGames.AugmentedForm.Lift
@@ -20,6 +20,7 @@ public import CombinatorialGames.GameGraph
 public import CombinatorialGames.Literature.DeadEndsInMiserePlay
 public import CombinatorialGames.Literature.OnFactorisationsOfLeftDeadEnds
 public import CombinatorialGames.Literature.OnSumsOfPFreeFormsUnderMiserePlay
+public import CombinatorialGames.Literature.ToInfinityAndBeyondInPartizanMisereTheory
 public import CombinatorialGames.Mathlib.NatOrdinal
 public import CombinatorialGames.Mathlib.SimpleGraph
 public import CombinatorialGames.Mathlib.Small

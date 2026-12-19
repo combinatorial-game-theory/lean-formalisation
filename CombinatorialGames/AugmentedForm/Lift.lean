@@ -6,8 +6,8 @@ Authors: Tomasz Maciosowski
 module
 
 public import CombinatorialGames.AugmentedForm
+public import CombinatorialGames.Form.Adjoint
 public import CombinatorialGames.Form.Misere.Outcome
-public import CombinatorialGames.Form.Misere.Adjoint
 
 universe u
 

@@ -7,7 +7,9 @@ module
 
 public import CombinatorialGames.Player
 public import Mathlib.Logic.Small.Defs
-public import Mathlib.Data.Finset.Defs
+
+import Aesop.Frontend.Tactic
+import Aesop.Main
 
 public section
 

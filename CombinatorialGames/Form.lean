@@ -6,21 +6,19 @@ Authors: Alfie Davies, Tomasz Maciosowski
 module
 
 public import CombinatorialGames.OfSets
-public import Mathlib.Logic.Small.Set
-public import CombinatorialGames.Mathlib.Small
-public import CombinatorialGames.Outcome
-public import CombinatorialGames.Player
-public import Mathlib.Algebra.Group.Pointwise.Set.Small
-public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.CharZero.Defs
-public import Mathlib.Data.Nat.Cast.Defs
-public import Mathlib.Logic.Small.Defs
-public import Mathlib.Order.SetNotation
-public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Algebra.Group.Pointwise.Set.Small
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Logic.Equiv.List
+
+import Aesop.Frontend.Attribute
+import Aesop.Frontend.Tactic
+import Aesop.Main
+import CombinatorialGames.Mathlib.Small
 import Mathlib.Basic.Countable.Small
-import Mathlib.Data.Finset.Card
+import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Tactic.Lemma
+import Mathlib.Tactic.Linter.Style
 
 universe u v
 

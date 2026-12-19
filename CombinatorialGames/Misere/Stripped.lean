@@ -1,8 +1,12 @@
 module
 
 public import CombinatorialGames.AugmentedForm
+public import CombinatorialGames.Misere.Hereditary.MaintenanceProviso
 public import CombinatorialGames.Misere.Quotients
+public import CombinatorialGames.Misere.Universe
 public import Mathlib.Algebra.Order.Hom.Monoid
+
+import Mathlib.Data.Set.Finite.Range
 
 open Form Form.Misere.Outcome
 

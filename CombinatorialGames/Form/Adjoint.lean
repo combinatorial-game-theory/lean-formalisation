@@ -7,6 +7,8 @@ module
 
 public import CombinatorialGames.Form.Short
 
+import Mathlib.Data.Set.Finite.Range
+
 universe u
 
 public section

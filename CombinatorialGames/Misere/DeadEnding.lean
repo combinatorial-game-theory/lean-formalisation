@@ -5,10 +5,11 @@ Authors: Alfie Davies, Tomasz Maciosowski
 -/
 module
 
+public import CombinatorialGames.Form.Short.TreeSize
 public import CombinatorialGames.Misere.Comparison
-public import CombinatorialGames.Misere.PFree
-public import CombinatorialGames.Misere.Universe
 public import CombinatorialGames.Misere.OutcomeStable.PropertyX
+
+import Mathlib.Algebra.Ring.Int.Defs
 
 public section
 

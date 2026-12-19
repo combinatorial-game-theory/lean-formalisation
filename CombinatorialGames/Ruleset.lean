@@ -5,7 +5,6 @@ Authors: Tomasz Maciosowski
 -/
 module
 
-public import CombinatorialGames.GameForm
 public import CombinatorialGames.Form.Classes
 
 universe u v

@@ -7,6 +7,8 @@ module
 
 public import CombinatorialGames.Misere.DeadEnding
 
+import Mathlib.Tactic.Lemma
+
 /-!
 # $\mathscr{P}$-free dead-ending games
 

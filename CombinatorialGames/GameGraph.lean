@@ -7,6 +7,10 @@ module
 
 public import CombinatorialGames.Form
 
+import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Tactic.Linter.Style
+import Mathlib.Tactic.TypeStar
+
 /-!
 # Combinatorial games from a type of states
 

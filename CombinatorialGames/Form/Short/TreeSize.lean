@@ -5,9 +5,12 @@ Authors: Tomasz Maciosowski
 -/
 module
 
-public import CombinatorialGames.Form.Short
 public import CombinatorialGames.Form.Misere.Outcome
+public import CombinatorialGames.Form.Short
+
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Tactic.Linter.Style
+import Mathlib.Tactic.TypeStar
 
 /-!
 # Tree size of short forms

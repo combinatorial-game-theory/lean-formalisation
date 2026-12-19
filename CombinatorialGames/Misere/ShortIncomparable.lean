@@ -5,11 +5,13 @@ Authors: Tomasz Maciosowski
 -/
 module
 
-import CombinatorialGames.AugmentedForm.Short
-import CombinatorialGames.Misere.LiftIncomparable -- for docs
+public import CombinatorialGames.AugmentedForm
+public import CombinatorialGames.Form.Adjoint
+public import CombinatorialGames.Form.Misere.Outcome
+public import CombinatorialGames.Misere.Universe
 
-public import CombinatorialGames.AugmentedForm.Lift
-public import CombinatorialGames.Misere.Comparison
+import CombinatorialGames.AugmentedForm.Short
+import CombinatorialGames.Misere.Comparison
 
 /-!
 

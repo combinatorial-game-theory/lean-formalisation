@@ -6,7 +6,8 @@ Authors: Alfie Davies
 module
 
 public import CombinatorialGames.Form.Misere.Adjoint
-public import CombinatorialGames.Misere.Hereditary.MaintenanceProviso
+
+import Mathlib.Tactic.Lemma
 
 /-!
 # Separation and downlinking

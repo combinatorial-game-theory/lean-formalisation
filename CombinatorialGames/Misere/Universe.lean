@@ -6,10 +6,10 @@ Authors: Alfie Davies, Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Misere.Closures
-public import CombinatorialGames.Misere.Hereditary.MaintenanceProviso
-public import Mathlib.Data.Set.Finite.Lattice
 public import Mathlib.Order.CompleteLatticeIntervals
-public import Mathlib.Order.Directed
+
+import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.Tactic.TypeStar
 
 universe u
 

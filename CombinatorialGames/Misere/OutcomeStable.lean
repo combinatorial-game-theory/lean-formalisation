@@ -8,6 +8,12 @@ module
 public import CombinatorialGames.Misere.PFree
 public import CombinatorialGames.Misere.TippingPoints
 
+import Aesop.BuiltinRules
+import Aesop.Frontend.Tactic
+import Aesop.Main
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Order.SuccPred.Nat
+
 open Form
 open Form.Misere.Outcome
 open GameForm

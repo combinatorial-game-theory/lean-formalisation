@@ -6,7 +6,11 @@ Authors: Alfie Davies, Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Form.Classes
-public import CombinatorialGames.Form.Birthday
+public import CombinatorialGames.Outcome
+
+import CombinatorialGames.Form.Birthday
+import Lean.PrettyPrinter.Delaborator.Basic
+import Mathlib.Tactic.Linter.HaveILetI
 
 public section
 

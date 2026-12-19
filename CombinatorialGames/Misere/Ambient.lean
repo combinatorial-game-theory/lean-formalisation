@@ -8,6 +8,9 @@ module
 
 public import CombinatorialGames.Misere.Separation
 
+import Mathlib.Data.Set.Finite.Range
+import Mathlib.Tactic.Lemma
+
 universe u
 
 variable {G : Type (u + 1)} [Form G] [LawfulOfSets G]

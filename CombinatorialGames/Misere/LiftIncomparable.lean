@@ -6,7 +6,10 @@ Authors: Tomasz Maciosowski
 module
 
 public import CombinatorialGames.AugmentedForm.Lift
-public import CombinatorialGames.Misere.Comparison
+public import CombinatorialGames.Misere.Universe
+
+import CombinatorialGames.Misere.Comparison
+import Mathlib.Tactic.Linter.Style
 
 /-!
 

@@ -6,7 +6,6 @@ Authors: Tomasz Maciosowski
 module
 
 public import CombinatorialGames.Misere.PFreeBlocking.Canonical
-import Mathlib.Data.Finset.Max
 
 /-! # Certified local canonical reduction -/
 

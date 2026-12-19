@@ -6,8 +6,11 @@ Authors: Alfie Davies
 module
 
 public import CombinatorialGames.Misere.Ambient
+public import CombinatorialGames.Misere.Hereditary.MaintenanceProviso
 public import CombinatorialGames.Misere.Universe
-public import CombinatorialGames.Form.Short.TreeSize
+
+import CombinatorialGames.Form.Short.TreeSize
+import Mathlib.Tactic.Lemma
 
 /-!
 # Comparison modulo a set
