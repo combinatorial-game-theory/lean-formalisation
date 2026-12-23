@@ -1,0 +1,550 @@
+/-
+Copyright (c) 2026 Tomasz Maciosowski. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Tomasz Maciosowski
+-/
+module
+
+public import CGT.Misere.OutcomeStable
+
+open Form
+open Form.Misere.Outcome
+open GameForm
+open OutcomeStable
+
+universe u
+
+public section
+
+variable {G : Type (u + 1)} [Form G] [OrdinaryForm G]
+
+variable {A : G → Prop}
+
+/--
+A set of games $\mathcal{A}$ is *integer-invertible*  if it contains every
+integer $n$ and $n + \overline{n} =_{\mathcal{A}} 0$.
+
+This is [Davies, Miller, Milley (Definition 3.12 on p.
+15)][davies:SumsPFreeForms:2025].
+-/
+class IntegerInvertible (A : G → Prop) : Prop extends HasInt A where
+  int_add_neg_misereEQ (n : ℤ) :
+    ((n : G) + (-(n : G))) =m A 0
+
+/--
+If $\mathcal{A}$ is integer-invertible then so is
+$\operatorname{pf}(\mathcal{A})$.
+-/
+instance [IntegerInvertible A] : IntegerInvertible (PFreeSubset A) where
+  has_int n := .mk (HasInt.has_int n) (isPFree_intCast n)
+  int_add_neg_misereEQ n := fun x hx =>
+    IntegerInvertible.int_add_neg_misereEQ (A := A) n x hx.mem
+
+namespace IntegerInvertible
+
+omit [OrdinaryForm G] in
+/--
+If $0 \in \mathcal{A}$ and $G =_{\mathcal{A}} H$ then $\operatorname{o}(G) =
+\operatorname{o}(H)$.
+-/
+theorem misereOutcome_eq_of_misereEQ [HasZero A] {g h : G}
+    (h1 : g =m A h) : MisereOutcome g = MisereOutcome h := by
+  have := h1 0 HasZero.has_zero
+  rwa [add_zero, add_zero] at this
+
+omit [OrdinaryForm G] in
+/--
+If $\mathcal{A}$ is integer-invertible, $G, H \in \mathcal{A}$, and $n \in
+\mathbb{Z}$ then
+$$
+G + H =_{\mathcal{A}} (G + n) + (H - n).
+$$
+-/
+theorem misereEQ_shift [ClosedUnderAdd A] [IntegerInvertible A] {g h : G}
+    (hg : A g) (hh : A h) (n : ℤ) :
+    (g + h) =m A ((g + (n : G)) + (h + (-(n : G)))) := by
+  have hrw : (g + (n : G)) + (h + (-(n : G)))
+      = (g + h) + ((n : G) + (-(n : G))) := by
+    rw [add_assoc, ← add_assoc (n : G) h, add_comm (n : G) h,
+        add_assoc h, ← add_assoc g h]
+  rw [hrw]
+  have hgh : A (g + h) := ClosedUnderAdd.has_add g h hg hh
+  have key : ((g + h) + ((n : G) + (-(n : G)))) =m A ((g + h) + 0) :=
+    misereEQ_add_left hgh (IntegerInvertible.int_add_neg_misereEQ n)
+  rw [add_zero] at key
+  exact key.symm
+
+omit [OrdinaryForm G] in
+/--
+If $\mathcal{A}$ is integer-invertible, $G, H \in \mathcal{A}$, and $n \in \mathbb{Z}$ then
+$$
+\operatorname{o}(G + H) = \operatorname{o}((G + n) + (H - n)).
+$$
+-/
+theorem misereOutcome_add_shift [ClosedUnderAdd A] [IntegerInvertible A] {g h : G}
+    (hg : A g) (hh : A h) (n : ℤ) :
+    MisereOutcome (g + h) = MisereOutcome ((g + (n : G)) + (h + (-(n : G)))) :=
+  misereOutcome_eq_of_misereEQ (misereEQ_shift hg hh n)
+
+theorem misereOutcome_add_neg_NTippingPoint_N_of_misereOutcome_R {g : G}
+    [OutcomeStable A] [PFree A] [ClosedUnderAddNat A] [HasInt A] [ClosedUnderNeg A]
+    (hA : A g) (hsg : IsShort g) (hR : MisereOutcome g = .R) :
+    MisereOutcome (g + (-(NTippingPoint hsg : G))) = .N := by
+  have := NTippingPoint_spec hsg
+  contrapose! this
+  constructor
+  · intro h
+    have := PFree.misereOutcome_add_natCast_R_of_misereOutcome_R (NTippingPoint hsg) hA hR
+    simp_all +decide
+  · exact this
+
+theorem misereOutcome_add_RTippingPoint_pred_N_of_misereOutcome_L {g : G}
+    [OutcomeStable A] [ClosedUnderAddNat A] [HasInt A] [ClosedUnderNeg A]
+    (hA : (PFreeSubset A) g) (hsg : IsShort g) (hL : MisereOutcome g = .L) :
+    MisereOutcome (g + (((RTippingPoint hsg : ℤ) - 1 : ℤ) : G)) = .N := by
+  have hlt := NTippingPoint_lt_RTippingPoint_of_misereOutcome_L hA hsg hL
+  -- The shift `r - 1` is `≥ n(G)`, so `o(G + (r-1)) ≤ o(G + n(G)) = N`.
+  have h_le_N : MisereOutcome (g + (((RTippingPoint hsg : ℤ) - 1 : ℤ) : G)) ≤ .N := by
+    have hle : (NTippingPoint hsg : ℤ) ≤ (RTippingPoint hsg : ℤ) - 1 := by omega
+    have hmono := OutcomeStable.misereOutcome_add_int_antitone hA hle
+    simp only [Form.intCast_nat] at hmono
+    rwa [OutcomeStable.misereOutcome_add_NTippingPoint_N_of_misereOutcome_L hA hsg hL] at hmono
+  -- Convert the integer shift `r - 1` to the natural number shift `r - 1`.
+  have hcast : (((RTippingPoint hsg : ℤ) - 1 : ℤ) : G)
+      = ((RTippingPoint hsg - 1 : ℕ) : G) := by
+    have hz : ((RTippingPoint hsg - 1 : ℕ) : ℤ) = (RTippingPoint hsg : ℤ) - 1 := by omega
+    rw [← hz, Form.intCast_nat]
+  rw [hcast] at h_le_N ⊢
+  refine Or.resolve_right (Outcome.le_N_eq_N_or_R h_le_N) ?_
+  exact misereOutcome_add_nat_ne_R_of_lt_RTippingPoint hsg (by omega)
+
+theorem misereOutcome_add_NTippingPoint_pred_L_of_misereOutcome_L {g : G}
+    [OutcomeStable A] [ClosedUnderAddNat A] [HasInt A] [ClosedUnderNeg A]
+    (hA : (PFreeSubset A) g) (hsg : IsShort g) (hL : MisereOutcome g = .L) :
+    MisereOutcome (g + (((NTippingPoint hsg : ℤ) - 1 : ℤ) : G)) = .L := by
+  have hn1 := one_le_NTippingPoint_of_misereOutcome_L hsg hL
+  have hcast : (((NTippingPoint hsg : ℤ) - 1 : ℤ) : G)
+      = ((NTippingPoint hsg - 1 : ℕ) : G) := by
+    have hz : ((NTippingPoint hsg - 1 : ℕ) : ℤ) = (NTippingPoint hsg : ℤ) - 1 := by omega
+    rw [← hz, Form.intCast_nat]
+  rw [hcast]
+  exact OutcomeStable.misereOutcome_add_nat_L_of_lt_NTippingPoint hA hsg hL (by omega)
+
+omit [OrdinaryForm G] in
+theorem misereOutcome_add_int_neg_LTippingPoint_L {g : G} (hsg : IsShort g) :
+    MisereOutcome (g + (((-(LTippingPoint hsg : ℤ)) : ℤ) : G)) = .L := by
+  have h := misereOutcome_add_neg_LTippingPoint_L hsg
+  simpa only [Form.intCast_neg, Form.intCast_nat] using h
+
+variable [OutcomeStable A] [ClosedUnderAddNat A] [ClosedUnderNeg A]
+         [ClosedUnderAdd A] [IntegerInvertible A]
+
+/--
+Every $G \in \operatorname{pf}(\mathcal{A})$ is bounded above by an integer:
+$G \le -\operatorname{r}(G)$.
+-/
+theorem exists_neg_natCast_misereGE {g : G} (h_g : PFreeSubset A g) (h_short : IsShort g) :
+    ∃ n : ℕ, ((-(n : ℤ) : ℤ) : G) ≥m (PFreeSubset A) g := by
+  refine ⟨RTippingPoint h_short, ?_⟩
+  have h_mem : PFreeSubset A (g + ((RTippingPoint h_short : ℕ) : G)) :=
+    ClosedUnderAddNat.has_add h_g _
+  have h_zero := OutcomeStable.misereGE_zero_of_misereOutcome_R h_mem
+    (misereOutcome_add_RTippingPoint_R h_short)
+  intro x h_x
+  have h_le := h_zero _ (ClosedUnderAddNat.has_add_neg h_x (RTippingPoint h_short))
+  rw [zero_add] at h_le
+  have h_shift := misereOutcome_add_shift h_g.mem h_x.mem
+    (RTippingPoint h_short : ℤ)
+  rw [Form.intCast_nat] at h_shift
+  have h_cast : ((-(RTippingPoint h_short : ℤ) : ℤ) : G) + x
+      = x + -((RTippingPoint h_short : ℕ) : G) := by
+    rw [Form.intCast_neg, Form.intCast_nat, add_comm]
+  rw [h_cast, h_shift]
+  exact h_le
+
+/--
+If $\mathcal{A}$ is an outcome-stable and integer-invertible monoid, and $G, H
+\in \operatorname{pf}(\mathcal{A})$ with $\operatorname{o}(G) = \mathscr{L}$
+then if $\operatorname{n}(G) > \operatorname{l}(H)$ then $\operatorname{o}(G +
+H) = \mathscr{L}$.
+
+This is (1) in [Davies, Miller, Milley (Lemma 3.13 on p.
+16)][davies:SumsPFreeForms:2025].
+-/
+theorem pf_misereOutcome_add_L_of_LTippingPoint_lt_NTippingPoint {g h : G}
+    (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+    (hsg : IsShort g) (hsh : IsShort h)
+    (hLg : MisereOutcome g = .L) (hgt : LTippingPoint hsh < NTippingPoint hsg) :
+    MisereOutcome (g + h) = .L := by
+  set l := LTippingPoint hsh with hl
+  have hshift := misereOutcome_add_shift (A := A) hAg.mem hAh.mem (l : ℤ)
+  simp only [Form.intCast_nat] at hshift
+  have hGL : MisereOutcome (g + (l : G)) = .L :=
+    misereOutcome_add_nat_L_of_lt_NTippingPoint hAg hsg hLg hgt
+  have hHL : MisereOutcome (h + (-(l : G))) = .L :=
+    ((LTippingPoint_iff hsh l).mp hl.symm).1
+  have hAgl := ClosedUnderAddNat.has_add hAg l
+  have hAhl := ClosedUnderAddNat.has_add_neg hAh l
+  rw [hshift]
+  exact OutcomeStable.misereOutcome_of_add_ofPlayer (p := .left) hAgl hAhl hGL hHL
+
+/--
+If $\mathcal{A}$ is an outcome-stable and integer-invertible monoid, and $G, H
+\in \operatorname{pf}(\mathcal{A})$ with $\operatorname{o}(G) = \mathscr{L}$
+and $\operatorname{o}(H) = \mathscr{N}$, then if $\operatorname{r}(G) <
+\operatorname{l}(H)$ then $\operatorname{o}(G + H) = \mathscr{N}$.
+
+This is (2) in [Davies, Miller, Milley (Lemma 3.13 on p.
+16)][davies:SumsPFreeForms:2025].
+-/
+theorem pf_misereOutcome_add_N_of_RTippingPoint_lt_LTippingPoint {g h : G}
+    (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+    (hsg : IsShort g) (hsh : IsShort h)
+    (hLg : MisereOutcome g = .L) (hNh : MisereOutcome h = .N)
+    (hlt : RTippingPoint hsg < LTippingPoint hsh) :
+    MisereOutcome (g + h) = .N := by
+  have hAgr := ClosedUnderAddNat.has_add hAg (RTippingPoint hsg)
+  have hAhr := ClosedUnderAddNat.has_add_neg hAh (RTippingPoint hsg)
+  have hR := misereOutcome_add_RTippingPoint_R hsg
+  have hN := misereOutcome_add_neg_nat_N_of_misereOutcome_N hAh hsh hNh hlt
+  have hshift := misereOutcome_add_shift (A := A) hAg.mem hAh.mem (RTippingPoint hsg : ℤ)
+  simp only [Form.intCast_nat] at hshift
+  have h_lower := misereOutcome_add_ge_N_of_misereOutcome_L_left hAg hAh hLg (Or.inl hNh)
+  rw [hshift]
+  rcases OutcomeStable.misereOutcome_of_add_ofPlayer_N (p := .right) hAgr hAhr hR hN with hc | hc
+  · exact hc
+  · rw [hshift, hc] at h_lower
+    exact absurd h_lower (by decide)
+
+/--
+If $\mathcal{A}$ is an outcome-stable and integer-invertible monoid, and $G, H
+\in \operatorname{pf}(\mathcal{A})$ with $\operatorname{o}(G) =
+\operatorname{o}(H) = \mathscr{N}$ then if $\operatorname{r}(G) >
+\operatorname{l}(H)$ or $\operatorname{l}(G) < \operatorname{r}(H)$ then
+$\operatorname{o}(G + H) \ge \mathscr{N}$.
+
+This is [Davies, Miller, Milley (Lemma 3.14 on p.
+16)][davies:SumsPFreeForms:2025].
+-/
+theorem pf_misereOutcome_add_ge_N_of_NN {g h : G}
+    (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+    (hsg : IsShort g) (hsh : IsShort h)
+    (hNg : MisereOutcome g = .N) (hNh : MisereOutcome h = .N)
+    (hcond : LTippingPoint hsh < RTippingPoint hsg ∨ LTippingPoint hsg < RTippingPoint hsh) :
+    MisereOutcome (g + h) ≥ .N := by
+  rcases hcond with hlt | hlt
+  · have hAgl := ClosedUnderAddNat.has_add hAg (LTippingPoint hsh)
+    have hAhl := ClosedUnderAddNat.has_add_neg hAh (LTippingPoint hsh)
+    have hgN : MisereOutcome (g + (LTippingPoint hsh : G)) = .N :=
+      misereOutcome_add_nat_N_of_misereOutcome_N hAg hsg hNg hlt
+    have hhL : MisereOutcome (h + (-(LTippingPoint hsh : G))) = .L :=
+      misereOutcome_add_neg_LTippingPoint_L hsh
+    have hshift := misereOutcome_add_shift (A := A) hAg.mem hAh.mem (LTippingPoint hsh : ℤ)
+    simp only [Form.intCast_nat] at hshift
+    rw [hshift, add_comm]
+    exact misereOutcome_add_ge_N_of_misereOutcome_L_left hAhl hAgl hhL (Or.inl hgN)
+  · have hAgl := ClosedUnderAddNat.has_add_neg hAg (LTippingPoint hsg)
+    have hAhl := ClosedUnderAddNat.has_add hAh (LTippingPoint hsg)
+    have hgL := misereOutcome_add_neg_LTippingPoint_L hsg
+    have hhN := misereOutcome_add_nat_N_of_misereOutcome_N hAh hsh hNh hlt
+    have hshift := misereOutcome_add_shift (A := A) hAg.mem hAh.mem (-(LTippingPoint hsg : ℤ))
+    simp only [Form.intCast_neg, Form.intCast_nat, neg_neg] at hshift
+    rw [hshift]
+    exact misereOutcome_add_ge_N_of_misereOutcome_L_left hAgl hAhl hgL (Or.inl hhN)
+
+/--
+If $\mathcal{A}$ is an outcome-stable and integer-invertible monoid, and $G, H
+\in \operatorname{pf}(\mathcal{A})$ with $\operatorname{o}(G) = \mathscr{L}$
+and $\operatorname{l}(H) < \operatorname{n}(G)$, then $\operatorname{o}(G + H)
+= \mathscr{L}$.
+
+This is (1) in [Davies, Miller, Milley (Lemma 3.15 on p.
+17)][davies:SumsPFreeForms:2025].
+-/
+theorem pf_misereOutcome_add_L_of_LTippingPoint_lt_NTippingPoint_LR {g h : G}
+    (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+    (hsg : IsShort g) (hsh : IsShort h)
+    (hLg : MisereOutcome g = .L) (hlt : LTippingPoint hsh < NTippingPoint hsg) :
+    MisereOutcome (g + h) = .L :=
+  pf_misereOutcome_add_L_of_LTippingPoint_lt_NTippingPoint hAg hAh hsg hsh hLg hlt
+
+/--
+If $\mathcal{A}$ is an outcome-stable and integer-invertible monoid, and $G, H
+\in \operatorname{pf}(\mathcal{A})$ with $\operatorname{o}(G) = \mathscr{L}$,
+$\operatorname{o}(H) = \mathscr{R}$ and $\operatorname{n}(G) >
+\operatorname{n}(H)$ or $\operatorname{r}(G) > \operatorname{l}(H)$, then
+$\operatorname{o}(G + H) \ge \mathscr{N}$.
+
+This is (2) in [Davies, Miller, Milley (Lemma 3.15 on p.
+17)][davies:SumsPFreeForms:2025].
+-/
+theorem pf_misereOutcome_add_ge_N_of_LR {g h : G}
+    (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+    (hsg : IsShort g) (hsh : IsShort h)
+    (hLg : MisereOutcome g = .L) (hRh : MisereOutcome h = .R)
+    (hcond : NTippingPoint hsh < NTippingPoint hsg ∨ LTippingPoint hsh < RTippingPoint hsg) :
+    MisereOutcome (g + h) ≥ .N := by
+  rcases hcond with hlt | hlt
+  · have hgL : MisereOutcome (g + (((NTippingPoint hsg : ℤ) - 1 : ℤ) : G)) = .L :=
+      misereOutcome_add_NTippingPoint_pred_L_of_misereOutcome_L hAg hsg hLg
+    have hge : MisereOutcome (h + (-(((NTippingPoint hsg : ℤ) - 1 : ℤ) : G))) ≥ .N := by
+      have hwitN := misereOutcome_add_neg_NTippingPoint_N_of_misereOutcome_R hAh hsh hRh
+      have hle : (-(((NTippingPoint hsg : ℤ) - 1 : ℤ))) ≤ (-(NTippingPoint hsh : ℤ)) := by omega
+      have hmono := misereOutcome_add_int_antitone hAh hle
+      simp only [Form.intCast_neg, Form.intCast_nat] at hmono
+      rwa [hwitN] at hmono
+    have hdisj : MisereOutcome (h + (-(((NTippingPoint hsg : ℤ) - 1 : ℤ) : G))) = .N
+        ∨ MisereOutcome (h + (-(((NTippingPoint hsg : ℤ) - 1 : ℤ) : G))) = .L := by
+      rcases hc : MisereOutcome (h + (-(((NTippingPoint hsg : ℤ) - 1 : ℤ) : G)))
+        with _ | _ | _ | _
+      · exact Or.inr rfl
+      · exact Or.inl rfl
+      · rw [hc] at hge; exact absurd hge (by decide)
+      · rw [hc] at hge; exact absurd hge (by decide)
+    have hAgn := ClosedUnderAddNat.has_add_int hAg (((NTippingPoint hsg : ℤ) - 1 : ℤ))
+    have hAhn := ClosedUnderAddNat.has_add_int_neg hAh (((NTippingPoint hsg : ℤ) - 1))
+    have hshift := misereOutcome_add_shift (A := A) hAg.mem hAh.mem ((NTippingPoint hsg : ℤ) - 1)
+    rw [hshift]
+    exact misereOutcome_add_ge_N_of_misereOutcome_L_left hAgn hAhn hgL hdisj
+  · have hgN : MisereOutcome (g + (((RTippingPoint hsg : ℤ) - 1 : ℤ) : G)) = .N :=
+      misereOutcome_add_RTippingPoint_pred_N_of_misereOutcome_L hAg hsg hLg
+    have hhL : MisereOutcome (h + (-(((RTippingPoint hsg : ℤ) - 1 : ℤ) : G))) = .L := by
+      have hle : (-(((RTippingPoint hsg : ℤ) - 1 : ℤ))) ≤ (-(LTippingPoint hsh : ℤ)) := by omega
+      have hL := misereOutcome_add_int_L_of_le hAh hle
+        (misereOutcome_add_int_neg_LTippingPoint_L hsh)
+      rwa [Form.intCast_neg] at hL
+    have hAgn := ClosedUnderAddNat.has_add_int hAg ((RTippingPoint hsg : ℤ) - 1)
+    have hAhn : (PFreeSubset A) (h + (-(((RTippingPoint hsg : ℤ) - 1 : ℤ) : G))) := by
+      have := ClosedUnderNeg.neg_of (ClosedUnderAddNat.has_add_int (ClosedUnderNeg.neg_of hAh) ((((RTippingPoint hsg : ℤ) - 1 : ℤ))))
+      simp only [neg_add_rev, neg_neg] at this
+      rwa [add_comm] at this
+    have hshift := misereOutcome_add_shift hAg.mem hAh.mem ((RTippingPoint hsg : ℤ) - 1)
+    rw [hshift, add_comm]
+    exact misereOutcome_add_ge_N_of_misereOutcome_L_left hAhn hAgn hhL (Or.inl hgN)
+
+theorem pf_misereOutcome_add_le_N_of_LR {g h : G}
+    (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+    (hsg : IsShort g) (hsh : IsShort h)
+    (hLg : MisereOutcome g = .L) (hRh : MisereOutcome h = .R)
+    (hcond : NTippingPoint hsg < NTippingPoint hsh ∨ RTippingPoint hsg < LTippingPoint hsh) :
+    MisereOutcome (g + h) ≤ .N := by
+  have key := pf_misereOutcome_add_ge_N_of_LR
+    (ClosedUnderNeg.neg_of hAh) (ClosedUnderNeg.neg_of hAg)
+    (IsShort.neg hsh) (IsShort.neg hsg)
+    (misereOutcome_neg_L_iff_misereOutcome.mpr hRh)
+    (misereOutcome_neg_R_iff_misereOutcome.mpr hLg)
+    (by rw [NTippingPoint.neg, NTippingPoint.neg, LTippingPoint_neg, RTippingPoint_neg]; exact hcond)
+  have heqn : (-h) + (-g) = -(g + h) := by rw [neg_add]; exact add_comm _ _
+  rw [heqn, ← misereOutcome_conjugate_neg] at key
+  have h2 := Outcome.outcome_ge_conjugate_le key
+  rwa [Outcome.conjugate_conjugate_eq_self, show (Outcome.N).Conjugate = Outcome.N from rfl] at h2
+
+/--
+If $\mathcal{A}$ is an outcome-stable and integer-invertible monoid, and $G, H
+\in \operatorname{pf}(\mathcal{A})$ with $\operatorname{o}(G) = \mathscr{R}$
+then if $\operatorname{r}(H) < \operatorname{n}(G)$ then $\operatorname{o}(G +
+H) = \mathscr{R}$.
+
+This is mirror of (1) in [Davies, Miller, Milley (Lemma 3.13 on p.
+16)][davies:SumsPFreeForms:2025].
+-/
+theorem pf_misereOutcome_add_R_of_RTippingPoint_lt_NTippingPoint {g h : G}
+    (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+    (hsg : IsShort g) (hsh : IsShort h)
+    (hRg : MisereOutcome g = .R) (hgt : RTippingPoint hsh < NTippingPoint hsg) :
+    MisereOutcome (g + h) = .R := by
+  have hng : MisereOutcome (-g) = .L := by rw [← misereOutcome_conjugate_neg, hRg]; rfl
+  have hgt' : LTippingPoint (IsShort.neg hsh) < NTippingPoint (IsShort.neg hsg) := by
+    rw [LTippingPoint_neg, NTippingPoint.neg]; exact hgt
+  have hL := pf_misereOutcome_add_L_of_LTippingPoint_lt_NTippingPoint
+    (ClosedUnderNeg.neg_of hAg) (ClosedUnderNeg.neg_of hAh)
+    (IsShort.neg hsg) (IsShort.neg hsh) hng hgt'
+  rw [← neg_neg (g + h), neg_add, ← misereOutcome_conjugate_neg, hL]; rfl
+
+/--
+If $\mathcal{A}$ is an outcome-stable and integer-invertible monoid, and $G, H
+\in \operatorname{pf}(\mathcal{A})$ with $\operatorname{o}(G) = \mathscr{R}$
+and $\operatorname{o}(H) = \mathscr{N}$, then if $\operatorname{l}(G) <
+\operatorname{r}(H)$ then $\operatorname{o}(G + H) = \mathscr{N}$.
+
+This is mirror of (2) in [Davies, Miller, Milley (Lemma 3.13 on p.
+16)][davies:SumsPFreeForms:2025].
+-/
+theorem pf_misereOutcome_add_N_of_LTippingPoint_lt_RTippingPoint {g h : G}
+    (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+    (hsg : IsShort g) (hsh : IsShort h)
+    (hRg : MisereOutcome g = .R) (hNh : MisereOutcome h = .N)
+    (hlt : LTippingPoint hsg < RTippingPoint hsh) :
+    MisereOutcome (g + h) = .N := by
+  have hng : MisereOutcome (-g) = .L := by rw [← misereOutcome_conjugate_neg, hRg]; rfl
+  have hnh : MisereOutcome (-h) = .N := by rw [← misereOutcome_conjugate_neg, hNh]; rfl
+  have hlt' : RTippingPoint (IsShort.neg hsg) < LTippingPoint (IsShort.neg hsh) := by
+    rw [RTippingPoint_neg, LTippingPoint_neg]; exact hlt
+  have hN := pf_misereOutcome_add_N_of_RTippingPoint_lt_LTippingPoint
+    (ClosedUnderNeg.neg_of hAg) (ClosedUnderNeg.neg_of hAh)
+    (IsShort.neg hsg) (IsShort.neg hsh) hng hnh hlt'
+  rw [show g + h = -((-g) + (-h)) by rw [neg_add, neg_neg, neg_neg],
+    ← misereOutcome_conjugate_neg, hN]; rfl
+
+/--
+If $\mathcal{A}$ is an outcome-stable and integer-invertible monoid, and $G, H
+\in \operatorname{pf}(\mathcal{A})$ with $\operatorname{o}(G) =
+\operatorname{o}(H) = \mathscr{N}$ then if $\operatorname{r}(G) <
+\operatorname{l}(H)$ or $\operatorname{l}(G) > \operatorname{r}(H)$ then
+$\operatorname{o}(G + H) \le \mathscr{N}$.
+
+This is mirror of [Davies, Miller, Milley (Lemma 3.14 on p.
+16)][davies:SumsPFreeForms:2025].
+-/
+theorem pf_misereOutcome_add_le_N_of_NN {g h : G}
+    (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+    (hsg : IsShort g) (hsh : IsShort h)
+    (hNg : MisereOutcome g = .N) (hNh : MisereOutcome h = .N)
+    (hcond : RTippingPoint hsh < LTippingPoint hsg ∨ RTippingPoint hsg < LTippingPoint hsh) :
+    MisereOutcome (g + h) ≤ .N := by
+  have hng : MisereOutcome (-g) = .N := by rw [← misereOutcome_conjugate_neg, hNg]; rfl
+  have hnh : MisereOutcome (-h) = .N := by rw [← misereOutcome_conjugate_neg, hNh]; rfl
+  have hcond' : LTippingPoint (IsShort.neg hsh) < RTippingPoint (IsShort.neg hsg)
+      ∨ LTippingPoint (IsShort.neg hsg) < RTippingPoint (IsShort.neg hsh) := by
+    rw [LTippingPoint_neg, RTippingPoint_neg, LTippingPoint_neg, RTippingPoint_neg]
+    exact hcond
+  have hge := pf_misereOutcome_add_ge_N_of_NN
+    (ClosedUnderNeg.neg_of hAg) (ClosedUnderNeg.neg_of hAh)
+    (IsShort.neg hsg) (IsShort.neg hsh) hng hnh hcond'
+  have h_conj : MisereOutcome (g + h) = (MisereOutcome ((-g) + (-h))).Conjugate := by
+    rw [show (-g) + (-h) = -(g + h) by rw [neg_add], misereOutcome_conjugate_neg, neg_neg]
+  rw [h_conj]
+  have h := Outcome.outcome_ge_conjugate_le hge
+  rwa [show (Outcome.N).Conjugate = Outcome.N from rfl] at h
+
+/--
+If $\mathcal{A}$ is an outcome-stable and integer-invertible monoid, and $G, H
+\in \operatorname{pf}(\mathcal{A})$ with $\operatorname{o}(G) = \mathscr{R}$
+and $\operatorname{r}(H) < \operatorname{n}(G)$, then $\operatorname{o}(G + H)
+= \mathscr{R}$.
+
+This is mirror of (1) in [Davies, Miller, Milley (Lemma 3.15 on p.
+17)][davies:SumsPFreeForms:2025].
+-/
+theorem pf_misereOutcome_add_R_of_RTippingPoint_lt_NTippingPoint_RL {g h : G}
+    (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+    (hsg : IsShort g) (hsh : IsShort h)
+    (hRg : MisereOutcome g = .R) (hlt : RTippingPoint hsh < NTippingPoint hsg) :
+    MisereOutcome (g + h) = .R :=
+  pf_misereOutcome_add_R_of_RTippingPoint_lt_NTippingPoint hAg hAh hsg hsh hRg hlt
+
+/--
+If $\mathcal{A}$ is an outcome-stable and integer-invertible monoid, and $G, H
+\in \operatorname{pf}(\mathcal{A})$ with $\operatorname{o}(G) = \mathscr{R}$,
+$\operatorname{o}(H) = \mathscr{L}$ and $\operatorname{n}(G) <
+\operatorname{n}(H)$ or $\operatorname{r}(H) < \operatorname{l}(G)$, then
+$\operatorname{o}(G + H) \le \mathscr{N}$.
+
+This is mirror of (2) in [Davies, Miller, Milley (Lemma 3.15 on p.
+17)][davies:SumsPFreeForms:2025].
+-/
+theorem pf_misereOutcome_add_le_N_of_RL {g h : G}
+    (hAg : (PFreeSubset A) g) (hAh : (PFreeSubset A) h)
+    (hsg : IsShort g) (hsh : IsShort h)
+    (hRg : MisereOutcome g = .R) (hLh : MisereOutcome h = .L)
+    (hcond : NTippingPoint hsh < NTippingPoint hsg ∨ RTippingPoint hsh < LTippingPoint hsg) :
+    MisereOutcome (g + h) ≤ .N := by
+  have hng : MisereOutcome (-g) = .L := by rw [← misereOutcome_conjugate_neg, hRg]; rfl
+  have hnh : MisereOutcome (-h) = .R := by rw [← misereOutcome_conjugate_neg, hLh]; rfl
+  have hcond' : NTippingPoint (IsShort.neg hsh) < NTippingPoint (IsShort.neg hsg)
+      ∨ LTippingPoint (IsShort.neg hsh) < RTippingPoint (IsShort.neg hsg) := by
+    rw [NTippingPoint.neg, NTippingPoint.neg, LTippingPoint_neg, RTippingPoint_neg]
+    exact hcond
+  have hge := pf_misereOutcome_add_ge_N_of_LR
+    (ClosedUnderNeg.neg_of hAg) (ClosedUnderNeg.neg_of hAh)
+    (IsShort.neg hsg) (IsShort.neg hsh)
+    hng hnh hcond'
+  have h_conj : MisereOutcome (g + h) = (MisereOutcome ((-g) + (-h))).Conjugate := by
+    rw [show (-g) + (-h) = -(g + h) by rw [neg_add], misereOutcome_conjugate_neg, neg_neg]
+  rw [h_conj]
+  have h := Outcome.outcome_ge_conjugate_le hge
+  rwa [show (Outcome.N).Conjugate = Outcome.N from rfl] at h
+
+omit [OrdinaryForm G] in
+private theorem nat_eq_of_int_tests {A : G → Prop} [IntegerInvertible A] {a b : ℕ}
+    (h : ∀ z : ℤ, MisereOutcome ((a : G) + (z : G)) =
+      MisereOutcome ((b : G) + (z : G))) : a = b := by
+  wlog hab : a ≤ b generalizing a b
+  · exact (this (fun z ↦ (h z).symm) (by omega)).symm
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
+  have hc := int_add_neg_misereEQ (A := A) (a : ℤ)
+  have hc0 := hc 0 HasZero.has_zero
+  have hdmem : A (d : G) := by
+    simpa only [Form.intCast_nat] using HasInt.has_int (A := A) (d : ℤ)
+  have hcd := hc (d : G) hdmem
+  have hN : MisereOutcome ((a : G) + - (a : G)) = .N := by
+    simpa only [add_zero, Form.intCast_nat, misereOutcome_zero_N] using hc0
+  have hdN : MisereOutcome (d : G) = .N := by
+    have ht := h (-(a : ℤ))
+    simp only [Form.intCast_neg, Form.intCast_nat] at ht hcd
+    rw [Nat.cast_add] at ht
+    have he : MisereOutcome (((a : G) + (d : G)) + -(a : G)) =
+        MisereOutcome (d : G) := by
+      simpa only [add_zero, add_assoc, add_comm, add_left_comm] using hcd
+    exact he.symm.trans (ht.symm.trans hN)
+  have hd := (misereOutcome_N_natCast_iff d).mp hdN
+  omega
+
+omit [OrdinaryForm G] in
+/-- Distinct canonical integers are inequivalent in every integer-invertible universe. -/
+private theorem intCast_eq_of_misereEQ {A : G → Prop} [IntegerInvertible A] {a b : ℤ}
+    (h : (a : G) =m A (b : G)) : a = b := by
+  have ho := misereOutcome_eq_of_misereEQ h
+  have htests (z : ℤ) := h (z : G) (HasInt.has_int z)
+  cases a with
+  | ofNat a =>
+    cases b with
+    | ofNat b =>
+      congr 1
+      apply nat_eq_of_int_tests (A := A)
+      simpa only [Int.ofNat_eq_natCast, Form.intCast_nat] using htests
+    | negSucc b =>
+      have hb : MisereOutcome ((Int.negSucc b : ℤ) : G) = .L :=
+        (misereOutcome_L_intCast_iff _).mpr (by omega)
+      have ha := ho.trans hb
+      have hn := (misereOutcome_L_intCast_iff (G := G) (a : ℤ)).mp ha
+      omega
+  | negSucc a =>
+    cases b with
+    | ofNat b =>
+      have ha : MisereOutcome ((Int.negSucc a : ℤ) : G) = .L :=
+        (misereOutcome_L_intCast_iff _).mpr (by omega)
+      have hb := ho.symm.trans ha
+      have hn := (misereOutcome_L_intCast_iff (G := G) (b : ℤ)).mp hb
+      omega
+    | negSucc b =>
+      have hab : a + 1 = b + 1 := by
+        apply nat_eq_of_int_tests (A := A)
+        intro z
+        have ht := htests (-z)
+        have hc := congrArg Outcome.Conjugate ht
+        simpa only [Int.negSucc_eq, Form.intCast_neg, Form.intCast_nat,
+          ← neg_add, misereOutcome_conjugate_neg, neg_neg, ← Int.natCast_succ, Form.intCast_nat] using hc
+      omega
+
+omit [OrdinaryForm G] in
+/-- Canonical integers are misère-equivalent exactly when they are equal. -/
+@[simp]
+theorem intCast_misereEQ_iff_eq {A : G → Prop} [IntegerInvertible A] {a b : ℤ} :
+    ((a : G) =m A (b : G)) ↔ a = b := by
+  refine ⟨intCast_eq_of_misereEQ, ?_⟩
+  rintro rfl
+  exact MisereEQ.refl _
+
+/--
+$0 =_{\operatorname{pf}(\mathcal{E})} 1 + \overline{1} = \{ \overline{1} \mid 1 \}$.
+-/
+theorem zero_misereEQ_minusOne_one [LawfulOfSets G] {A : G → Prop} [IntegerInvertible A] :
+    (0 : G) =m A !{{(-1 : G)} | {(1 : G)}} := by
+  have := IntegerInvertible.int_add_neg_misereEQ (A := A) 1
+  apply MisereEQ.symm
+  convert this
+  ext p x
+  cases p <;> simp
+
+end IntegerInvertible

@@ -9,5 +9,5 @@ name = "doc-gen4"
 rev = "v4.37.1"
 
 [[require]]
-name = "CombinatorialGames"
+name = "CGT"
 path = "../"

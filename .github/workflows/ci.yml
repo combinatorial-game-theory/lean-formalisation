@@ -34,8 +34,8 @@ jobs:
       - name: docs
         run: |
           cd docbuild
-          MATHLIB_NO_CACHE_ON_UPDATE=1 lake update doc-gen4 CombinatorialGames
-          lake build CombinatorialGames:docs
+          MATHLIB_NO_CACHE_ON_UPDATE=1 lake update doc-gen4 CGT
+          lake build CGT:docs
 
       - name: pages
         uses: actions/configure-pages@1f0c5cde4bc74cd7e1254d0cb4de8d49e9068c7d # v4

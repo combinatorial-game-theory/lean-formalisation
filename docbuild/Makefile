@@ -1,6 +1,6 @@
 .PHONY: docs
 docs:
-	DOCGEN_SRC=file MATHLIB_NO_CACHE_ON_UPDATE=1 lake build CombinatorialGames:docs
+	DOCGEN_SRC=file MATHLIB_NO_CACHE_ON_UPDATE=1 lake build CGT:docs
 
 .PHONY: serve
 serve:
