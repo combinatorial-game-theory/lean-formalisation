@@ -20,6 +20,7 @@ public import CGT.GameGraph
 public import CGT.Literature.DeadEndsInMiserePlay
 public import CGT.Literature.OnFactorisationsOfLeftDeadEnds
 public import CGT.Literature.OnSumsOfPFreeFormsUnderMiserePlay
+public import CGT.Literature.RecursiveComparisonAndCanonicalFormsForInvertibleSubgroupsOfBlockingUniverses
 public import CGT.Literature.ToInfinityAndBeyondInPartizanMisereTheory
 public import CGT.Mathlib.NatOrdinal
 public import CGT.Mathlib.SimpleGraph
