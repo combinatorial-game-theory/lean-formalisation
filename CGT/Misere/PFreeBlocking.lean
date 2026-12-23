@@ -430,19 +430,25 @@ private theorem strong_of_not_misereOutcome
   · intro x h_x
     exact h_x
 
+theorem PFreeBlocking.strong_iff_winsGoingFirst
+    {A : G → Prop} [Blocking A] [HasZero A]
+    {p : Player} {g : G} (hg : IsPFree g) :
+    Strong A g p ↔ WinsGoingFirst p g := by
+  constructor
+  · intro hs
+    have hw := hs 0 (HasZero.has_zero (A := A))
+      (isEndLike_of_isEnd isEnd_zero)
+    rwa [add_zero] at hw
+  · intro hw
+    exact strong_of_not_misereOutcome hg
+      ((PFree.misereOutcome_ne_neg_iff_winsGoingFirst hg).mpr hw)
+
 theorem PFreeBlocking.strong_iff_misereOutcome_ne
     {A : G → Prop} [Blocking A] [HasZero A]
     {p : Player} {g : G} (hg : IsPFree g) :
-    Strong A g p ↔ MisereOutcome g ≠ Outcome.ofPlayer (-p) := by
-  constructor
-  · intro hs hR
-    have hw := hs 0 (HasZero.has_zero (A := A))
-      (isEndLike_of_isEnd isEnd_zero)
-    rw [add_zero] at hw
-    cases p
-    · exact (misereOutcome_R_iff_winsGoingFirst.mp hR).right hw
-    · exact (misereOutcome_L_iff_winsGoingFirst.mp hR).right hw
-  · exact strong_of_not_misereOutcome hg
+    Strong A g p ↔ MisereOutcome g ≠ Outcome.ofPlayer (-p) :=
+  (PFreeBlocking.strong_iff_winsGoingFirst hg).trans
+    (PFree.misereOutcome_ne_neg_iff_winsGoingFirst hg).symm
 
 protected theorem PFreeBlocking.misereGE_of_maintenance_proviso
     {A : G → Prop} [Blocking A] [Hereditary A] [HasZero A]

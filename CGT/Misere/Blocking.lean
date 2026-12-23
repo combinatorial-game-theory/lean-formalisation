@@ -461,14 +461,15 @@ private theorem isBlockedEnd_strongTest_winsGoingFirst {p : Player} {x g : G}
   · exact winsGoingFirst_of_isEnd (IsEnd.add_iff.mpr ⟨hge, hxe⟩)
   · apply winsGoingFirst_of_moves
     refine ⟨gl + x, add_right_mem_moves_add hgl x, ?_⟩
-    apply isBlockedEnd_strongTest_not_winsGoingFirst hx hout htgl
+    apply isBlockedEnd_strongTest_not_winsGoingFirst hx
+      ((misereOutcome_eq_player_iff gl p).mp hout).right htgl
     intro gr hgr'
     exact hgr gr hgr'
 termination_by (x, g)
 decreasing_by form_wf
 
 private theorem isBlockedEnd_strongTest_not_winsGoingFirst {p : Player}  {x g : G}
-    (hx : IsBlockedEnd p x) (hout : MisereOutcome g = Outcome.ofPlayer p)
+    (hx : IsBlockedEnd p x) (hout : ¬ WinsGoingFirst (-p) g)
     (ht : IsStrongTest p g)
     (hr : ∀ gr ∈ moves (-p) g, IsStrongTest p gr) :
     ¬ WinsGoingFirst (-p) (g + x) := by
@@ -476,8 +477,7 @@ private theorem isBlockedEnd_strongTest_not_winsGoingFirst {p : Player}  {x g : 
   refine ⟨?_, ?_⟩
   · rw [IsEndLike.add_iff]
     rintro ⟨hgend, _⟩
-    exact ((misereOutcome_eq_player_iff g p).mp hout).right
-      (winsGoingFirst_of_isEndLike hgend)
+    exact hout (winsGoingFirst_of_isEndLike hgend)
   · intro y hy
     rw [neg_neg]
     rw [moves_add] at hy

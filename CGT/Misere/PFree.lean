@@ -634,6 +634,21 @@ theorem not_isEndLike_right_add_of_L {g h : G} (hAg : A g)
   rcases PFree.misereOutcome_of_isEnd_right hAg hg with h | h <;>
     simp [hLg] at h
 
+omit [OrdinaryForm G] in
+theorem misereOutcome_ne_neg_iff_winsGoingFirst {p : Player} {g : G} (hp : IsPFree g) :
+    MisereOutcome g ≠ Outcome.ofPlayer (-p) ↔ WinsGoingFirst p g := by
+  constructor
+  · intro ho
+    by_contra hnl
+    by_cases hnr : WinsGoingFirst (-p) g
+    · exact ho ((misereOutcome_eq_player_iff _ (-p)).mpr ⟨hnr, by rwa [neg_neg]⟩)
+    · exact (PFree.misereOutcome_ne_P_of_pfree hp)
+        ((misereOutcome_P_iff_winsGoingFirst' (p := p)).mpr ⟨hnl, hnr⟩)
+  · intro hw ho
+    have := ((misereOutcome_eq_player_iff _ (-p)).mp ho).right
+    rw [neg_neg] at this
+    exact this hw
+
 protected theorem isStrongTest {p : Player} {g : G} (hp : IsPFree g)
     (ho : MisereOutcome g ≠ Outcome.ofPlayer (-p)) : IsStrongTest p g := by
   rw [isStrongTest_def]
