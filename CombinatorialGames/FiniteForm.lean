@@ -493,4 +493,32 @@ instance : FiniteMoves FiniteForm.{u} where
     ofFinsets s t = !{(s : Set _) | ↑t}'(by rintro (_ | _) <;> exact Finset.finite_toSet _) :=
   ofFinsets'_eq s t
 
+/-- The integer `n` if `x` is literally the form `n`. -/
+def toInt? (x : FiniteForm.{u}) : Option ℤ :=
+  let opts (p : Player) : List (WithBot ℤ) :=
+    Multiset.sort ((movesFinset p x).attach.val.map fun y ↦ ((toInt? y.1 : Option ℤ) : WithBot ℤ))
+  match opts .left, opts .right with
+  | [], [] => some 0
+  | [(n : ℤ)], [] => if 0 ≤ n then some (n + 1) else none
+  | [], [(n : ℤ)] => if n ≤ 0 then some (n - 1) else none
+  | _, _ => none
+termination_by x
+decreasing_by exact .single (IsOption.of_mem_moves (mem_movesFinset.mp y.2))
+
+/-- Lean syntax building `x`, with integer forms printed as numerals. -/
+def toLean (x : FiniteForm.{u}) : String :=
+  match toInt? x with
+  | some n => toString n
+  | none =>
+    let set (p : Player) : String :=
+      match ((movesFinset p x).attach.val.map fun y ↦ toLean y.1).sort with
+      | [] => "∅"
+      | l => "{" ++ ", ".intercalate l ++ "}"
+    "!{" ++ set .left ++ " | " ++ set .right ++ "}"
+termination_by x
+decreasing_by exact .single (IsOption.of_mem_moves (mem_movesFinset.mp y.2))
+
+instance : Repr FiniteForm.{u} where
+  reprPrec x p := if (toInt? x).any (· < 0) then Repr.addAppParen (toLean x) p else toLean x
+
 end FiniteForm
