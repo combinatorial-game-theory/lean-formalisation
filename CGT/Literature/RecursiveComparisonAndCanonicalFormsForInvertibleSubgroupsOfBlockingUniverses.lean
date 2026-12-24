@@ -25,7 +25,7 @@ namespace RecursiveComparisonAndCanonicalFormsForInvertibleSubgroupsOfBlockingUn
 ## 1. Introduction
 -/
 
-doc_alias definition_1_1 := Form.Misere.Outcome.MisereGE
+doc_alias definition_1_1_ge := Form.Misere.Outcome.MisereGE
 doc_alias definition_1_1_eq := Form.Misere.Outcome.MisereEQ
 
 doc_alias definition_1_2 := Universe
@@ -59,8 +59,8 @@ doc_alias definition_1_12_N := NTippingPoint
 
 doc_alias definition_2_1 := Form.Downlinked
 
-doc_alias lemma_2_2_1 := Form.not_downlinked_left_option_of_misereGE
-doc_alias lemma_2_2_2 := Form.not_downlinked_right_option_of_misereGE
+doc_alias lemma_2_2_i := Form.not_downlinked_left_option_of_misereGE
+doc_alias lemma_2_2_ii := Form.not_downlinked_right_option_of_misereGE
 
 doc_alias lemma_2_3 := Form.instDownlinkingUniverse
 
